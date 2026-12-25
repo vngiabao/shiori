@@ -48,14 +48,14 @@ There are two kinds of screen:
 
 ## Files
 
-| File | Owns |
-|---|---|
-| `src/tokens.css` | Every colour, shade, face and easing, day and night. Nothing else holds a raw colour, apart from the black in masks and the painted shadow colour that `Machine.tsx` measures. |
-| `src/base.css` | Shared element rules, in `@layer base`, so the files below always win |
-| `src/machine/machine.css` | Today, lessons, reviews and the finished page |
-| `src/pages.css` | Every other page |
-| `src/jlpt.css`, `src/watch.css` | The exam room and the media room, loaded with their pages |
-| `src/machine/geometry.ts` | The camera: where the painting, sheet, Violetto and her words sit at any window size |
+| File                            | Owns                                                                                                                                                                           |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `src/tokens.css`                | Every colour, shade, face and easing, day and night. Nothing else holds a raw colour, apart from the black in masks and the painted shadow colour that `Machine.tsx` measures. |
+| `src/base.css`                  | Shared element rules, in `@layer base`, so the files below always win                                                                                                          |
+| `src/machine/machine.css`       | Today, lessons, reviews and the finished page                                                                                                                                  |
+| `src/pages.css`                 | Every other page                                                                                                                                                               |
+| `src/jlpt.css`, `src/watch.css` | The exam room and the media room, loaded with their pages                                                                                                                      |
+| `src/machine/geometry.ts`       | The camera: where the painting, sheet, Violetto and her words sit at any window size                                                                                           |
 
 Edit the file that owns the part. Don't add an override file.
 
@@ -124,16 +124,16 @@ The bar is 64px, 54px on phones. Destinations that don't fit move to More. Phone
 
 Out is `cubic-bezier(.23,1,.32,1)`, move is `cubic-bezier(.77,0,.175,1)`. Only transform and opacity move. Two exceptions: the struck answer uncovers with `clip-path`, in steps, and the finished page folds by turning its thirds (`--fold`).
 
-| What | Time |
-|---|---|
-| Typebar | 45 ms up to the paper, 90 ms back |
-| Painted key under your finger | 200 ms back up |
-| Line feed | 130 ms |
-| Help | 160 ms |
-| Page change | 12px up in 200 ms |
-| Camera | 260 to 420 ms |
-| Opening a letter | seal 120 ms, sheet 360 ms |
-| Fold and seal | about 900 ms, skippable |
+| What                          | Time                              |
+| ----------------------------- | --------------------------------- |
+| Typebar                       | 45 ms up to the paper, 90 ms back |
+| Painted key under your finger | 200 ms back up                    |
+| Line feed                     | 130 ms                            |
+| Help                          | 160 ms                            |
+| Page change                   | 12px up in 200 ms                 |
+| Camera                        | 260 to 420 ms                     |
+| Opening a letter              | seal 120 ms, sheet 360 ms         |
+| Fold and seal                 | about 900 ms, skippable           |
 
 State is saved first, and the picture follows. A new action always wins. With reduced motion everything shows its settled state. Settings has switches for playful touches and answer sounds.
 

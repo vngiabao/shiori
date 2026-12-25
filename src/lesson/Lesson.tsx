@@ -1402,15 +1402,17 @@ function SaidLines({
           <span>{l.speaker}</span>
           <p aria-hidden={veiled || undefined}>
             {/* A line breaks between its sentences before it breaks inside one. */}
-            {l.line.split(/(?<=[。？！])/).map((sentence, n) => (
-              <span className="tw-sentence" key={n}>
-                {ruby ? (
-                  <Furigana text={sentence} />
-                ) : (
-                  <span lang="ja">{plain(sentence)}</span>
-                )}
-              </span>
-            ))}
+            {l.line
+              .split(/(?<=[。？！])(?![。？！」』）])/)
+              .map((sentence, n) => (
+                <span className="tw-sentence" key={n}>
+                  {ruby ? (
+                    <Furigana text={sentence} />
+                  ) : (
+                    <span lang="ja">{plain(sentence)}</span>
+                  )}
+                </span>
+              ))}
             {meaning && (
               <small>
                 {l.romaji}
