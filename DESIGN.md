@@ -80,6 +80,7 @@ Shippori Mincho sets headings and all Japanese. Source Sans 3 sets the interface
 - Prose stops at about 74 characters a line, which is `60ch` in Source Sans 3.
 - A button says one line at any width from 320px. Shorten the words before shrinking the type.
 - Readings sit over kanji only. Romaji is support that can be taken away.
+- Japanese may break anywhere. Phrase breaking is for short headings only: the browser runs a phrase wider than its box off the page.
 - English inside a Japanese line keeps the interface face.
 
 ## At the machine
@@ -91,6 +92,8 @@ Shippori Mincho sets headings and all Japanese. Source Sans 3 sets the interface
 - Only the first answer to a question is saved as evidence. A corrected second try is never counted as unaided.
 - Readings, a hint, a transcript or a shown answer all count as help, and the help key says "counts as helped" before you press it. It lifts after 2.6 seconds. The answer never gives itself away.
 - A listening question can't be answered until its recording has started. With sound off it can be read instead and is saved as reading.
+- On a sheet in a window 1101px or wider, a text or a conversation stands beside its question, and each side scrolls on its own. A conversation not yet read shows who speaks and a blank line for each turn, so asking for the words writes into room that is already there. Narrower, it is one column.
+- Whatever an answer will add has its room from the start.
 - Violetto's retry lines match the moment: while the answer is hidden she never mentions it.
 - Nothing on the sheet moves when an answer is checked. Keep room for the reply before it arrives.
 - **Finishing:** the page comes out of the roller, folds in three, goes into the envelope and gets the seal. Nothing ever waits for it.
