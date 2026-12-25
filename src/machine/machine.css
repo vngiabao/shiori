@@ -1039,6 +1039,13 @@ html[data-desk] body {
   /* The name stands on the first row, however long the sentence is. */
   vertical-align: top;
 }
+/* Sentences that share a row share its line too, with or without readings. */
+@supports (baseline-source: first) {
+  .tw-sentence {
+    vertical-align: baseline;
+    baseline-source: first;
+  }
+}
 .tw-side .tw-meaning {
   align-self: flex-start;
 }
