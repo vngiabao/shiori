@@ -685,7 +685,7 @@ export function Lesson({
     <SaidLines
       dialogue={q.scene}
       ruby={!quiet || s.help}
-      veiled={!quiet && !s.help}
+      veiled={!quiet && !s.help && !done}
     />
   );
   const beside =

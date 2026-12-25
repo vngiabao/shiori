@@ -831,7 +831,7 @@ html[data-desk] body {
   gap: 4px 20px;
 }
 .tw-options.is-wide {
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
 }
 .tw-sheet .tw-option {
   position: static;
@@ -854,6 +854,8 @@ html[data-desk] body {
   transition: background-color 0.11s;
 }
 .tw-option [lang="ja"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 1.12em;
   line-height: 46px;
   margin-block: -6px;
