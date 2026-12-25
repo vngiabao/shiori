@@ -62,9 +62,11 @@
   color: var(--tw-night);
   margin-top: 10px;
 }
-.jlpt-brief .button:hover {
-  background: var(--tw-white);
-  color: var(--tw-night);
+@media (hover: hover) and (pointer: fine) {
+  .jlpt-brief .button:hover {
+    background: var(--tw-white);
+    color: var(--tw-night);
+  }
 }
 .jlpt-brief .button:focus-visible {
   outline-color: var(--metal);
@@ -132,8 +134,10 @@
   border-radius: 8px;
   padding: 16px 10px;
 }
-.jlpt-syllabus li button:hover {
-  background: var(--card);
+@media (hover: hover) and (pointer: fine) {
+  .jlpt-syllabus li button:hover {
+    background: var(--card);
+  }
 }
 .jlpt-syllabus li button[aria-current] {
   background: var(--accent-wash);

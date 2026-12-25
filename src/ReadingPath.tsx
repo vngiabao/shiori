@@ -78,13 +78,12 @@ export function ReadingPath() {
         {timed && s.medianMs !== null && (
           <p>
             Median response: {(s.medianMs / 1000).toFixed(1)} seconds. This
-            includes reading the choices; it is not a karaoke speed score.
+            includes reading the choices.
           </p>
         )}
         <p>
           Come back another day. Two checkpoints of at least 7/8 without
-          support, a day apart, are a cue to progress—not a proficiency
-          certificate.
+          support, a day apart, are a cue to move on.
         </p>
         {error && (
           <p role="alert">
@@ -241,8 +240,7 @@ export function ReadingPath() {
       </div>
       <p className="muted">
         Sentence checks use a separate 16-item bank and prefer unseen questions.
-        Your summary shows any repeats. AI-assisted draft: a teacher hasn’t
-        checked it yet.
+        Your summary shows any repeats. AI-assisted draft.
       </p>
     </section>
   );

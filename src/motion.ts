@@ -13,24 +13,6 @@ const still = () =>
   typeof window === "undefined" ||
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/** Library: each level's progress fills in from the left. */
-export function usePathBoard(scope: RefObject<HTMLElement | null>) {
-  useGSAP(
-    () => {
-      if (still() || !scope.current) return;
-      gsap.from(gsap.utils.selector(scope)(".measure > span"), {
-        scaleX: 0,
-        transformOrigin: "0% 50%",
-        duration: 0.8,
-        stagger: 0.06,
-        ease: "power3.out",
-        delay: 0.15,
-      });
-    },
-    { scope },
-  );
-}
-
 /** Today's stamp lands on the week: pressed down onto the paper, then the
  *  cancellation ring inks in. It waits until the week is actually on screen,
  *  so the moment is seen. `start` runs as it lands (or at once under reduced

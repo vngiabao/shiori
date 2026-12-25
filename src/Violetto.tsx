@@ -80,9 +80,7 @@ export function Postmarks({
             Correspondence level · {post.level} different{" "}
             {post.level === 1 ? "lesson" : "lessons"} finished.
           </p>
-          <small>
-            A record of practice, separate from Japanese proficiency.
-          </small>
+          <small>A record of practice.</small>
         </div>
         <ReactionLine kind={post.level ? "milestone" : "welcome"} />
       </section>
@@ -311,8 +309,8 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
           <SpeakerHigh /> Hear this message
         </Button>
         <p className="content-note">
-          Subtle changes in feeling and pace, in the same voice. These Japanese
-          messages are an AI-assisted draft awaiting listening review.
+          Subtle changes in feeling and pace, in the same voice. AI-assisted
+          draft.
         </p>
       </section>
       <section className="voice-baseline voice-script">

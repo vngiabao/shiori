@@ -852,12 +852,19 @@ details[open] > summary::after {
   line-height: 1.2;
 }
 .facts {
-  display: grid;
-  /* The drawing and its words sit side by side only when both have room. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5em), 1fr));
-  align-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
   gap: 20px clamp(20px, 2vw, 44px);
   margin-block: 14px;
+}
+/* As wide as the drawing, and the words take the rest or go below it. */
+.facts > :last-child:not(:first-child) {
+  flex: 1 1 13.5em;
+  min-width: 0;
+}
+.stroke-demo .text-button {
+  white-space: nowrap;
 }
 .kana-aid h2,
 .lesson-index .kana-aid h2 {
@@ -907,7 +914,7 @@ details[open] > summary::after {
 }
 .level-drawer > summary {
   min-height: 64px;
-  h3 {
+  :is(h2, h3) {
     flex: 1;
     margin: 0;
     font-size: clamp(24px, 1.6vw, 34px);
@@ -2447,7 +2454,7 @@ dialog::backdrop {
     height: 8px;
   }
   .facts {
-    grid-template-columns: 1fr;
+    display: block;
   }
   .facts .stroke-demo {
     margin-inline: auto;
@@ -2709,4 +2716,7 @@ dialog::backdrop {
 
 .app-main > .shelf-opening {
   margin-bottom: 14px;
+}
+.letter-reading + .button {
+  margin-top: 22px;
 }

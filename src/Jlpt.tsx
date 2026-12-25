@@ -300,9 +300,8 @@ export function JlptRoom({
                 })}
               </ol>
               <p>
-                Pick any level to begin. Prior-level certificates are not
-                required. These are Shiori study gates, not official JLPT
-                eligibility rules.
+                Pick any level to begin. You don’t need a certificate from the
+                level before.
               </p>
             </aside>
             <section
@@ -348,13 +347,12 @@ export function JlptRoom({
                   <p>
                     Six original questions: two vocabulary, two grammar and two
                     reading. You have <strong>{info.minutes} minutes</strong>.
-                    This is a short written sample, not a full mock exam;
-                    listening is practised through the linked source materials.
+                    It is a short written sample. Practise listening through the
+                    linked source materials.
                   </p>
                   <p className="muted">
                     Drawn from {questionsFor(level, "exam").length} sample
-                    items; unseen questions are used first. This set does not
-                    assess the whole level.
+                    items; unseen questions are used first.
                   </p>
                   <ul className="jlpt-rules">
                     <li>No hints or answer explanations until submission.</li>
@@ -362,10 +360,7 @@ export function JlptRoom({
                       The clock continues through refreshes and page changes.
                       Unanswered items count as incorrect.
                     </li>
-                    <li>
-                      Reach 5/6 to finish this study cycle. This is a Shiori
-                      practice threshold, not a JLPT pass mark.
-                    </li>
+                    <li>Reach 5/6 to finish this study cycle.</li>
                   </ul>
                   <Button disabled={busy} onClick={begin}>
                     <Timer size={19} />
@@ -488,9 +483,8 @@ export function JlptRoom({
               <h2>Your reference shelf</h2>
               <p>
                 Publisher lessons stay at the source or in your own book. Shiori
-                supplies the sequence, study record and original practice. Level
-                assignments in Shiori are editorial estimates, not an official
-                vocabulary syllabus.
+                supplies the sequence, study record and original practice.
+                Levels here are Shiori’s own estimates.
               </p>
               <label>
                 Primary preparation series
@@ -522,10 +516,7 @@ export function JlptRoom({
                   }}
                 />
               </label>
-              <p className="muted">
-                Choose your local test date yourself. A target date is a
-                planning aid, not a readiness forecast.
-              </p>
+              <p className="muted">Choose your local test date.</p>
             </div>
             <ul>
               <li>
@@ -633,9 +624,8 @@ export function JlptRoom({
             {jlptQuestions.length} original AI-assisted draft questions across
             N5–N1, including{" "}
             {jlptQuestions.filter((q) => q.stage === "exam").length} sample-test
-            questions. Not publisher questions, human-reviewed assessments,
-            official scaled scores or a complete JLPT course. Sources checked 4
-            October 2026. <a href="#settings">Back up this record</a>.
+            questions. Sources checked 4 October 2026.{" "}
+            <a href="#settings">Back up this record</a>.
           </p>
         </>
       )}
@@ -673,8 +663,7 @@ function EntryRequirements({
             source: "Self-check",
             unit: "Entry prerequisites",
             minutes: 0,
-            notes:
-              "Entry requirements confirmed by learner; not a diagnostic score.",
+            notes: "Entry requirements confirmed by learner.",
             at: Date.now(),
             checks,
           });
@@ -1004,7 +993,7 @@ function QuestionRun({
                 : score.passed
                   ? "This practice checkpoint is complete. Continue with unfamiliar source material."
                   : "Review the explanations, study the weak points, then try again."}{" "}
-              Raw results only; no official JLPT score or proficiency estimate.
+              Scores here are raw results.
             </p>
             <ol className="jlpt-answer-review">
               {run.questionIds.map((id, i) => {

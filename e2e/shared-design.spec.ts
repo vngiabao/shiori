@@ -52,7 +52,7 @@ test("focus lesson: keyboard, evidence, her line and clearing", async ({
   // Letters are answered on the painted keys: a number is a key, at once.
   const q = await asked(page);
   const labels = await page
-    .getByRole("group", { name: "Typewriter keys" })
+    .getByRole("region", { name: "Typewriter keys" })
     .getByRole("button")
     .allInnerTexts();
   await expect(verdict(page)).toHaveCount(0);

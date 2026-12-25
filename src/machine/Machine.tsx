@@ -221,7 +221,7 @@ export function Machine({
         <img ref={arm} className="tw-arm" src={art("bar")} alt="" />
         <i ref={press} className="tw-press" />
         <div
-          role="group"
+          role="region"
           aria-label="Typewriter keys"
           className="tw-keys"
           inert={!keys}

@@ -91,12 +91,12 @@ export const leave = (page: Page) =>
 /** The five painted keys, while they hold the answers. */
 export const keys = (page: Page) =>
   page
-    .getByRole("group", { name: "Typewriter keys" })
+    .getByRole("region", { name: "Typewriter keys" })
     .getByRole("button")
     .filter({ visible: true });
 export const key = (page: Page, label: string) =>
   page
-    .getByRole("group", { name: "Typewriter keys" })
+    .getByRole("region", { name: "Typewriter keys" })
     .getByRole("button", { name: label, exact: true });
 
 /** Text with its furigana left out. */

@@ -126,8 +126,10 @@
   color: var(--ink);
   font-size: 16px;
 }
-.watch-controls > button:hover:not(:disabled) {
-  border-color: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .watch-controls > button:hover:not(:disabled) {
+    border-color: var(--accent);
+  }
 }
 .watch-controls > button[aria-pressed="true"] {
   border-color: var(--accent);

@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
-import { usePathBoard } from "./motion";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
   ArrowRight,
@@ -48,8 +47,6 @@ export function Library({
   completions: Completion[];
 }) {
   const [filter, setFilter] = useState("all");
-  const boardRef = useRef<HTMLElement>(null);
-  usePathBoard(boardRef);
   const levelOf = (id: string) =>
     /^(n[1-5]|keigo)-/.exec(id)?.[1] ?? "foundation";
   const currentLevel = levelOf(
@@ -161,11 +158,7 @@ export function Library({
           {packs.length} content packs · {lessons.length} lessons ·{" "}
           {completions.length} finished
         </p>
-        <nav
-          className="path-board"
-          aria-label="Your path through the course"
-          ref={boardRef}
-        >
+        <nav className="path-board" aria-label="Your path through the course">
           {levels
             .filter((level) => packs.some((p) => levelOf(p.id) === level))
             .map((level) => {
@@ -317,10 +310,7 @@ export function Library({
             );
           })}
         <p className="content-note">
-          These N5–N1 courses and decks are AI-assisted drafts awaiting
-          native-speaker review. Finishing lessons does not establish
-          proficiency; continue reading and listening to real Japanese alongside
-          the course.
+          The course is an AI-assisted draft. A teacher hasn’t checked it yet.
         </p>
       </div>
     </div>

@@ -821,7 +821,9 @@ html[data-desk] body {
   font-weight: 600;
 }
 .tw-help small {
+  display: inline-block;
   margin-left: 6px;
+  white-space: nowrap;
   color: var(--tw-soft);
   font: 400 16px/1.2 var(--tw-ui);
 }

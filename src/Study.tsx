@@ -34,6 +34,7 @@ import {
   Stroke,
   useMedia,
   Furigana,
+  Mixed,
 } from "./components";
 import { recordAttempt } from "./db";
 import { coverage, wordStatus } from "./learning";
@@ -132,6 +133,7 @@ export function Read({
           className="grammar-list pg-sheet"
           from={(p) => p.readings ?? []}
           one="text"
+          heading="h2"
         >
           {(r) => (
             <details key={r.id}>
@@ -454,9 +456,7 @@ function WordCard({ word }: { word: Word }) {
       <WordExample word={word} />
       {audioError && <p role="status">{audioError}</p>}
       {[...word.text].length === 1 && <Stroke char={word.text} />}
-      <p className="muted">
-        AI-assisted draft. A teacher hasn’t checked it yet.
-      </p>
+      <p className="muted">AI-assisted draft.</p>
     </div>
   );
 }
@@ -736,9 +736,7 @@ export function Reader({
           }}
         />
         <small>Saved on this device. Nobody marks it.</small>
-        <p className="content-note">
-          AI-assisted draft. A teacher hasn’t checked it yet.
-        </p>
+        <p className="content-note">AI-assisted draft.</p>
       </aside>
     </div>
   );
@@ -781,12 +779,15 @@ function ShelfFailed({ what, again }: { what: string; again: () => void }) {
 function ByLevel<T>({
   from,
   one,
+  heading: Heading = "h3",
   className,
   children,
 }: {
   from: (pack: (typeof packs)[number]) => T[];
   /** What a drawer counts. */
   one: string;
+  /** h2 where no heading stands between the page's title and the drawers. */
+  heading?: "h2" | "h3";
   className: string;
   children: (item: T) => ReactNode;
 }) {
@@ -811,7 +812,7 @@ function ByLevel<T>({
           level
           summary={
             <>
-              <h3>{name(level)}</h3>
+              <Heading>{name(level)}</Heading>
               <span>
                 {items.length} {items.length === 1 ? one : `${one}s`}
               </span>
@@ -1157,9 +1158,9 @@ function Politeness() {
         <div role="status">
           <ReactionLine kind={choice === 1 ? "correct" : "politeness"} />
           <p>
-            {choice === 1 ? "その通りです。" : "少し失礼かもしれません。"}{" "}
-            ありがとうございます is the clear polite choice here. ありがとう is
-            casual; どうも alone can sound brief.
+            <Mixed>
+              {`${choice === 1 ? "その通りです。" : "少し失礼かもしれません。"} ありがとうございます is the clear polite choice here. ありがとう is casual; どうも alone can sound brief.`}
+            </Mixed>
           </p>
           <button className="text-button" onClick={() => setChoice(null)}>
             Try again
@@ -1254,8 +1255,7 @@ function Conversation({ id, back }: { id: string; back: () => void }) {
         </button>
       </PageHeading>
       <p className="notice-note">
-        Practise this phrase. This checks the target wording, not every possible
-        natural reply.
+        Practise this phrase. This checks the target wording.
       </p>
       <div className="conversation-stage">
         <div className="partner-line">

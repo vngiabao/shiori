@@ -245,7 +245,12 @@ export function useWatcher(
     const x = gsap.quickTo(el, "x", { duration: 0.8, ease: "power3" });
     const clamp = gsap.utils.clamp(-1, 1);
     const move = (e: PointerEvent) => {
-      if (!playfulOn()) return;
+      // The setting can change while she is on screen.
+      if (!playfulOn() || still()) {
+        gsap.killTweensOf(el, "rotationX,rotationY,x");
+        gsap.set(el, { rotationX: 0, rotationY: 0, x: 0 });
+        return;
+      }
       const b = el.getBoundingClientRect();
       const dx = clamp((e.clientX - (b.left + b.width / 2)) / (innerWidth / 2));
       const dy = clamp(

@@ -698,10 +698,7 @@ export function Progress({
           <div className="postal">
             <div>
               <h3>{post.title}</h3>
-              <p>
-                Correspondence level {post.level}. Separate from Japanese
-                proficiency.
-              </p>
+              <p>Correspondence level {post.level}.</p>
             </div>
             <Mascot pose="review" size={120} />
           </div>
@@ -709,10 +706,7 @@ export function Progress({
             Open your postmark album
           </a>
           <h2>The route ahead</h2>
-          <p>
-            Lessons are ready from kana to N1. No teacher has checked their JLPT
-            match yet, so a finished stage isn’t proof of a level.
-          </p>
+          <p>Lessons are ready from kana to N1.</p>
           <ol className="journey-list">
             {stages.map(([title, detail, level], i) => (
               <li className="numbered" key={title}>

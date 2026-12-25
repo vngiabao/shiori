@@ -119,11 +119,12 @@ The bar is 64px, 54px on phones. Destinations that don't fit move to More. Phone
 
 ## Motion
 
-Out is `cubic-bezier(.23,1,.32,1)`, move is `cubic-bezier(.77,0,.175,1)`. Only transform and opacity move. The struck answer is the one exception: it uncovers with `clip-path`, in steps.
+Out is `cubic-bezier(.23,1,.32,1)`, move is `cubic-bezier(.77,0,.175,1)`. Only transform and opacity move. Two exceptions: the struck answer uncovers with `clip-path`, in steps, and the finished page folds by turning its thirds (`--fold`).
 
 | What | Time |
 |---|---|
-| Key press | 45 ms down, 75 ms up |
+| Typebar | 45 ms up to the paper, 90 ms back |
+| Painted key under your finger | 200 ms back up |
 | Line feed | 130 ms |
 | Help | 160 ms |
 | Page change | 12px up in 200 ms |

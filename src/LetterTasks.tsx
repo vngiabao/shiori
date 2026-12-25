@@ -60,11 +60,7 @@ function LetterTask({
   const right = picked === task.answer;
   return (
     <div className="letter-task">
-      {task.type === "cloze" && (
-        <p className="muted">
-          Grammar practice · not a reading-comprehension score
-        </p>
-      )}
+      {task.type === "cloze" && <p className="muted">Grammar practice</p>}
       <h3>{task.type === "cloze" ? task.context : task.prompt}</h3>
       {task.type === "cloze" && (
         <p className="cloze-line" lang="ja">

@@ -28,6 +28,7 @@ import {
   AudioButton,
   Furigana,
   Japanese,
+  Mixed,
   Stroke,
   WordExample,
 } from "../components";
@@ -1013,7 +1014,7 @@ function Foot({
             }[mark]
           }
         </strong>{" "}
-        {q.tip}
+        <Mixed>{q.tip}</Mixed>
         {q.meaning && ` “${q.meaning}”`}
         {mark === "open" &&
           `${/[.!?。]$/.test(q.tip ?? "") || q.meaning ? "" : "."} It comes back in review.`}
@@ -1024,7 +1025,8 @@ function Foot({
     return (
       <p>
         <strong>Not yet.</strong>{" "}
-        {whyNot(q, s.out.at(-1) ?? null, s.picked.length)} One more try.
+        <Mixed>{whyNot(q, s.out.at(-1) ?? null, s.picked.length)}</Mixed> One
+        more try.
       </p>
     );
   if (s.help)

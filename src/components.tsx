@@ -529,3 +529,19 @@ export function Stroke({
     </figure>
   );
 }
+
+const JAPANESE_RUN = /([\u3040-\u30ff\u3400-\u9fff々、。〜]+)/;
+/** An English line with Japanese in it. The Japanese is marked as such, so it
+ *  is read aloud properly and breaks between phrases. */
+export function Mixed({ children }: { children?: string | null }) {
+  if (!children) return null;
+  return children.split(JAPANESE_RUN).map((part, i) =>
+    i % 2 ? (
+      <span key={i} lang="ja">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+}

@@ -1,3 +1,4 @@
+/* Hallmark · design-system: DESIGN.md · designed-as-app: the typewriter */
 /* The base layer: elements, small shared parts, the week of stamps, the crane
    and the seasons. Everything here sits in a cascade layer, so machine.css and
    pages.css win without a specificity fight. Colours live in pages.css. */
@@ -33,9 +34,11 @@
     color: inherit;
     text-decoration: none;
   }
-  a:hover {
-    text-decoration: underline;
-    text-underline-offset: 5px;
+  @media (hover: hover) and (pointer: fine) {
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 5px;
+    }
   }
   button {
     background: none;
@@ -52,11 +55,12 @@
     outline: 2px solid var(--accent);
     outline-offset: 5px;
   }
+  /* One property for every press, so no button shrinks twice. */
   button:active:not(:disabled) {
-    transform: scale(0.97);
+    scale: 0.97;
   }
   button:focus-visible:active {
-    transform: none;
+    scale: none;
   }
   input,
   textarea {
@@ -105,8 +109,10 @@
   .japanese,
   [lang="ja"] {
     font-family: var(--font-japanese);
-    /* A line ends between phrases, never inside a word. */
+    /* A line ends between phrases. When one phrase is wider than the page,
+       which happens with furigana, it breaks rather than running off. */
     word-break: auto-phrase;
+    overflow-wrap: break-word;
   }
   ruby {
     ruby-position: over;
@@ -183,9 +189,11 @@
     font-weight: 500;
     color: var(--ink-2);
   }
-  .audio-button:hover {
-    background: var(--accent-wash);
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    .audio-button:hover {
+      background: var(--accent-wash);
+      color: var(--accent);
+    }
   }
   .audio-error {
     font-size: 14px;
@@ -303,13 +311,10 @@
       scroll-behavior: auto !important;
     }
     button:active:not(:disabled) {
-      transform: none;
+      scale: none;
     }
   }
 
-  /* Hallmark · design-system: DESIGN.md · designed-as-app: Violetto correspondence.
-   Blue-led Violet Evergarden palette, muted violet correspondence and ribbon-red details.
-   Pre-emit critique: P4 H4 E4 S5 R4 V4 (self-assessment, not external certification). */
   html,
   body {
     overflow-x: clip;
@@ -407,9 +412,11 @@
     font: 600 15px var(--font-ui);
     cursor: pointer;
   }
-  input[type="file"]::file-selector-button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  @media (hover: hover) and (pointer: fine) {
+    input[type="file"]::file-selector-button:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
   }
 
   /* Each level reads as a chapter heading: name, what it teaches, how far along. */
