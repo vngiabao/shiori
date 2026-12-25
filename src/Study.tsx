@@ -546,7 +546,7 @@ export function Reader({
   const [supported, setSupported] = useState(true);
   const [answer, setAnswer] = useState<number | null>(null);
   const [out, setOut] = useState<number[]>([]);
-  const choices = useNextChoice(out.length);
+  const choices = useNextChoice(out.length, answer !== null);
   /** How the first answer was saved. Starting over never saves a second one. */
   const [saved, setSaved] = useState("");
   const [again, setAgain] = useState(false);

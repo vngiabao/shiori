@@ -268,21 +268,26 @@ export function Japanese({
     </span>
   );
 }
-/** Renders "{漢字|かんじ}" markup as ruby: kana sit over the kanji only. */
-/** A wrong pick is switched off, which would drop the keyboard's place: the
- *  next choice still open takes it. */
-export function useNextChoice(misses: number) {
+/** A wrong pick is switched off, which would drop the keyboard's place: a
+ *  choice still open takes it, or the result once the question is closed. */
+export function useNextChoice(misses: number, closed: boolean) {
   const list = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const at = document.activeElement;
-    if (misses && (at === document.body || list.current?.contains(at)))
-      list.current
-        ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-        ?.focus({ preventScroll: true });
-  }, [misses]);
+    if (!misses && !closed) return;
+    if (at !== document.body && !list.current?.contains(at)) return;
+    const status = '[role="status"]';
+    const next = closed
+      ? (list.current?.querySelector<HTMLElement>(status) ??
+        list.current?.parentElement?.querySelector<HTMLElement>(status))
+      : list.current?.querySelector<HTMLElement>("button:not(:disabled)");
+    if (closed) next?.setAttribute("tabindex", "-1");
+    next?.focus({ preventScroll: true });
+  }, [misses, closed]);
   return list;
 }
-/** `phrases` keeps each short clause on one line when it fits (speech bubbles, not long readings). */
+/** Renders "{漢字|かんじ}" markup as ruby: kana sit over the kanji only.
+ *  `phrases` keeps each short clause on one line when it fits (speech bubbles, not long readings). */
 export function Furigana({
   text,
   phrases,

@@ -87,10 +87,15 @@ test("a letter gives a second try, and saves only the first answer", async ({
   await wrong.click();
   await expect(question.getByRole("status")).toContainText("Not yet.");
   await expect(wrong).toBeDisabled();
+  // The keyboard's place is never lost: first the next choice, then the result.
+  await expect(
+    question.getByRole("button", { name: /café menu/ }),
+  ).toBeFocused();
   await question
     .getByRole("button", { name: "Books in Japanese", exact: true })
     .click();
   await expect(question.getByRole("status")).toContainText("Right this time.");
+  await expect(question.getByRole("status")).toBeFocused();
   await page.goto("/#progress");
   await expect(
     page

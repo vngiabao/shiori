@@ -110,6 +110,7 @@ export function Lesson({
   const act = useRef<HTMLButtonElement>(null);
   const print = useRef<HTMLDivElement>(null);
   const low = useLow();
+  const roomy = useRoomy();
 
   const lesson =
     page.lesson === reviewLesson.id
@@ -142,15 +143,17 @@ export function Lesson({
     let frame = 0;
     let tries = 0;
     const measure = () => {
-      const task = sheet.current?.querySelector(".tw-task");
+      const parts = [
+        ...(sheet.current?.querySelectorAll(".tw-task, .tw-side") ?? []),
+      ];
       if (document.documentElement.dataset.pose !== "work") {
         if (tries++ < 12) frame = requestAnimationFrame(measure);
-      } else if (task && task.scrollHeight > task.clientHeight + 6)
+      } else if (parts.some((e) => e.scrollHeight > e.clientHeight + 6))
         setLong(s.i);
     };
     measure();
     return () => cancelAnimationFrame(frame);
-  }, [s.i, height, pose, done]);
+  }, [s.i, height, pose, done, roomy]);
 
   useEffect(() => lessonOpen(), []);
   useEffect(() => savePage({ ...page, state: s }), [page, s]);
@@ -674,6 +677,175 @@ export function Lesson({
       {q.hear.label}
     </button>
   );
+  // On a wide sheet the text or the conversation stands beside its question,
+  // so neither can push the other out of sight.
+  const talk = q?.scene && !q.words && (
+    <SaidLines
+      dialogue={q.scene}
+      ruby={!quiet || s.help}
+      veiled={!quiet && !s.help}
+    />
+  );
+  const beside =
+    roomy && Boolean(q) && !onKeys && Boolean(talk || q?.readings.length);
+  const texts = q?.readings.map((r) => (
+    <ReadingText
+      key={r.id}
+      reading={r}
+      supported={readings}
+      onSupport={done ? undefined : help}
+    />
+  ));
+  const ask = q && (
+    <>
+      {onKeys ? (
+        <div className="tw-row">
+          <h1 ref={heading} tabIndex={-1}>
+            {q.heading}
+          </h1>
+          {hearButton ? (
+            <>
+              <span className="tw-swap">
+                {hearButton}
+                {hearAnswer}
+              </span>
+              {helpButton}
+            </>
+          ) : (
+            aside(hearAnswer)
+          )}
+        </div>
+      ) : (
+        <div className="tw-row is-top">
+          <h1 ref={heading} tabIndex={-1}>
+            {q.heading}
+          </h1>
+          <div className="tw-asides">
+            {hearButton}
+            {q.readings.length
+              ? q.hear?.what !== "line" && hearAnswer
+              : aside(q.hear?.what !== "line" && hearAnswer)}
+          </div>
+        </div>
+      )}
+      {q.context && <p className="tw-context">{q.context}</p>}
+      {q.statement && <p className="tw-statement">{q.statement}</p>}
+      {/* The line stands with its question; the answer types it below. */}
+      {q.gap && (
+        <p className="tw-said is-gap">
+          {/* Its longest filling, unseen, keeps the room it may need. */}
+          <span className="tw-room" aria-hidden="true">
+            <Gap line={q.gap} fill={longest(q)} jp={ruby} />
+          </span>
+          <Gap
+            line={q.gap}
+            fill={q.choices[done ? q.answer : (s.choice ?? -1)]?.text}
+            jp={jp}
+          />
+        </p>
+      )}
+      {q.show && !q.onKeys && (
+        <p className={`tw-said${"word" in step ? " is-word" : ""}`}>
+          {jp(q.show)}
+          {readings && q.romaji && q.help?.support === "romaji" && (
+            <small className="tw-roman">{q.romaji}</small>
+          )}
+        </p>
+      )}
+      {q.hint && (
+        // Its line is kept from the start, so help moves nothing.
+        <p
+          className={`tw-said${s.help || done ? "" : " is-veiled"}`}
+          aria-hidden={!(s.help || done) || undefined}
+        >
+          {jp(q.hint)}
+        </p>
+      )}
+      {q.words && !q.onKeys && (
+        <p
+          className={`tw-said${quiet || readings ? "" : " is-veiled"}`}
+          aria-hidden={quiet || readings ? undefined : true}
+        >
+          {jp(q.words)}
+        </p>
+      )}
+      {!beside && quiet && talk}
+      {!onKeys && q.choices.length > 0 && (
+        <div
+          className={`tw-options${beside || wide(q) ? " is-wide" : ""}`}
+          role="group"
+          aria-label="Answers"
+        >
+          {q.choices.map((c, n) => {
+            const out = s.out.includes(n);
+            return (
+              <button
+                key={n}
+                className={`tw-option${done && n === q.answer ? " correct" : ""}${out ? " missed" : ""}`}
+                aria-pressed={!out && s.choice === n}
+                disabled={done || busy || out}
+                aria-disabled={deaf || undefined}
+                onClick={() => choose(n)}
+              >
+                <span className="tw-cap-small">{n + 1}</span>
+                {c.japanese ? jp(c.text) : <span>{c.text}</span>}
+                {readings && c.romaji && q.help?.support === "romaji" && (
+                  <small className="tw-roman">{c.romaji}</small>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {q.tiles.length > 0 && (
+        <div className="tw-tiles">
+          {mixed(q, s.i).map((n) => (
+            <button
+              key={n}
+              className="tw-tile"
+              disabled={done || busy || s.picked.includes(n)}
+              onClick={() => {
+                keySound();
+                strike();
+                patch({ picked: [...s.picked, n] });
+              }}
+            >
+              {jp(q.tiles[n])}
+            </button>
+          ))}
+        </div>
+      )}
+      {/* Under the answers, so asking for the words hides none of them. */}
+      {!beside && !quiet && s.help && talk}
+      {/* Its room is kept from the start, so an answer moves nothing. */}
+      {step.kind === "exercise" && step.lastForScene && q.scene && (
+        <details
+          className="tw-transcript"
+          style={done ? undefined : { visibility: "hidden" }}
+        >
+          <summary>Read what was said</summary>
+          {done && <SaidLines dialogue={q.scene} ruby meaning />}
+        </details>
+      )}
+    </>
+  );
+  const asked = !beside ? (
+    <>
+      {texts}
+      {ask}
+    </>
+  ) : talk ? (
+    <>
+      <div className="tw-side">{ask}</div>
+      <Aside label="The conversation">{talk}</Aside>
+    </>
+  ) : (
+    <>
+      <Aside label="The text">{texts}</Aside>
+      <div className="tw-side">{ask}</div>
+    </>
+  );
+
   const showPrint =
     q && (pose !== "page" || q.gap || q.tiles.length || q.typed !== undefined);
 
@@ -709,7 +881,7 @@ export function Lesson({
       </header>
       <div className={`tw-sheet is-${pose}`} ref={sheet}>
         <div
-          className={`tw-task${q?.scene && !quiet ? " is-heard" : ""}`}
+          className={`tw-task${beside ? " is-beside" : q?.scene && !quiet ? " is-heard" : ""}`}
           tabIndex={-1}
         >
           {step.kind === "kana-meet" ? (
@@ -742,147 +914,7 @@ export function Lesson({
               }}
             />
           ) : q ? (
-            <>
-              {q.readings.map((r) => (
-                <ReadingText
-                  key={r.id}
-                  reading={r}
-                  supported={readings}
-                  onSupport={done ? undefined : help}
-                />
-              ))}
-              {onKeys ? (
-                <div className="tw-row">
-                  <h1 ref={heading} tabIndex={-1}>
-                    {q.heading}
-                  </h1>
-                  {hearButton ? (
-                    <>
-                      <span className="tw-swap">
-                        {hearButton}
-                        {hearAnswer}
-                      </span>
-                      {helpButton}
-                    </>
-                  ) : (
-                    aside(hearAnswer)
-                  )}
-                </div>
-              ) : (
-                <div className="tw-row is-top">
-                  <h1 ref={heading} tabIndex={-1}>
-                    {q.heading}
-                  </h1>
-                  <div className="tw-asides">
-                    {hearButton}
-                    {q.readings.length
-                      ? q.hear?.what !== "line" && hearAnswer
-                      : aside(q.hear?.what !== "line" && hearAnswer)}
-                  </div>
-                </div>
-              )}
-              {q.context && <p className="tw-context">{q.context}</p>}
-              {q.statement && <p className="tw-statement">{q.statement}</p>}
-              {/* The line stands with its question; the answer types it below. */}
-              {q.gap && (
-                <p className="tw-said is-gap">
-                  <Gap
-                    line={q.gap}
-                    fill={q.choices[done ? q.answer : (s.choice ?? -1)]?.text}
-                    jp={jp}
-                  />
-                </p>
-              )}
-              {q.show && !q.onKeys && (
-                <p className={`tw-said${"word" in step ? " is-word" : ""}`}>
-                  {jp(q.show)}
-                  {readings && q.romaji && q.help?.support === "romaji" && (
-                    <small className="tw-roman">{q.romaji}</small>
-                  )}
-                </p>
-              )}
-              {q.hint && (
-                // Its line is kept from the start, so help moves nothing.
-                <p
-                  className={`tw-said${s.help || done ? "" : " is-veiled"}`}
-                  aria-hidden={!(s.help || done) || undefined}
-                >
-                  {jp(q.hint)}
-                </p>
-              )}
-              {q.words && !q.onKeys && (
-                <p
-                  className={`tw-said${quiet || readings ? "" : " is-veiled"}`}
-                  aria-hidden={quiet || readings ? undefined : true}
-                >
-                  {jp(q.words)}
-                </p>
-              )}
-              {q.scene && !q.words && quiet && !done && (
-                <SaidLines dialogue={q.scene} ruby={s.help} />
-              )}
-              {!onKeys && q.choices.length > 0 && (
-                <div
-                  className={`tw-options${wide(q) ? " is-wide" : ""}`}
-                  role="group"
-                  aria-label="Answers"
-                >
-                  {q.choices.map((c, n) => {
-                    const out = s.out.includes(n);
-                    return (
-                      <button
-                        key={n}
-                        className={`tw-option${done && n === q.answer ? " correct" : ""}${out ? " missed" : ""}`}
-                        aria-pressed={!out && s.choice === n}
-                        disabled={done || busy || out}
-                        aria-disabled={deaf || undefined}
-                        onClick={() => choose(n)}
-                      >
-                        <span className="tw-cap-small">{n + 1}</span>
-                        {c.japanese ? jp(c.text) : <span>{c.text}</span>}
-                        {readings &&
-                          c.romaji &&
-                          q.help?.support === "romaji" && (
-                            <small className="tw-roman">{c.romaji}</small>
-                          )}
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-              {q.tiles.length > 0 && (
-                <div className="tw-tiles">
-                  {mixed(q, s.i).map((n) => (
-                    <button
-                      key={n}
-                      className="tw-tile"
-                      disabled={done || busy || s.picked.includes(n)}
-                      onClick={() => {
-                        keySound();
-                        strike();
-                        patch({ picked: [...s.picked, n] });
-                      }}
-                    >
-                      {jp(q.tiles[n])}
-                    </button>
-                  ))}
-                </div>
-              )}
-              {/* Under the answers, so asking for the words hides none of them. */}
-              {q.scene && !q.words && !quiet && s.help && !done && (
-                <SaidLines dialogue={q.scene} ruby />
-              )}
-              {/* Its room is kept from the start, so an answer moves nothing. */}
-              {step.kind === "exercise" && step.lastForScene && q.scene && (
-                <details
-                  className="tw-transcript"
-                  style={done ? undefined : { visibility: "hidden" }}
-                >
-                  <summary>Read what was said</summary>
-                  {done && <SaidLines dialogue={q.scene} ruby meaning />}
-                </details>
-              )}
-            </>
+            asked
           ) : null}
           {error && (
             <p role="alert" className="tw-error">
@@ -924,14 +956,20 @@ export function Lesson({
         {showPrint && q && (
           <div
             ref={print}
-            className={`tw-print${mark ? ` is-${mark}` : ""}${q.gap ? " has-gap" : ""}`}
+            className={`tw-print${mark ? ` is-${mark}` : ""}${q.gap && !done ? " is-coming" : ""}`}
             role="group"
             aria-label="Your line"
           >
-            {done ? (
-              <span className="tw-ink">
+            {/* A sentence with a gap is set here unseen from the start, so
+                writing it moves nothing. */}
+            {done || q.gap ? (
+              <span className="tw-ink" aria-hidden={!done || undefined}>
                 {q.gap ? (
-                  <Gap line={q.gap} fill={q.choices[q.answer]?.text} jp={jp} />
+                  <Gap
+                    line={q.gap}
+                    fill={q.choices[q.answer]?.text}
+                    jp={ruby}
+                  />
                 ) : (
                   <Furigana text={q.ink} />
                 )}
@@ -963,8 +1001,6 @@ export function Lesson({
                   }}
                 />
               </form>
-            ) : q.gap ? (
-              <i className="tw-rule" />
             ) : q.tiles.length ? (
               s.picked.length ? (
                 s.picked.map((n, k) => (
@@ -1041,7 +1077,7 @@ function Foot({
       <p>Reading first makes the next answers count as helped.</p>
     ) : null;
   if (!q) return null;
-  const stop = /[.!?。]$/.test(q.tip) || q.meaning ? "" : ".";
+  const stop = /[.!?。…]$/.test(q.meaning || q.tip) ? "" : ".";
   if (s.verdict !== null)
     return (
       <p>
@@ -1294,21 +1330,37 @@ const length = (d: Dialogue, i: number) => {
     return 1;
   }
 };
+/** The part beside a question. It scrolls on its own when it is long. */
+function Aside({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div
+      className="tw-side is-source"
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+    >
+      {children}
+    </div>
+  );
+}
 function SaidLines({
   dialogue,
   ruby,
   meaning = false,
+  veiled = false,
 }: {
   dialogue: Dialogue;
   ruby: boolean;
   meaning?: boolean;
+  /** Who speaks is shown; what they say is a line still to be written. */
+  veiled?: boolean;
 }) {
   return (
-    <ol className="tw-lines">
+    <ol className={`tw-lines${veiled ? " is-veiled" : ""}`}>
       {dialogue.lines.map((l, i) => (
         <li key={i}>
           <span>{l.speaker}</span>
-          <p>
+          <p aria-hidden={veiled || undefined}>
             {ruby ? (
               <Furigana text={l.line} />
             ) : (
@@ -1344,6 +1396,12 @@ function poseFor(
     q.choices.reduce((n, c) => n + plain(c.text).length, 0) > 150;
   return long ? "page" : "work";
 }
+const ruby = (text: string) => <Furigana text={text} />;
+const longest = (q: Question) =>
+  q.choices.reduce(
+    (a, c) => (plain(c.text).length > plain(a).length ? c.text : a),
+    "",
+  );
 /** Answers sit two across until one would run past two lines. */
 const wide = (q: Question) =>
   q.choices.some((c) => plain(c.text).length > (c.japanese ? 22 : 48));
@@ -1417,6 +1475,18 @@ function useLow() {
     return () => window.removeEventListener("resize", on);
   }, []);
   return low;
+}
+/** Wide enough for two columns on the sheet. */
+function useRoomy() {
+  const query = "(min-width: 1101px)";
+  const [on, setOn] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const m = matchMedia(query);
+    const set = () => setOn(m.matches);
+    m.addEventListener("change", set);
+    return () => m.removeEventListener("change", set);
+  }, []);
+  return on;
 }
 /** True after a couple of still seconds: the help key lifts, never the answer. */
 function useWaiting(on: boolean, deps: unknown[]) {

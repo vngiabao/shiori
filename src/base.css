@@ -109,10 +109,13 @@
   .japanese,
   [lang="ja"] {
     font-family: var(--font-japanese);
-    /* A line ends between phrases. When one phrase is wider than the page,
-       which happens with furigana, it breaks rather than running off. */
-    word-break: auto-phrase;
+    word-break: normal;
     overflow-wrap: break-word;
+  }
+  /* Only a short heading ends its lines between phrases. The browser won't
+     break a phrase that is wider than its box: it runs off the page. */
+  :is(h1, h2, h3):is([lang="ja"], :has(> [lang="ja"])):not(:has(ruby)) {
+    word-break: auto-phrase;
   }
   ruby {
     ruby-position: over;

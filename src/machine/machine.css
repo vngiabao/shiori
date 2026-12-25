@@ -363,11 +363,6 @@ html[data-desk] body {
   font-size: 18px;
   line-height: 1.6;
 }
-/* Some of her lines have no phrase break that fits: they may break anywhere
-   rather than run off the paper. */
-.tw-words [lang="ja"] {
-  word-break: normal;
-}
 /* On arrival her line waits for the camera, so it never crosses the paper. */
 [data-pose="arrive"] .tw-words:not(.on-paper, .is-slip) {
   animation: tw-said-in 0.2s 0.32s var(--tw-out) backwards;
@@ -725,6 +720,58 @@ html[data-desk] body {
   padding-block: 10px 28px;
   mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
 }
+/* Two columns: the question, and the text or conversation it is about. */
+.tw-sheet .tw-task.is-beside {
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(28px, 3vw, 64px);
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  mask-image: none;
+}
+.tw-side {
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(8px, 1.8vh, 20px);
+  margin: 0 -8px;
+  /* On a tall sheet the writing starts a little further down. */
+  padding: clamp(10px, (100vh - 800px) * 0.25, 110px) 8px 16px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tw-line) transparent;
+}
+.tw-side > * {
+  flex: none;
+}
+.tw-side:last-child {
+  margin-right: 0;
+}
+.tw-side.is-source + .tw-side,
+.tw-side + .tw-side.is-source {
+  padding-left: clamp(28px, 3vw, 64px);
+  border-left: 1px solid var(--tw-line);
+}
+@property --tw-more {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* A long text fades at the bottom until its end has been reached. */
+@supports (animation-timeline: scroll()) {
+  .tw-side {
+    mask-image: linear-gradient(#000 calc(100% - var(--tw-more)), transparent);
+    animation: tw-more linear both;
+    animation-timeline: scroll(self y);
+  }
+  @keyframes tw-more {
+    0%,
+    88% {
+      --tw-more: 56px;
+    }
+  }
+}
 .tw-sheet .tw-task h1 {
   font-size: clamp(25px, 2.1vw, 42px);
 }
@@ -739,6 +786,15 @@ html[data-desk] body {
 .tw-said {
   font-size: clamp(20px, 1.5vw, 28px);
   line-height: 2.3;
+}
+.tw-said.is-gap {
+  display: grid;
+  > * {
+    grid-area: 1 / 1;
+  }
+}
+.tw-room {
+  visibility: hidden;
 }
 .tw-said.is-word {
   font-size: clamp(32px, 2.6vw, 52px);
@@ -946,6 +1002,25 @@ html[data-desk] body {
   font-size: clamp(20px, 1.3vw, 25px);
   line-height: 1.9;
 }
+/* Not shown yet: who speaks, and a line where the words will be written. */
+.tw-lines.is-veiled p {
+  position: relative;
+}
+.tw-lines.is-veiled p > * {
+  visibility: hidden;
+}
+.tw-lines.is-veiled p::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1.45em;
+  height: 2px;
+  background: var(--tw-line);
+}
+.tw-side .tw-lines li {
+  grid-template-columns: minmax(2.6em, max-content) minmax(0, 1fr);
+}
 .tw-lines small {
   display: block;
   margin-bottom: 8px;
@@ -1118,6 +1193,20 @@ html[data-desk] body {
 .tw-print.is-long {
   font-size: 22px;
   white-space: normal;
+}
+/* The finished sentence, set but unseen: its room is there from the start. */
+.tw-print.is-coming {
+  position: relative;
+}
+.tw-print.is-coming .tw-ink {
+  visibility: hidden;
+}
+.tw-print.is-coming::after {
+  content: "";
+  position: absolute;
+  bottom: 0.45em;
+  width: min(12em, 70%);
+  border-bottom: 2px solid var(--tw-line);
 }
 .tw-print .tw-rule {
   width: min(12em, 70%);
@@ -1671,7 +1760,7 @@ html[data-desk] body {
   .tw-words-list li {
     padding: 8px 0;
   }
-  .tw-said {
+  .tw-said:not(.is-gap) {
     line-height: 2;
   }
   .tw-help small {
@@ -1918,6 +2007,13 @@ html[data-desk] body {
     overflow: visible;
     justify-content: flex-start;
   }
+  .tw-side {
+    overflow: visible;
+    mask-image: none;
+  }
+  .tw-side .tw-options {
+    grid-template-columns: 1fr;
+  }
   .tw-foot {
     position: sticky;
     bottom: 0;
@@ -1978,6 +2074,9 @@ html[data-desk] body {
   .tw-lines li {
     font-size: 24px;
   }
+  .tw-side .tw-lines p {
+    font-size: 30px;
+  }
   :is(.tw-sheet, .tw-result) .tw-link,
   .tw-sheet .tw-help {
     font-size: 22px;
@@ -2013,13 +2112,6 @@ html[data-desk] body {
   }
 }
 
-/* A filled line can take a second row on a phone: its room is there already. */
-@media (max-width: 760px) and (min-height: 741px) {
-  .tw-sheet:not(.is-kana) .tw-print.has-gap {
-    min-height: 82px;
-    padding-top: 10px;
-  }
-}
 @media (min-width: 2000px) {
   .is-kana .tw-foot {
     min-height: 66px;

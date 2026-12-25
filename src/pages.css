@@ -1225,6 +1225,7 @@ details[open] > summary::after {
 }
 .app-main .answer-option.missed {
   color: var(--tw-red);
+  background: var(--tw-lit);
   box-shadow: 0 2px var(--tw-line);
   text-decoration: line-through 2px;
 }
@@ -2674,7 +2675,8 @@ dialog::backdrop {
   .app-main .kana-grid button {
     translate: none !important;
   }
-  .app-main :is(button, a):active:not(:disabled) {
+  :is(.app-main, .welcome, dialog, .more-panel)
+    :is(button, a):active:not(:disabled) {
     scale: none;
   }
 }

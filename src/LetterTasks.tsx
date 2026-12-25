@@ -52,7 +52,7 @@ function LetterTask({
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const saving = useRef(false);
-  const choices = useNextChoice(out.length);
+  const choices = useNextChoice(out.length, picked !== null);
   const jp = (text: string) =>
     furigana ? <Furigana text={text} /> : <span lang="ja">{plain(text)}</span>;
   const options: (number | boolean)[] =
