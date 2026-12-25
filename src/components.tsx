@@ -270,6 +270,19 @@ export function Japanese({
 }
 /** Renders "{漢字|かんじ}" markup as ruby: kana sit over the kanji only. */
 /** `phrases` keeps each short clause on one line when it fits (speech bubbles, not long readings). */
+/** A wrong pick is switched off, which would drop the keyboard's place: the
+ *  next choice still open takes it. */
+export function useNextChoice(misses: number) {
+  const list = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const at = document.activeElement;
+    if (misses && (at === document.body || list.current?.contains(at)))
+      list.current
+        ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
+        ?.focus({ preventScroll: true });
+  }, [misses]);
+  return list;
+}
 export function Furigana({
   text,
   phrases,

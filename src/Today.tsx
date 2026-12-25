@@ -18,7 +18,7 @@ import { db } from "./db";
 import { buildPlan } from "./learning";
 import type { Finished } from "./lesson/Lesson";
 import { begun, openPage, type Page } from "./lesson/page";
-import { buildReviewSteps, type Step } from "./lesson/steps";
+import { buildReviewSteps, dueNow, type Step } from "./lesson/steps";
 import { useIdleTyping } from "./machine/Machine";
 import { still, strike, useDeskState } from "./machine/store";
 import { speakReaction } from "./audio";
@@ -80,7 +80,7 @@ export function Today({
     lessons.find((l) => !done.has(l.id)) ??
     track[0];
   const mode: Skill = profile.path === "sound" ? "listening" : "reading";
-  const due = memories.filter((m) => m.due <= Date.now()).length;
+  const due = useMemo(() => dueNow(memories).length, [memories]);
   const days = useMemo(
     () => studyDays(attempts, completions),
     [attempts, completions],

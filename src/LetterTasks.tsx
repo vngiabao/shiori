@@ -1,17 +1,20 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Check, X } from "@phosphor-icons/react";
 import { exercises } from "./content";
-import { Furigana } from "./components";
+import { Furigana, useNextChoice } from "./components";
 import { recordAttempt } from "./db";
+import { plain } from "./text";
 import type { Exercise } from "./types";
 
 /** Comprehension tasks under a letter: the reading has to be understood, not matched. */
 export function LetterTasks({
   letterId,
   supported,
+  furigana,
 }: {
   letterId: string;
   supported: boolean;
+  furigana: boolean;
 }) {
   const tasks = exercises.filter((x) => x.letter === letterId);
   if (!tasks.length) return null;
@@ -22,7 +25,12 @@ export function LetterTasks({
         Answer from the letter. The particles carry the meaning: は, も, と, の.
       </p>
       {tasks.map((t) => (
-        <LetterTask key={t.id} task={t} supported={supported} />
+        <LetterTask
+          key={t.id}
+          task={t}
+          supported={supported}
+          furigana={furigana}
+        />
       ))}
     </section>
   );
@@ -31,9 +39,11 @@ export function LetterTasks({
 function LetterTask({
   task,
   supported,
+  furigana,
 }: {
   task: Exercise;
   supported: boolean;
+  furigana: boolean;
 }) {
   const [picked, setPicked] = useState<number | boolean | null>(null);
   /** Wrong picks stay struck through; the first one still allows a second try. */
@@ -41,11 +51,18 @@ function LetterTask({
   /** The first answer is the evidence, with the help it had then. */
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
+  const saving = useRef(false);
+  const choices = useNextChoice(out.length);
+  const jp = (text: string) =>
+    furigana ? <Furigana text={text} /> : <span lang="ja">{plain(text)}</span>;
   const options: (number | boolean)[] =
     task.type === "truefalse" ? [true, false] : task.options!.map((_, i) => i);
   const label = (o: number | boolean) =>
-    typeof o === "boolean" ? (o ? "◯ True" : "✕ False") : task.options![o];
+    typeof o === "boolean" ? (o ? "True" : "False") : task.options![o];
   async function answer(o: number | boolean) {
+    // Two quick presses must not both count as the first answer.
+    if (saving.current) return;
+    saving.current = true;
     setError("");
     const correct = o === task.answer;
     const first = !out.length;
@@ -69,6 +86,8 @@ function LetterTask({
       if (correct || !first || options.length < 3) setPicked(o);
     } catch {
       setError("Could not save your answer. Please try again.");
+    } finally {
+      saving.current = false;
     }
   }
   const right = picked === task.answer;
@@ -84,19 +103,18 @@ function LetterTask({
                 <span
                   className={`cloze-gap ${picked !== null ? "filled" : ""}`}
                 >
-                  {picked !== null ? (
-                    <Furigana text={task.options![task.answer as number]} />
-                  ) : (
-                    "　"
-                  )}
+                  {picked !== null
+                    ? jp(task.options![task.answer as number])
+                    : "　"}
                 </span>
               )}
-              <Furigana text={part} />
+              {jp(part)}
             </span>
           ))}
         </p>
       )}
       <div
+        ref={choices}
         className={`answer-options ${task.type === "truefalse" ? "tf-options" : ""}`}
       >
         {options.map((o, i) => (
@@ -108,11 +126,7 @@ function LetterTask({
             onClick={() => answer(o)}
           >
             {task.type !== "truefalse" && <span>{i + 1}</span>}
-            {task.type === "cloze" ? (
-              <Furigana text={label(o) as string} />
-            ) : (
-              label(o)
-            )}
+            {task.type === "cloze" ? jp(label(o) as string) : label(o)}
             {picked !== null && o === task.answer && <Check />}
             {out.includes(o) && <X aria-label="not this one" />}
           </button>

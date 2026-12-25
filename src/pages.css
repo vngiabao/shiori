@@ -100,8 +100,9 @@ dialog,
     min-width: 44px;
     padding: 0;
   }
+  /* No transform beside scale here: the build folds the two into one
+     transform, and the press then shrinks twice. */
   :is(button, a):active:not(:disabled) {
-    transform: none;
     scale: 0.97;
   }
   :focus-visible {
@@ -769,11 +770,14 @@ details[open] > summary::after {
     0 4px 0 var(--tw-capshade),
     0 8px 0 2px var(--tw-sock),
     0 10px 7px var(--tw-shadow);
-  transition: transform 0.12s var(--tw-out);
+  transition: translate 0.12s var(--tw-out);
+}
+/* A key goes down; it doesn't shrink. */
+.app-main .kana-grid button:is(:active, [aria-pressed="true"]):not(:disabled) {
+  scale: 1;
 }
 .app-main .kana-grid button:is(:active, [aria-pressed="true"]) {
-  scale: 1;
-  transform: translateY(4px);
+  translate: 0 4px;
 }
 .app-main .kana-grid button[aria-pressed="true"],
 .app-main .kana-grid button:focus-visible {
@@ -1223,6 +1227,7 @@ details[open] > summary::after {
   color: var(--tw-red);
   text-decoration: line-through 2px;
 }
+.letter-question .is-wrong strong,
 .letter-task-result.wrong strong {
   color: var(--tw-red);
 }
@@ -2120,13 +2125,7 @@ dialog::backdrop {
     background: var(--tw-deep);
   }
   .button.secondary:not(:disabled):hover,
-  .app-main
-    :is(
-      .answer-option:not(:disabled),
-      .numbered:is(button),
-      .mail-item,
-      .deck-set button
-    ):hover,
+  .app-main :is(.numbered:is(button), .mail-item, .deck-set button):hover,
   .pg-sheet summary:hover,
   .more-panel > a:hover {
     background: var(--tw-pressed);
@@ -2135,7 +2134,7 @@ dialog::backdrop {
       -12px 0 0 var(--tw-pressed),
       12px 0 0 var(--tw-pressed);
   }
-  .app-main .gloss-token:hover {
+  :is(.app-main .gloss-token, .app-main .answer-option:not(:disabled)):hover {
     background: var(--tw-pressed);
   }
   .pg-cloth .button.secondary:not(:disabled):hover,
@@ -2672,7 +2671,10 @@ dialog::backdrop {
 }
 @media (prefers-reduced-motion: reduce) {
   .app-main .kana-grid button {
-    transform: none !important;
+    translate: none !important;
+  }
+  .app-main :is(button, a):active:not(:disabled) {
+    scale: none;
   }
 }
 

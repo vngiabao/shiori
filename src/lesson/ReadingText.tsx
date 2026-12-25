@@ -13,8 +13,13 @@ export function ReadingText({
   onSupport?: () => void;
 }) {
   return (
-    <section className="letter-reading" aria-label={reading.title}>
-      <p className="muted">{reading.genre} · Reading practice</p>
+    <section
+      className={`letter-reading${reading.genre === "letter" ? " is-letter" : ""}`}
+      aria-label={reading.title}
+    >
+      {reading.genre !== "letter" && (
+        <p className="muted">{reading.genre} · Reading practice</p>
+      )}
       <h2>{reading.title}</h2>
       {reading.paragraphs.map((p, i) => (
         <p lang="ja" key={i}>
@@ -74,7 +79,9 @@ export function ReadingText({
       )}
       {!supported && onSupport && (
         <button className="text-button" onClick={onSupport}>
-          Show furigana and glossary · supported attempt
+          {reading.glosses.length
+            ? "Show furigana and glossary · supported attempt"
+            : "Show furigana · supported attempt"}
         </button>
       )}
       {supported && reading.glosses.length > 0 && (

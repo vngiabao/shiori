@@ -98,7 +98,7 @@ test("letters ask comprehension questions that depend on the particles", async (
   await page.goto("/#letter/letter-5");
   const tasks = page.getByRole("region", { name: "Check what you read" });
   await expect(tasks).toBeVisible();
-  await tasks.getByRole("button", { name: "✕ False" }).click();
+  await tasks.getByRole("button", { name: "False" }).click();
   await expect(tasks.getByRole("status").first()).toContainText("Right.");
   await tasks
     .locator(".letter-task")

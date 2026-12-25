@@ -2,8 +2,10 @@ import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   dialogues,
   exercises,
+  letters,
   lessons,
   loadAllCourse,
+  roleplays,
   wordMap,
 } from "../src/content";
 import { linesThatFit, rulesFor, tally } from "../src/lesson/FinishedPage";
@@ -25,12 +27,15 @@ import {
   whyNot,
 } from "../src/lesson/question";
 import {
+  buildReviewSteps,
   buildSteps,
   buildWordSteps,
+  dueNow,
   fromRef,
   toRef,
 } from "../src/lesson/steps";
 import { plain, rubyIsWellFormed } from "../src/text";
+import type { Memory, Skill } from "../src/types";
 
 beforeAll(() => loadAllCourse(), 60000);
 beforeEach(() => {
@@ -295,5 +300,57 @@ describe("the finished page", () => {
     expect(linesThatFit(long, 6, rules)).toEqual([0, 1]);
     // Even a page with one rule shows the line that needs another look.
     expect(linesThatFit(long, 1, rules)).toEqual([1]);
+  });
+});
+
+describe("review brings everything back", () => {
+  const memory = (itemId: string, skill: Skill): Memory => ({
+    id: `${itemId}:${skill}`,
+    itemId,
+    skill,
+    due: 1,
+    successes: 1,
+    failures: 0,
+    card: {} as Memory["card"],
+  });
+  const answer = (typed: string) => ({ choice: null, picked: [], typed });
+
+  it("asks about every due letter and conversation reply, with its text", () => {
+    const due = [
+      ...letters.map((l) => memory(l.id, "reading")),
+      ...roleplays.flatMap((r) =>
+        r.turns.map((_, i) => memory(`${r.id}-${i}`, "recall")),
+      ),
+    ];
+    expect(due.length).toBeGreaterThan(20);
+    const steps = buildReviewSteps(due, due.length);
+    expect(steps).toHaveLength(due.length);
+    expect(dueNow(due)).toHaveLength(due.length);
+    steps.forEach((step, i) => {
+      const q = toQuestion(step, { seed: i, quiet: false })!;
+      expect([q.itemId, q.skill]).toEqual([due[i].itemId, due[i].skill]);
+      expect(fromRef(toRef(step))).toEqual(step);
+      if (step.kind === "turn") {
+        expect(q.show).not.toBe(q.typed);
+        expect(isRight(q, answer(q.typed!))).toBe(true);
+        expect(isRight(q, answer("いいえ"))).toBe(false);
+      } else expect(q.readings[0].paragraphs.length).toBeGreaterThan(0);
+    });
+  });
+  it("never counts what it cannot ask", () => {
+    expect(dueNow([memory("gone-item", "reading")])).toHaveLength(0);
+    expect(buildReviewSteps([memory("gone-item", "reading")])).toHaveLength(0);
+  });
+  it("brings the letter along with a question about it", () => {
+    for (const ex of exercises.filter((x) => x.letter && x.type !== "cloze")) {
+      const q = toQuestion(
+        { kind: "exercise", ex, lastForScene: true },
+        { seed: 0, quiet: false },
+      )!;
+      expect(
+        q.readings.map((r) => r.id),
+        ex.id,
+      ).toContain(ex.letter);
+    }
   });
 });

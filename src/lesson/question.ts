@@ -1,7 +1,14 @@
 /* One shape for every kind of question, so the sheet, the keys, the keyboard
    and the record all read the same thing. Pure: tested in tests/lesson.test.ts. */
-import { dialogues, readings, wordMap, words as allWords } from "../content";
-import { normalize } from "../packs";
+import {
+  dialogues,
+  letters,
+  readings,
+  wordMap,
+  words as allWords,
+} from "../content";
+import { letterParagraphs } from "../learning";
+import { accepts, normalize } from "../packs";
 import { plain } from "../text";
 import type {
   Dialogue,
@@ -44,6 +51,9 @@ export type Question = {
   tiles: string[];
   /** A typed reading. */
   typed?: string;
+  /** A typed reply: the patterns that fit, and the example help shows. */
+  accept?: string[];
+  hint?: string;
   onKeys: boolean;
   /** A sentence with one ＿＿ gap. */
   gap?: string;
@@ -164,6 +174,27 @@ export function toQuestion(
       tip: `${word.kana} · ${word.romaji} · ${word.meaning}`,
       help: { label: "Show the reading", support: "furigana" },
       again: "Check it kana by kana.",
+    };
+  }
+  if (step.kind === "turn") {
+    const { talk, turn } = step;
+    const t = talk.turns[turn];
+    return {
+      ...blank,
+      itemId: `${talk.id}-${turn}`,
+      skill: "recall",
+      heading: t.task,
+      context: `${talk.title}. Type your reply to ${talk.partner}.`,
+      // Some openings are the very words to answer with, so they stay hidden.
+      show: accepts(t.line, t.accept) ? undefined : t.line,
+      typed: t.example,
+      accept: t.accept,
+      hint: t.example,
+      ink: t.example,
+      sound: t.example,
+      tip: t.exampleMeaning ?? "A clear, polite reply.",
+      help: { label: "Show an example", support: "example" },
+      again: "Think of the polite phrase for this moment.",
     };
   }
   if (step.kind === "check") {
@@ -294,7 +325,12 @@ export function toQuestion(
               : undefined,
     words: reply || speaker ? ex.line : undefined,
     scene,
-    readings: [reading, pair].filter((r): r is Reading => !!r),
+    // A question about a letter brings the letter with it. A gap stands alone.
+    readings: [
+      reading,
+      pair,
+      ex.letter && ex.type !== "cloze" ? letterReading(ex.letter) : undefined,
+    ].filter((r): r is Reading => !!r),
     choices,
     answer: truth ? (ex.answer ? 0 : 1) : ((ex.answer as number) ?? -1),
     tiles: ex.type === "order" ? (ex.tiles ?? []) : [],
@@ -316,6 +352,22 @@ export function toQuestion(
           ? "Go back to the text and find the line that settles it."
           : "Read the line again before you choose.",
   };
+}
+/** A letter, set as a passage above its question. */
+function letterReading(id: string): Reading | undefined {
+  const l = letters.find((x) => x.id === id);
+  return (
+    l && {
+      id: l.id,
+      lesson: "",
+      title: l.title,
+      genre: "letter",
+      paragraphs: letterParagraphs(l).map(
+        (p) => p.map((w) => wordRuby(wordMap[w])).join("") + "。",
+      ),
+      glosses: [],
+    }
+  );
 }
 const defaults: Record<string, string> = {
   speaker: "Who said this line?",
@@ -341,6 +393,7 @@ export function isRight(
       given.picked.map((i) => plain(q.tiles[i])).join("") ===
       q.tiles.map(plain).join("")
     );
+  if (q.accept) return accepts(given.typed, q.accept);
   if (q.typed !== undefined)
     return normalize(given.typed) === normalize(q.typed);
   return given.choice === q.answer;

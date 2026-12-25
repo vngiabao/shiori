@@ -299,7 +299,12 @@ export function Lesson({
   }
   function help() {
     if (!q?.help || s.help || done) return;
-    patch({ help: true });
+    // A conversation once read stays read for every later question about it.
+    const read = q.help.support === "transcript" && !q.words && q.scene?.id;
+    patch({
+      help: true,
+      peeked: read && !s.peeked.includes(read) ? [...s.peeked, read] : s.peeked,
+    });
     heading.current?.focus({ preventScroll: true });
   }
   const ready =
@@ -703,7 +708,10 @@ export function Lesson({
         </span>
       </header>
       <div className={`tw-sheet is-${pose}`} ref={sheet}>
-        <div className="tw-task" tabIndex={-1}>
+        <div
+          className={`tw-task${q?.scene && !quiet ? " is-heard" : ""}`}
+          tabIndex={-1}
+        >
           {step.kind === "kana-meet" ? (
             <KanaMeet key={step.word.id} step={step} heading={heading} />
           ) : step.kind === "meet" ? (
@@ -791,6 +799,15 @@ export function Lesson({
                   {readings && q.romaji && q.help?.support === "romaji" && (
                     <small className="tw-roman">{q.romaji}</small>
                   )}
+                </p>
+              )}
+              {q.hint && (
+                // Its line is kept from the start, so help moves nothing.
+                <p
+                  className={`tw-said${s.help || done ? "" : " is-veiled"}`}
+                  aria-hidden={!(s.help || done) || undefined}
+                >
+                  {jp(q.hint)}
                 </p>
               )}
               {q.words && !q.onKeys && (
@@ -927,7 +944,7 @@ export function Lesson({
                 }}
               >
                 <label className="sr-only" htmlFor="tw-typed">
-                  Reading in kana
+                  {q.accept ? "Your reply in Japanese" : "Reading in kana"}
                 </label>
                 <input
                   id="tw-typed"
@@ -936,7 +953,9 @@ export function Lesson({
                   autoComplete="off"
                   autoCapitalize="none"
                   spellCheck={false}
-                  placeholder="Type it in kana"
+                  placeholder={
+                    q.accept ? "Type it in Japanese" : "Type it in kana"
+                  }
                   value={s.typed}
                   onChange={(e) => {
                     strike();

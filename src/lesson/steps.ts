@@ -3,7 +3,9 @@
 import {
   dialogues,
   exercises,
+  letters,
   packs,
+  roleplays,
   wordMap,
   words as allWords,
 } from "../content";
@@ -14,6 +16,7 @@ import type {
   Lesson,
   Memory,
   Pack,
+  Roleplay,
   Skill,
   Word,
 } from "../types";
@@ -27,7 +30,9 @@ export type Step =
   | { kind: "scene"; dialogue: Dialogue }
   | { kind: "exercise"; ex: Exercise; lastForScene: boolean }
   | { kind: "check"; word: Word; skill: Skill }
-  | { kind: "type"; word: Word; skill: Skill };
+  | { kind: "type"; word: Word; skill: Skill }
+  /** One reply from a Speak conversation, typed again. */
+  | { kind: "turn"; talk: Roleplay; turn: number };
 
 export function hash(s: string) {
   let n = 0;
@@ -210,8 +215,46 @@ const thanks: Exercise = {
     "ありがとうございます is the clear polite choice here. ありがとう is casual; どうも alone can sound brief.",
   words: ["register-thanks"],
 };
+/** A letter's own question keeps a memory under the letter's id. */
+const letterQuestion = (id: string): Exercise | undefined => {
+  const l = letters.find((x) => x.id === id);
+  return (
+    l && {
+      id: l.id,
+      type: "choice",
+      skill: "reading",
+      prompt: l.question,
+      options: l.options,
+      answer: l.answer,
+      explain: `It is in “${l.title}”.`,
+      words: [l.id],
+      letter: l.id,
+    }
+  );
+};
 const exerciseFor = (id: string) =>
-  id === thanks.id ? thanks : exercises.find((x) => x.id === id);
+  id === thanks.id
+    ? thanks
+    : (exercises.find((x) => x.id === id) ?? letterQuestion(id));
+/** A conversation reply keeps its memory as "talk-turn". */
+const turnFor = (id: string): Step | null => {
+  const at = id.lastIndexOf("-");
+  const talk = roleplays.find((r) => r.id === id.slice(0, at));
+  const turn = Number(id.slice(at + 1));
+  return talk?.turns[turn] ? { kind: "turn", talk, turn } : null;
+};
+/** Memories that aren't words: each comes back as the task it was made by. */
+const ownTask = (id: string): Step | null => {
+  if (wordMap[id]) return null;
+  const ex = id === thanks.id ? thanks : letterQuestion(id);
+  return ex ? { kind: "exercise", ex, lastForScene: true } : turnFor(id);
+};
+
+/** Memories a review can really ask about: every count shown comes from here. */
+export const dueNow = (memories: Memory[], now = Date.now()) =>
+  memories.filter(
+    (m) => m.due <= now && Boolean(wordMap[m.itemId] || ownTask(m.itemId)),
+  );
 
 /** Due memories, soonest first, each back in a fresh sentence when one
  *  exists. `now = Infinity` takes the soonest memories whether or not they
@@ -222,14 +265,11 @@ export function buildReviewSteps(
   now = Date.now(),
 ): Step[] {
   const steps: Step[] = [];
-  for (const m of memories
-    .filter(
-      (m) => m.due <= now && (wordMap[m.itemId] || m.itemId === thanks.id),
-    )
-    .sort((a, b) => a.due - b.due)) {
+  for (const m of dueNow(memories, now).sort((a, b) => a.due - b.due)) {
     if (steps.length >= limit) break;
-    if (m.itemId === thanks.id) {
-      steps.push({ kind: "exercise", ex: thanks, lastForScene: true });
+    const task = ownTask(m.itemId);
+    if (task) {
+      steps.push(task);
       continue;
     }
     const word = wordMap[m.itemId];
@@ -282,6 +322,8 @@ export function toRef(step: Step): StepRef {
       return ["scene", step.dialogue.id];
     case "exercise":
       return ["exercise", step.ex.id, step.lastForScene];
+    case "turn":
+      return ["turn", `${step.talk.id}-${step.turn}`];
     default:
       return [step.kind, step.word.id, step.skill];
   }
@@ -321,6 +363,8 @@ export function fromRef(ref: StepRef): Step | null {
       const ex = exerciseFor(id as string);
       return ex ? { kind, ex, lastForScene: Boolean(more) } : null;
     }
+    case "turn":
+      return turnFor(id as string);
     case "check":
     case "type":
       return word ? { kind, word, skill: more as Skill } : null;

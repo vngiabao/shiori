@@ -4,6 +4,7 @@
 import { gsap } from "gsap";
 import { CustomEase } from "gsap/CustomEase";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -383,7 +384,15 @@ function Words({
       aria-live="polite"
     >
       <Furigana text={line.ruby} phrases />
-      <p className="tw-romaji">{line.romaji}</p>
+      <p className="tw-romaji">
+        {/* Words stay whole: "go-issho" must not break at its hyphen. */}
+        {line.romaji.split(" ").map((w, i) => (
+          <Fragment key={i}>
+            {i > 0 && " "}
+            <span>{w}</span>
+          </Fragment>
+        ))}
+      </p>
       <p>{line.meaning}</p>
     </div>
   );

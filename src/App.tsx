@@ -178,7 +178,10 @@ export default function App() {
   useEffect(() => {
     if (!more) return;
     const menu = document.getElementById("study-navigation");
-    menu?.querySelector<HTMLAnchorElement>("a")?.focus();
+    // On a wide window the first links are left to the bar.
+    [...(menu?.querySelectorAll("a") ?? [])]
+      .find((a) => a.getClientRects().length)
+      ?.focus();
     const outside = (event: PointerEvent) => {
       if (
         !menu?.contains(event.target as Node) &&

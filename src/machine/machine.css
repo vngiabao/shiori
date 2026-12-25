@@ -375,6 +375,9 @@ html[data-desk] body {
 .tw-romaji {
   font-size: 0.94em;
 }
+.tw-romaji > span {
+  white-space: nowrap;
+}
 .tw-words.is-brief .tw-romaji {
   display: none;
 }
@@ -707,6 +710,11 @@ html[data-desk] body {
 .tw-task > * {
   flex: none;
 }
+/* What was heard is written out below the answers, so they start at the top:
+   centred, they would jump when it appears. */
+.tw-task.is-heard {
+  justify-content: flex-start;
+}
 .tw-sheet.is-page .tw-task {
   justify-content: flex-start;
   padding-block: 10px 28px;
@@ -758,7 +766,7 @@ html[data-desk] body {
 .tw-options {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px 28px;
+  gap: 4px 20px;
 }
 .tw-options.is-wide {
   grid-template-columns: 1fr;
@@ -771,7 +779,7 @@ html[data-desk] body {
   align-items: center;
   justify-content: flex-start;
   gap: 14px;
-  padding: 5px 14px 5px 5px;
+  padding: 5px 4px 5px 5px;
   border: 0;
   border-radius: 7px;
   background: none;
@@ -964,6 +972,10 @@ html[data-desk] body {
   max-width: 38em;
   font-size: clamp(20px, 1.35vw, 27px);
   line-height: 2;
+}
+/* A letter's lines sit close, so its question is in view on a short window. */
+.tw-sheet .letter-reading.is-letter > p[lang="ja"] + p[lang="ja"] {
+  margin-top: -12px;
 }
 .reading-words dl {
   columns: 2 280px;
@@ -1927,7 +1939,7 @@ html[data-desk] body {
       padding-right: 92px;
     }
   }
-  .tw-words {
+  .tw-words:not(.is-slip) {
     display: none;
   }
   &[data-held] .tw-violetto {

@@ -1,5 +1,15 @@
 import { createEmptyCard, fsrs, Rating } from "ts-fsrs";
-import type { Attempt, Memory, Skill } from "./types";
+import type { Attempt, Letter, Memory, Skill } from "./types";
+/** A letter's words, paragraph by paragraph. */
+export function letterParagraphs(letter: Letter) {
+  const paragraphs: string[][] = [];
+  let from = 0;
+  for (const stop of [...letter.paragraphs, letter.tokens.length]) {
+    if (stop > from) paragraphs.push(letter.tokens.slice(from, stop));
+    from = stop;
+  }
+  return paragraphs;
+}
 const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: false });
 export function updateMemory(
   previous: Memory | undefined,

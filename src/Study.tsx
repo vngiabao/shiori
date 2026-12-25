@@ -35,16 +35,17 @@ import {
   useMedia,
   Furigana,
   Mixed,
+  useNextChoice,
 } from "./components";
 import { recordAttempt } from "./db";
-import { coverage, wordStatus } from "./learning";
+import { coverage, wordStatus, letterParagraphs } from "./learning";
 import { accepts, dictionaryReadingKey, normalize } from "./packs";
 import { speakWord, speakReaction, stopAudio, wordAudioText } from "./audio";
 import { ReactionLine } from "./Violetto";
 import { KanaAid } from "./KanaAid";
 import { LetterTasks } from "./LetterTasks";
 import { ReadingText } from "./lesson/ReadingText";
-import { buildReviewSteps } from "./lesson/steps";
+import { buildReviewSteps, dueNow } from "./lesson/steps";
 import { plain } from "./text";
 import { SubtitleFreeRoute } from "./Route";
 import { kanaKind, kanaTips } from "./kana";
@@ -545,19 +546,18 @@ export function Reader({
   const [supported, setSupported] = useState(true);
   const [answer, setAnswer] = useState<number | null>(null);
   const [out, setOut] = useState<number[]>([]);
+  const choices = useNextChoice(out.length);
+  /** How the first answer was saved. Starting over never saves a second one. */
   const [saved, setSaved] = useState("");
+  const [again, setAgain] = useState(false);
+  const saving = useRef(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState(
     () => localStorage.getItem("shiori-reply-" + id) ?? "",
   );
   const ratio = coverage(letter.tokens, memories);
-  const paragraphs: string[][] = [];
-  let from = 0;
-  for (const stop of [...letter.paragraphs, letter.tokens.length]) {
-    if (stop > from) paragraphs.push(letter.tokens.slice(from, stop));
-    from = stop;
-  }
+  const paragraphs = letterParagraphs(letter);
   const gloss = selected && wordMap[selected.id];
   return (
     <div className="correspondence">
@@ -610,6 +610,7 @@ export function Reader({
               setSelected(null);
               setAnswer(null);
               setOut([]);
+              setAgain(saved !== "");
             }}
           >
             Start without help
@@ -670,7 +671,7 @@ export function Reader({
           {letter.from}
           {friends.includes(letter.from) && <span>あなたの友達より</span>}
         </p>
-        <div className="letter-question">
+        <div className="letter-question" ref={choices}>
           <h2>{letter.question}</h2>
           {letter.options.map((o, i) => (
             <button
@@ -678,13 +679,15 @@ export function Reader({
               className={`answer-option ${answer !== null && i === letter.answer ? "correct" : ""} ${out.includes(i) ? "missed" : ""}`}
               disabled={answer !== null || busy || out.includes(i)}
               onClick={async () => {
+                if (saving.current) return;
+                saving.current = true;
                 setBusy(true);
                 setError("");
                 const right = i === letter.answer;
                 const first = !out.length;
                 try {
                   // The first answer is the evidence; a second try teaches.
-                  if (first) {
+                  if (!saved) {
                     await recordAttempt({
                       itemId: letter.id,
                       skill: "reading",
@@ -703,7 +706,7 @@ export function Reader({
                     setAnswer(i);
                   if (right || first)
                     speakReaction(
-                      reactionFor(right, supported || !first),
+                      reactionFor(right, supported || !first || again),
                       false,
                       right ? undefined : "hidden",
                     ).catch((e) => {
@@ -715,6 +718,7 @@ export function Reader({
                 } catch {
                   setError("Could not save your answer. Please try again.");
                 } finally {
+                  saving.current = false;
                   setBusy(false);
                 }
               }}
@@ -725,7 +729,10 @@ export function Reader({
             </button>
           ))}
           {(answer !== null || out.length > 0) && (
-            <p role="status">
+            <p
+              role="status"
+              className={answer === letter.answer ? "" : "is-wrong"}
+            >
               {answer === null ? (
                 <>
                   <strong>Not yet.</strong> Read the letter once more, then try
@@ -736,7 +743,7 @@ export function Reader({
                   <strong>Not quite.</strong> The answer is{" "}
                   {letter.options[letter.answer]}. Your first answer is saved.
                 </>
-              ) : out.length ? (
+              ) : out.length || again ? (
                 <>
                   <strong>Right this time.</strong> Your first answer is saved.
                 </>
@@ -749,7 +756,11 @@ export function Reader({
           )}
           {error && <p role="alert">{error}</p>}
         </div>
-        <LetterTasks letterId={letter.id} supported={supported} />
+        <LetterTasks
+          letterId={letter.id}
+          supported={supported}
+          furigana={furigana}
+        />
       </article>
       <aside className="reader-aside pg-cloth">
         <div className="tutor">
@@ -992,7 +1003,7 @@ export function Practice({
   // The notes below cover the whole course, whichever page you came from.
   const shelf = useWholeShelf(true);
   const mixed = buildReviewSteps(memories);
-  const allDue = memories.filter((m) => m.due <= Date.now()).length;
+  const allDue = dueNow(memories).length;
   const due = memories.filter(
     (m) => m.due <= Date.now() && m.skill === skill && wordMap[m.itemId],
   );

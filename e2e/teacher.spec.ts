@@ -1,6 +1,15 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { enter, begin, meetLetters, answerVowel, base, advance, shot, pressVioletto } from "./desk";
+import {
+  enter,
+  begin,
+  meetLetters,
+  answerVowel,
+  base,
+  advance,
+  shot,
+  pressVioletto,
+} from "./desk";
 const teacher = JSON.parse(
   readFileSync("src/generated/violetto-teacher.json", "utf8"),
 ) as {
@@ -85,7 +94,8 @@ test("teacher feedback text and replay match the selected recording", async ({
     expect(await base(words.locator("[lang=ja]").first())).toBe(text);
     await expect(page.locator(".tw-violetto .mascot")).toHaveAttribute(
       "data-pose",
-      matching!.pose,
+      // Folded arms read as cross, so a lesson never shows them.
+      matching!.pose === "proud" ? "celebrate" : matching!.pose,
     );
     if (i === 0) await advance(page);
   }

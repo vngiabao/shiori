@@ -101,6 +101,32 @@ test("a letter gives a second try, and saves only the first answer", async ({
       .getByRole("cell"),
   ).toHaveText(["0 / 1", "0"]);
 });
+test("starting a letter over cannot turn a miss into unaided reading", async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.goto("/#letter/letter-1");
+  const question = page.locator(".letter-question");
+  await question.getByRole("button", { name: /Books in English/ }).click();
+  await expect(question.getByRole("status")).toContainText("Not yet.");
+  await page.getByRole("button", { name: "Start without help" }).click();
+  // Nothing on the page keeps its reading once help is off.
+  await expect(page.locator(".letter-paper rt")).toHaveCount(0);
+  await expect(page.locator(".letter-tasks rt")).toHaveCount(0);
+  await question
+    .getByRole("button", { name: "Books in Japanese", exact: true })
+    .click();
+  await expect(question.getByRole("status")).toContainText("Right this time.");
+  await page.goto("/#progress");
+  await expect(
+    page
+      .getByRole("row")
+      .filter({
+        has: page.getByRole("rowheader", { name: "Reading", exact: true }),
+      })
+      .getByRole("cell"),
+  ).toHaveText(["0 / 1", "0"]);
+});
 test("letters record supported reading and roleplay advances through valid answers", async ({
   page,
 }) => {

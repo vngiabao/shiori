@@ -108,6 +108,8 @@ export type Reading = {
   genre:
     | "notice"
     | "message"
+    /** One of the letters, shown above a question about it. Never in a pack. */
+    | "letter"
     | "email"
     | "article"
     | "diary"
@@ -141,11 +143,14 @@ export type Dialogue = {
   scene: string;
   speed?: number;
   words?: string[];
-    lines: {
-      speaker: string; line: string; romaji: string; meaning: string;
-      /** Pause after this line; a negative value overlaps the next speaker by up to 250 ms. */
-      gapAfterMs?: number;
-    }[];
+  lines: {
+    speaker: string;
+    line: string;
+    romaji: string;
+    meaning: string;
+    /** Pause after this line; a negative value overlaps the next speaker by up to 250 ms. */
+    gapAfterMs?: number;
+  }[];
 };
 export type Exercise = {
   id: string;
