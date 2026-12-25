@@ -111,6 +111,8 @@ export function Lesson({
   const print = useRef<HTMLDivElement>(null);
   const low = useLow();
   const roomy = useRoomy();
+  // The question whose conversation is shown with its meaning.
+  const [meant, setMeant] = useState(-1);
 
   const lesson =
     page.lesson === reviewLesson.id
@@ -686,6 +688,7 @@ export function Lesson({
       dialogue={q.scene}
       ruby={!quiet || s.help}
       veiled={!quiet && !s.help && !done}
+      meaning={done && meant === s.i}
     />
   );
   const beside =
@@ -819,12 +822,22 @@ export function Lesson({
       )}
       {/* Under the answers, so asking for the words hides none of them. */}
       {!beside && !quiet && s.help && talk}
-      {/* Its room is kept from the start, so an answer moves nothing. Beside a
-          conversation it is the last thing in its column and needs none. */}
+      {/* What was said, once its last question is done. Beside the conversation
+          only the meaning is missing, and it goes in there. Below the answers
+          its room is kept from the start, so an answer moves nothing. */}
       {step.kind === "exercise" &&
         step.lastForScene &&
         q.scene &&
-        (done || !beside) && (
+        (beside ? (
+          done && (
+            <button
+              className="tw-link tw-meaning"
+              onClick={() => setMeant(meant === s.i ? -1 : s.i)}
+            >
+              {meant === s.i ? "Hide the meaning" : "Show the meaning"}
+            </button>
+          )
+        ) : (
           <details
             className="tw-transcript"
             style={done ? undefined : { visibility: "hidden" }}
@@ -832,7 +845,7 @@ export function Lesson({
             <summary>Read what was said</summary>
             {done && <SaidLines dialogue={q.scene} ruby meaning />}
           </details>
-        )}
+        ))}
     </>
   );
   // A question opens at its top. The text keeps its place until it changes.
@@ -1388,14 +1401,21 @@ function SaidLines({
         <li key={i}>
           <span>{l.speaker}</span>
           <p aria-hidden={veiled || undefined}>
-            {ruby ? (
-              <Furigana text={l.line} />
-            ) : (
-              <span lang="ja">{plain(l.line)}</span>
-            )}
+            {/* A line breaks between its sentences before it breaks inside one. */}
+            {l.line.split(/(?<=[。？！])/).map((sentence, n) => (
+              <span className="tw-sentence" key={n}>
+                {ruby ? (
+                  <Furigana text={sentence} />
+                ) : (
+                  <span lang="ja">{plain(sentence)}</span>
+                )}
+              </span>
+            ))}
             {meaning && (
               <small>
-                {l.romaji} · {l.meaning}
+                {l.romaji}
+                <i> · </i>
+                <span>{l.meaning}</span>
               </small>
             )}
           </p>

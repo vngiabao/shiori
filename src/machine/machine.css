@@ -1033,6 +1033,21 @@ html[data-desk] body {
 .tw-side .tw-lines p {
   text-wrap: balance;
 }
+.tw-side .tw-sentence {
+  display: inline-block;
+  max-width: 100%;
+}
+.tw-side .tw-lines small {
+  > i {
+    display: none;
+  }
+  > span {
+    display: block;
+  }
+}
+.tw-side .tw-meaning {
+  align-self: flex-start;
+}
 .tw-lines small {
   display: block;
   margin-bottom: 8px;

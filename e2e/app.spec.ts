@@ -477,3 +477,41 @@ test("a question beside a long text opens at its top, and a new text at its star
   expect(await top(question)).toBe(0);
   expect(await top(text)).toBe(0);
 });
+test("a conversation is written out beside its question once it is answered", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await onboard(page);
+  await page.evaluate(() => {
+    const steps = ["x1-gist", "x1-tf"].map((id) => ["exercise", id, true]);
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: true, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    const lesson = "phrase-1";
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          ...{ key: `${lesson}:listening`, lesson, title: "A talk" },
+          ...{ skill: "listening", review: true, steps, at: Date.now(), state },
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  const talk = page.getByRole("region", { name: "The conversation" });
+  await expect(talk.locator(".tw-lines.is-veiled")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: /the meaning/ })).toHaveCount(
+    0,
+  );
+  await page.locator(".tw-option").first().click();
+  await page.locator(".tw-foot .tw-go").click();
+  await expect(talk.locator(".tw-lines.is-veiled")).toHaveCount(0);
+  await page.getByRole("button", { name: "Show the meaning" }).click();
+  await expect(talk.getByText("Good morning. Welcome.")).toBeInViewport();
+  await page.getByRole("button", { name: "Hide the meaning" }).click();
+  await expect(talk.getByText("Good morning. Welcome.")).toHaveCount(0);
+});
