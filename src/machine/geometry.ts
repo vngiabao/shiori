@@ -181,7 +181,7 @@ export function camera(
     } else if (over - bar >= 72 && W - paperRight >= 250)
       words = {
         left: paperRight + 22,
-        width: Math.min(480, W - paperRight - 36),
+        width: Math.min(W > 2000 ? 620 : 480, W - paperRight - 36),
         top: bar + 10,
       };
   }

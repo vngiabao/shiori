@@ -924,7 +924,7 @@ export function Lesson({
         {showPrint && q && (
           <div
             ref={print}
-            className={`tw-print${mark ? ` is-${mark}` : ""}`}
+            className={`tw-print${mark ? ` is-${mark}` : ""}${q.gap ? " has-gap" : ""}`}
             role="group"
             aria-label="Your line"
           >
@@ -1041,6 +1041,7 @@ function Foot({
       <p>Reading first makes the next answers count as helped.</p>
     ) : null;
   if (!q) return null;
+  const stop = /[.!?。]$/.test(q.tip) || q.meaning ? "" : ".";
   if (s.verdict !== null)
     return (
       <p>
@@ -1056,9 +1057,8 @@ function Foot({
         </strong>{" "}
         <Mixed>{q.tip}</Mixed>
         {q.meaning && ` “${q.meaning}”`}
-        {mark === "open" &&
-          `${/[.!?。]$/.test(q.tip ?? "") || q.meaning ? "" : "."} It comes back in review.`}
-        {mark === "" && s.streak >= 3 && ` ${s.streak} in a row.`}
+        {mark === "open" && `${stop} It comes back in review.`}
+        {mark === "" && s.streak >= 3 && `${stop} ${s.streak} in a row.`}
       </p>
     );
   if (s.tries)
@@ -1339,7 +1339,8 @@ function poseFor(
   if (q.onKeys) return low ? "work" : "kana";
   const long =
     q.readings.length > 0 ||
-    (quiet && Boolean(q.scene)) ||
+    // The whole conversation has to fit under the answers once it is shown.
+    (q.scene !== undefined && (quiet || q.scene.lines.length > 2)) ||
     q.choices.reduce((n, c) => n + plain(c.text).length, 0) > 150;
   return long ? "page" : "work";
 }

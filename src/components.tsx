@@ -269,7 +269,6 @@ export function Japanese({
   );
 }
 /** Renders "{漢字|かんじ}" markup as ruby: kana sit over the kanji only. */
-/** `phrases` keeps each short clause on one line when it fits (speech bubbles, not long readings). */
 /** A wrong pick is switched off, which would drop the keyboard's place: the
  *  next choice still open takes it. */
 export function useNextChoice(misses: number) {
@@ -283,6 +282,7 @@ export function useNextChoice(misses: number) {
   }, [misses]);
   return list;
 }
+/** `phrases` keeps each short clause on one line when it fits (speech bubbles, not long readings). */
 export function Furigana({
   text,
   phrases,

@@ -363,6 +363,11 @@ html[data-desk] body {
   font-size: 18px;
   line-height: 1.6;
 }
+/* Some of her lines have no phrase break that fits: they may break anywhere
+   rather than run off the paper. */
+.tw-words [lang="ja"] {
+  word-break: normal;
+}
 /* On arrival her line waits for the camera, so it never crosses the paper. */
 [data-pose="arrive"] .tw-words:not(.on-paper, .is-slip) {
   animation: tw-said-in 0.2s 0.32s var(--tw-out) backwards;
@@ -2010,7 +2015,7 @@ html[data-desk] body {
 
 /* A filled line can take a second row on a phone: its room is there already. */
 @media (max-width: 760px) and (min-height: 741px) {
-  .tw-sheet:not(.is-kana) .tw-print:has(.tw-gap) {
+  .tw-sheet:not(.is-kana) .tw-print.has-gap {
     min-height: 82px;
     padding-top: 10px;
   }
