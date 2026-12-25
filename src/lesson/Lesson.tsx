@@ -1416,7 +1416,6 @@ function SaidLines({
             {meaning && (
               <small>
                 {l.romaji}
-                <i> · </i>
                 <span>{l.meaning}</span>
               </small>
             )}

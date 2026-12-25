@@ -1030,20 +1030,12 @@ html[data-desk] body {
   gap: 14px;
 }
 /* No ending is left alone on a row. */
-.tw-side .tw-lines p {
+.tw-lines p {
   text-wrap: balance;
 }
-.tw-side .tw-sentence {
+.tw-sentence {
   display: inline-block;
   max-width: 100%;
-}
-.tw-side .tw-lines small {
-  > i {
-    display: none;
-  }
-  > span {
-    display: block;
-  }
 }
 .tw-side .tw-meaning {
   align-self: flex-start;
@@ -1054,8 +1046,8 @@ html[data-desk] body {
   color: var(--tw-soft);
   font: 400 17px/1.4 var(--tw-ui);
 }
-.tw-lines small > i {
-  font-style: normal;
+.tw-lines small > span {
+  display: block;
 }
 .tw-transcript summary {
   min-height: 44px;
