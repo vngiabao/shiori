@@ -153,6 +153,13 @@ export function camera(
   const tall = !phone && !near && W - paperRight < 150;
   if (tall) figure = { height: 132, x: W - 84, y: roll + 3 };
   if (pose === "day") figure = null;
+  // Where the wall above her is short she stands a little smaller, so her line
+  // keeps its romaji.
+  if (figure && pose === "arrive" && !phone && !near && !tall) {
+    const short = bar + 112 - (figure.y - figure.height);
+    if (short > 0 && short <= figure.height * 0.16)
+      figure = { ...figure, height: figure.height - short };
+  }
 
   let words: Layout["words"] = null;
   if (figure) {

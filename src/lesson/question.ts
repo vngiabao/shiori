@@ -21,6 +21,7 @@ export type Choice = {
   say?: string;
   /** Why this one is wrong, without naming the right one. */
   why?: string;
+  romaji?: string;
 };
 export type Question = {
   itemId: string;
@@ -53,6 +54,8 @@ export type Question = {
   tip: string;
   meaning?: string;
   help: { label: string; support: Support } | null;
+  /** The romaji that help shows, when a word has no kanji to read. */
+  romaji?: string;
   /** Said when the answer is missed and the choice has no reason of its own. */
   again: string;
 };
@@ -122,7 +125,7 @@ export function toQuestion(
       heading: !glyphs
         ? "Which sound is this?"
         : listening && !quiet
-          ? "Which key says this?"
+          ? "Which key?"
           : `Which key says “${word.romaji}”?`,
       show: glyphs ? undefined : word.text,
       hear:
@@ -201,6 +204,7 @@ export function toQuestion(
         text: recall ? wordRuby(w) : w.meaning,
         japanese: recall,
         say: recall ? sayText(w) : undefined,
+        romaji: recall ? w.romaji : undefined,
         why: recall
           ? `That one means “${w.meaning}”.`
           : `“${w.meaning}” is ${w.text}.`,
@@ -211,7 +215,10 @@ export function toQuestion(
       tip: `${word.text} · ${word.romaji} · ${word.meaning}`,
       help: listening
         ? { label: "Show the words", support: "transcript" }
-        : { label: "Show the reading", support: "furigana" },
+        : (recall ? all : [word]).some((w) => hasKanji(wordRuby(w)))
+          ? { label: "Show the reading", support: "furigana" }
+          : { label: "Show the romaji", support: "romaji" },
+      romaji: listening || recall ? undefined : word.romaji,
       again: "Take another look.",
     };
   }

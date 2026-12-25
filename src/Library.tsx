@@ -155,8 +155,8 @@ export function Library({
       <div className="cover pg-cloth">
         <h1>Course library.</h1>
         <p>
-          {packs.length} content packs · {lessons.length} lessons ·{" "}
-          {completions.length} finished
+          {packs.length} units · {lessons.length} lessons · {completions.length}{" "}
+          finished
         </p>
         <nav className="path-board" aria-label="Your path through the course">
           {levels

@@ -51,18 +51,35 @@ import { kanaKind, kanaTips } from "./kana";
 import { reactionFor } from "./persona";
 import type { Attempt, Completion, Memory, Lesson, Skill, Word } from "./types";
 
+const areas = [
+  "Hiragana",
+  "Katakana",
+  "Kanji",
+  "Letters",
+  "Texts",
+  "Reading path",
+  "Text desk",
+];
+const areaPath = (t: string) => t.toLowerCase().replace(" ", "-");
+/** A kana stands under its vowel, so や ゆ よ and わ を leave their gaps and
+ *  ん starts a row of its own. */
+const column = (romaji: string) =>
+  Math.max(0, "aiueo".indexOf(romaji.at(-1) ?? "")) + 1;
 export function Read({
   memories,
   attempts,
   start,
   openLetter,
+  area = "",
 }: {
   memories: Memory[];
   attempts: Attempt[];
   start: (l: Lesson) => void;
   openLetter: (id: string) => void;
+  area?: string;
 }) {
-  const [tab, setTab] = useState("Hiragana");
+  // Each shelf has its own address, so Back and reload return to it.
+  const tab = areas.find((t) => areaPath(t) === area) ?? "Hiragana";
   // With room for it, a kana opens on the sheet beside the keys, so you can
   // press one after another. On a small screen it opens over them.
   const beside = useMedia("(min-width: 1021px)");
@@ -83,20 +100,13 @@ export function Read({
       <header className="shelves pg-cloth">
         <h1>Reading.</h1>
         <div role="group" aria-label="Reading areas">
-          {[
-            "Hiragana",
-            "Katakana",
-            "Kanji",
-            "Letters",
-            "Texts",
-            "Reading path",
-            "Text desk",
-          ].map((t) => (
+          {areas.map((t) => (
             <button
               key={t}
               aria-pressed={tab === t}
               onClick={() => {
-                setTab(t);
+                location.hash =
+                  t === "Hiragana" ? "read" : `read/${areaPath(t)}`;
                 setSelected(null);
               }}
             >
@@ -196,6 +206,7 @@ export function Read({
                   <button
                     key={w.id}
                     onClick={() => setSelected(w)}
+                    style={{ gridColumnStart: column(w.romaji) }}
                     aria-pressed={selected?.id === w.id}
                     aria-label={`${w.text}, ${w.romaji}, ${status}`}
                   >
@@ -533,6 +544,8 @@ export function Reader({
   const [furigana, setFurigana] = useState(true);
   const [supported, setSupported] = useState(true);
   const [answer, setAnswer] = useState<number | null>(null);
+  const [out, setOut] = useState<number[]>([]);
+  const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reply, setReply] = useState(
@@ -596,6 +609,7 @@ export function Reader({
               setSupported(false);
               setSelected(null);
               setAnswer(null);
+              setOut([]);
             }}
           >
             Start without help
@@ -661,26 +675,43 @@ export function Reader({
           {letter.options.map((o, i) => (
             <button
               key={o}
-              className={`answer-option ${answer !== null && i === letter.answer ? "correct" : ""}`}
-              disabled={answer !== null || busy}
+              className={`answer-option ${answer !== null && i === letter.answer ? "correct" : ""} ${out.includes(i) ? "missed" : ""}`}
+              disabled={answer !== null || busy || out.includes(i)}
               onClick={async () => {
                 setBusy(true);
                 setError("");
+                const right = i === letter.answer;
+                const first = !out.length;
                 try {
-                  await recordAttempt({
-                    itemId: letter.id,
-                    skill: "reading",
-                    correct: i === letter.answer,
-                    support: supported ? "furigana" : "none",
-                    source: "letter",
-                  });
-                  setAnswer(i);
-                  speakReaction(
-                    reactionFor(i === letter.answer, supported),
-                  ).catch((e) => {
-                    if (e.name !== "AbortError")
-                      setError("Voice could not play. Your answer was saved.");
-                  });
+                  // The first answer is the evidence; a second try teaches.
+                  if (first) {
+                    await recordAttempt({
+                      itemId: letter.id,
+                      skill: "reading",
+                      correct: right,
+                      support: supported ? "furigana" : "none",
+                      source: "letter",
+                    });
+                    setSaved(
+                      supported
+                        ? "Saved as supported reading."
+                        : "Saved as unaided comprehension.",
+                    );
+                  }
+                  if (!right) setOut((n) => [...n, i]);
+                  if (right || !first || letter.options.length < 3)
+                    setAnswer(i);
+                  if (right || first)
+                    speakReaction(
+                      reactionFor(right, supported || !first),
+                      false,
+                      right ? undefined : "hidden",
+                    ).catch((e) => {
+                      if (e.name !== "AbortError")
+                        setError(
+                          "Voice could not play. Your answer was saved.",
+                        );
+                    });
                 } catch {
                   setError("Could not save your answer. Please try again.");
                 } finally {
@@ -690,16 +721,30 @@ export function Reader({
             >
               {o}
               {answer !== null && i === letter.answer && <Check />}
+              {out.includes(i) && <X aria-label="not this one" />}
             </button>
           ))}
-          {answer !== null && (
+          {(answer !== null || out.length > 0) && (
             <p role="status">
-              {answer === letter.answer
-                ? "You understood the letter."
-                : "Read it again: " + letter.options[letter.answer] + "."}{" "}
-              {supported
-                ? "Saved as supported reading."
-                : "Saved as unaided comprehension."}
+              {answer === null ? (
+                <>
+                  <strong>Not yet.</strong> Read the letter once more, then try
+                  again.
+                </>
+              ) : answer !== letter.answer ? (
+                <>
+                  <strong>Not quite.</strong> The answer is{" "}
+                  {letter.options[letter.answer]}. Your first answer is saved.
+                </>
+              ) : out.length ? (
+                <>
+                  <strong>Right this time.</strong> Your first answer is saved.
+                </>
+              ) : (
+                <>
+                  <strong>You understood the letter.</strong> {saved}
+                </>
+              )}
             </p>
           )}
           {error && <p role="alert">{error}</p>}
@@ -715,7 +760,7 @@ export function Reader({
           {ratio >= 0.95
             ? "You have read nearly all of these words on your own."
             : ratio === 0
-              ? "Every word here is new to you. Touch any of them."
+              ? "You haven’t read any of these words on your own yet. Touch any of them."
               : `You have read ${Math.round(ratio * 100)}% of these words on your own. Touch the rest.`}
         </p>
         <div className="gloss-panel" aria-live="polite">

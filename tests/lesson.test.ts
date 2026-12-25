@@ -44,6 +44,27 @@ const lesson = (id: string) => lessons.find((l) => l.id === id)!;
 const ask = (step: Parameters<typeof toQuestion>[0], quiet = false) =>
   toQuestion(step, { seed: 3, quiet })!;
 
+describe("help", () => {
+  it("always shows something before it counts as helped", () => {
+    // A word without kanji has no furigana to show, so its help is romaji.
+    const empty: string[] = [];
+    for (const l of lessons.filter((x) => x.kind !== "kana"))
+      for (const step of buildSteps(l)) {
+        if (step.kind !== "check") continue;
+        const q = ask(step);
+        const shown =
+          q.help?.support === "furigana"
+            ? [q.show, ...q.choices.map((c) => c.text)].some((t) =>
+                t?.includes("|"),
+              )
+            : q.help?.support !== "romaji" ||
+              Boolean(q.romaji ?? q.choices[0].romaji);
+        if (!shown) empty.push(`${l.id} ${q.itemId}`);
+      }
+    expect(empty).toEqual([]);
+  }, 60000);
+});
+
 describe("a kana lesson", () => {
   const kana = () => lessons.filter((l) => l.kind === "kana");
   it("meets every letter before it is asked, and asks every one", () => {

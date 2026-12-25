@@ -45,8 +45,8 @@ export function queueReaction(key: Reaction, force = false, moment?: Moment) {
       ? Promise.resolve()
       : playClip(line.url);
 }
-export function speakReaction(key: Reaction, force = false) {
-  return queueReaction(key, force)();
+export function speakReaction(key: Reaction, force = false, moment?: Moment) {
+  return queueReaction(key, force, moment)();
 }
 // The clip manifest is large (every recording in the course), so it downloads
 // beside the first screen rather than before it. Playback waits for it once.

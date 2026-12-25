@@ -587,3 +587,7 @@
     }
   }
 }
+.jlpt-provenance a,
+.jlpt-assignment p > a[href="#library"] {
+  white-space: nowrap;
+}

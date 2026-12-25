@@ -1,6 +1,17 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { asked, enter, begin, meetLetters, answerVowel, advance, finishedPage, tally, saved, shot } from "./desk";
+import {
+  asked,
+  enter,
+  begin,
+  meetLetters,
+  answerVowel,
+  advance,
+  finishedPage,
+  tally,
+  saved,
+  shot,
+} from "./desk";
 const onboard = (page: Page) => enter(page, "Bao");
 test("guest onboarding, a complete lesson, local persistence and review evidence", async ({
   page,
@@ -66,6 +77,30 @@ test("guest onboarding, a complete lesson, local persistence and review evidence
   await expect(skill("Reading")).toHaveText(["2 / 2", "6"]);
   await expect(skill("Listening")).toHaveText(["2 / 2", "0"]);
 });
+test("a letter gives a second try, and saves only the first answer", async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.goto("/#letter/letter-1");
+  const question = page.locator(".letter-question");
+  const wrong = question.getByRole("button", { name: /Books in English/ });
+  await wrong.click();
+  await expect(question.getByRole("status")).toContainText("Not yet.");
+  await expect(wrong).toBeDisabled();
+  await question
+    .getByRole("button", { name: "Books in Japanese", exact: true })
+    .click();
+  await expect(question.getByRole("status")).toContainText("Right this time.");
+  await page.goto("/#progress");
+  await expect(
+    page
+      .getByRole("row")
+      .filter({
+        has: page.getByRole("rowheader", { name: "Reading", exact: true }),
+      })
+      .getByRole("cell"),
+  ).toHaveText(["0 / 1", "0"]);
+});
 test("letters record supported reading and roleplay advances through valid answers", async ({
   page,
 }) => {
@@ -94,8 +129,12 @@ test("settings persist, dictionary works and backup exports", async ({
 }) => {
   await onboard(page);
   await page.goto("/#dictionary");
-  await page.getByRole("searchbox", { name: "Search dictionary" }).fill("tegami");
-  const entry = page.locator("#main-content").getByRole("button", { name: /手紙/ });
+  await page
+    .getByRole("searchbox", { name: "Search dictionary" })
+    .fill("tegami");
+  const entry = page
+    .locator("#main-content")
+    .getByRole("button", { name: /手紙/ });
   await expect(entry).toHaveCount(1);
   await entry.click();
   // Beside the list where there is room, over it in a dialog where there isn't.
@@ -299,10 +338,7 @@ test("phone teaching tools, keyboard reading areas and supported completion stay
   await page.locator(".gloss-token").first().click();
   // The meaning opens where the reader is looking, not below the letter.
   await expect(
-    page
-      .getByText("hello", { exact: true })
-      .filter({ visible: true })
-      .first(),
+    page.getByText("hello", { exact: true }).filter({ visible: true }).first(),
   ).toBeInViewport();
   await page.goto("/#today");
   await begin(page);
@@ -323,9 +359,7 @@ test("phone teaching tools, keyboard reading areas and supported completion stay
     await advance(page);
   }
   await expect(tally(page)).toHaveText("0 on your own, 5 with help. ");
-  await expect(
-    finishedPage(page).getByText("The aim:").first(),
-  ).toBeVisible();
+  await expect(finishedPage(page).getByText("The aim:").first()).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
     path: shot(".impeccable/review/completion-supported-375.png"),

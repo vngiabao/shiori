@@ -15,7 +15,7 @@ const stages: {
     title: "Foundation",
     level: "Kana → N5",
     what: "This course: kana, the phrase lessons and their scenes, mixed review every day.",
-    how: "On Watch, practise the three rungs with the course conversations.",
+    how: "On Media, practise the three rungs with the course conversations.",
     next: "Move on when the N5 units are finished and mixed review rarely shows a word you have forgotten.",
     here: (done, total) => done < total,
   },

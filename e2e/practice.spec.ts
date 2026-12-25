@@ -1,11 +1,27 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { enter, openNames, options, meetAll, title, finishedPage, line, tiles, answerRight, answerAny, verdict, advance, saved, plain } from "./desk";
+import {
+  enter,
+  openNames,
+  options,
+  meetAll,
+  title,
+  finishedPage,
+  line,
+  tiles,
+  answerRight,
+  answerAny,
+  verdict,
+  advance,
+  saved,
+  plain,
+} from "./desk";
 
 const onboard = (page: Page) => enter(page, "Bao");
 const scene = (
-  JSON.parse(readFileSync("content/packs/first-post.json", "utf8")).dialogues as {
+  JSON.parse(readFileSync("content/packs/first-post.json", "utf8"))
+    .dialogues as {
     id: string;
     lines: { line: string }[];
   }[]
@@ -38,7 +54,9 @@ for (const width of [1440, 375]) {
     const cast = page.getByRole("list", { name: "Speakers" });
     await expect(cast.getByRole("listitem")).toHaveCount(scene.lines.length);
     for (const said of scene.lines)
-      await expect(page.locator(".tw-task")).not.toContainText(plain(said.line));
+      await expect(page.locator(".tw-task")).not.toContainText(
+        plain(said.line),
+      );
     expect(await axe(page)).toEqual([]);
     await page
       .getByRole("button", { name: "Answer questions" })
@@ -47,7 +65,7 @@ for (const width of [1440, 375]) {
     let sawOrder = false;
     for (let guard = 0; guard < 30; guard++) {
       if (await finishedPage(page).count()) break;
-      if (await line(page).locator(".tw-gap").count()) sawGap = true;
+      if (await page.locator(".tw-task .tw-gap").count()) sawGap = true;
       if (await tiles(page).count()) {
         sawOrder = true;
         // Build 私は日本語の学生です from the shuffled tiles.

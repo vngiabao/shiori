@@ -521,9 +521,12 @@ export function Lesson({
     drawing: kind
       ? s.tries && !done
         ? "startle"
-        : teacher.pose
+        : teacher.pose === "proud"
+          ? // Folded arms read as cross, so a right answer never gets them.
+            "celebrate"
+          : teacher.pose
       : done
-        ? "glance"
+        ? "encourage"
         : support !== "none"
           ? "peek"
           : s.typed
@@ -772,9 +775,22 @@ export function Lesson({
               )}
               {q.context && <p className="tw-context">{q.context}</p>}
               {q.statement && <p className="tw-statement">{q.statement}</p>}
+              {/* The line stands with its question; the answer types it below. */}
+              {q.gap && (
+                <p className="tw-said is-gap">
+                  <Gap
+                    line={q.gap}
+                    fill={q.choices[done ? q.answer : (s.choice ?? -1)]?.text}
+                    jp={jp}
+                  />
+                </p>
+              )}
               {q.show && !q.onKeys && (
                 <p className={`tw-said${"word" in step ? " is-word" : ""}`}>
                   {jp(q.show)}
+                  {readings && q.romaji && q.help?.support === "romaji" && (
+                    <small className="tw-roman">{q.romaji}</small>
+                  )}
                 </p>
               )}
               {q.words && !q.onKeys && (
@@ -785,7 +801,7 @@ export function Lesson({
                   {jp(q.words)}
                 </p>
               )}
-              {q.scene && !q.words && (quiet || s.help) && !done && (
+              {q.scene && !q.words && quiet && !done && (
                 <SaidLines dialogue={q.scene} ruby={s.help} />
               )}
               {!onKeys && q.choices.length > 0 && (
@@ -807,6 +823,11 @@ export function Lesson({
                       >
                         <span className="tw-cap-small">{n + 1}</span>
                         {c.japanese ? jp(c.text) : <span>{c.text}</span>}
+                        {readings &&
+                          c.romaji &&
+                          q.help?.support === "romaji" && (
+                            <small className="tw-roman">{c.romaji}</small>
+                          )}
                       </button>
                     );
                   })}
@@ -829,6 +850,10 @@ export function Lesson({
                     </button>
                   ))}
                 </div>
+              )}
+              {/* Under the answers, so asking for the words hides none of them. */}
+              {q.scene && !q.words && !quiet && s.help && !done && (
+                <SaidLines dialogue={q.scene} ruby />
               )}
               {/* Its room is kept from the start, so an answer moves nothing. */}
               {step.kind === "exercise" && step.lastForScene && q.scene && (
@@ -920,11 +945,7 @@ export function Lesson({
                 />
               </form>
             ) : q.gap ? (
-              <Gap
-                line={q.gap}
-                fill={s.choice !== null ? q.choices[s.choice].text : undefined}
-                jp={jp}
-              />
+              <i className="tw-rule" />
             ) : q.tiles.length ? (
               s.picked.length ? (
                 s.picked.map((n, k) => (

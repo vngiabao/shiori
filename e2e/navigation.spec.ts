@@ -25,7 +25,7 @@ test("desktop navigation exposes the complete course and every secondary page", 
     page.getByRole("heading", { name: "Course library.", exact: true }),
   ).toBeVisible();
   await expect(page.locator("#main-content")).toContainText(
-    "154 content packs · 963 lessons",
+    "154 units · 963 lessons",
   );
   for (const level of ["n4", "n3", "n2", "n1", "keigo"]) {
     await page.getByLabel("Show lessons").selectOption(level);

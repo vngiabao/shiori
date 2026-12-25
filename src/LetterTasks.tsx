@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check } from "@phosphor-icons/react";
+import { Check, X } from "@phosphor-icons/react";
 import { exercises } from "./content";
 import { Furigana } from "./components";
 import { recordAttempt } from "./db";
@@ -36,6 +36,10 @@ function LetterTask({
   supported: boolean;
 }) {
   const [picked, setPicked] = useState<number | boolean | null>(null);
+  /** Wrong picks stay struck through; the first one still allows a second try. */
+  const [out, setOut] = useState<(number | boolean)[]>([]);
+  /** The first answer is the evidence, with the help it had then. */
+  const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
   const options: (number | boolean)[] =
     task.type === "truefalse" ? [true, false] : task.options!.map((_, i) => i);
@@ -43,16 +47,26 @@ function LetterTask({
     typeof o === "boolean" ? (o ? "◯ True" : "✕ False") : task.options![o];
   async function answer(o: number | boolean) {
     setError("");
+    const correct = o === task.answer;
+    const first = !out.length;
     try {
-      await recordAttempt({
-        itemId: task.words[0],
-        skill: task.type === "cloze" ? "recall" : task.skill,
-        correct: o === task.answer,
-        support: supported ? "furigana" : "none",
-        source:
-          task.type === "cloze" ? "letter-grammar" : (task.letter ?? "letter"),
-      });
-      setPicked(o);
+      if (first) {
+        await recordAttempt({
+          itemId: task.words[0],
+          skill: task.type === "cloze" ? "recall" : task.skill,
+          correct,
+          support: supported ? "furigana" : "none",
+          source:
+            task.type === "cloze"
+              ? "letter-grammar"
+              : (task.letter ?? "letter"),
+        });
+        setSaved(
+          `Saved as ${supported ? "supported" : "unaided"} ${task.type === "cloze" ? "grammar recall" : "reading"}.`,
+        );
+      }
+      if (!correct) setOut((n) => [...n, o]);
+      if (correct || !first || options.length < 3) setPicked(o);
     } catch {
       setError("Could not save your answer. Please try again.");
     }
@@ -88,8 +102,8 @@ function LetterTask({
         {options.map((o, i) => (
           <button
             key={String(o)}
-            className={`answer-option ${picked === o ? "selected" : ""} ${picked !== null && o === task.answer ? "correct" : ""}`}
-            disabled={picked !== null}
+            className={`answer-option ${picked === o ? "selected" : ""} ${picked !== null && o === task.answer ? "correct" : ""} ${out.includes(o) ? "missed" : ""}`}
+            disabled={picked !== null || out.includes(o)}
             aria-pressed={picked === o}
             onClick={() => answer(o)}
           >
@@ -100,6 +114,7 @@ function LetterTask({
               label(o)
             )}
             {picked !== null && o === task.answer && <Check />}
+            {out.includes(o) && <X aria-label="not this one" />}
           </button>
         ))}
       </div>
@@ -108,14 +123,16 @@ function LetterTask({
           className={`letter-task-result ${right ? "" : "wrong"}`}
           role="status"
         >
-          <strong>{right ? "Right." : "Not quite."}</strong> {task.explain}{" "}
-          {task.type === "cloze"
-            ? supported
-              ? "Saved as supported grammar recall."
-              : "Saved as unaided grammar recall."
-            : supported
-              ? "Saved as supported reading."
-              : "Saved as unaided reading."}
+          <strong>
+            {!right ? "Not quite." : out.length ? "Right this time." : "Right."}
+          </strong>{" "}
+          {task.explain} {out.length ? "Your first answer is saved." : saved}
+        </p>
+      )}
+      {picked === null && out.length > 0 && (
+        <p className="letter-task-result wrong" role="status">
+          <strong>Not yet.</strong> Find the line in the letter, then try once
+          more.
         </p>
       )}
       {error && <p role="alert">{error}</p>}

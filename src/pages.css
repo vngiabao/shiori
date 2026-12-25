@@ -530,8 +530,10 @@ details[open] > summary::after {
   gap: 4px;
   font-size: max(16px, 0.88em);
 }
+/* On the cloth an empty track is a hollow line, so only work fills it. */
 .path-stop[aria-pressed="false"] .measure {
-  background: var(--tw-capshade);
+  background: var(--tw-sheen);
+  box-shadow: inset 0 0 0 1px var(--tw-capshade);
 }
 .path-stop[aria-pressed="false"] .measure > span {
   background: var(--tw-brass);
@@ -1214,7 +1216,12 @@ details[open] > summary::after {
   box-shadow: inset 0 -3px var(--tw-good);
 }
 .answer-option svg {
+  flex: none;
   margin-left: auto;
+}
+.app-main .answer-option.missed {
+  color: var(--tw-red);
+  text-decoration: line-through 2px;
 }
 .letter-task-result.wrong strong {
   color: var(--tw-red);
@@ -2083,6 +2090,12 @@ dialog::backdrop {
 .more-panel > a > svg:last-child {
   margin-left: auto;
   width: 18px;
+}
+/* Where the bar shows every page, More lists only what the bar leaves out. */
+@media (min-width: 1101px) {
+  .more-panel > a[data-on-bar] {
+    display: none;
+  }
 }
 .more-panel > a[aria-current] {
   font-weight: 600;

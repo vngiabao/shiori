@@ -294,7 +294,7 @@ export function Machine({
         </span>
       </button>
       {desk.line && !desk.held && (
-        <Words key={desk.line} kind={desk.line} at={at} H={H} />
+        <Words key={desk.line} kind={desk.line} at={at} W={W} H={H} />
       )}
     </>
   );
@@ -303,14 +303,26 @@ export function Machine({
 /** What Violetto is saying, written on the wall beside her. Where there is no
  *  wall to write on (phones, narrow windows) it is a slip that opens when she
  *  is pressed, so her line can always be read. */
-function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
+function Words({
+  kind,
+  at,
+  W,
+  H,
+}: {
+  kind: Reaction;
+  at: Layout;
+  W: number;
+  H: number;
+}) {
   const line = useReactionLine(kind);
   const [slip, setSlip] = useState(false);
   /** Her line would touch the headline: it waits until she is pressed. */
   const [crowded, setCrowded] = useState(false);
+  /** The wall had no room for the romaji: a press shows the whole line. */
+  const [brief, setBrief] = useState(false);
   const [, fontsIn] = useState(false);
   useEffect(() => void document.fonts.ready.then(() => fontsIn(true)), []);
-  const wall = crowded && slip ? null : at.words;
+  const wall = (crowded || brief) && slip ? null : at.words;
   const box = useRef<HTMLDivElement>(null);
   const head = at.figure ? at.figure.y - at.figure.height : H;
   useLayoutEffect(() => {
@@ -326,7 +338,9 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
     };
     el.classList.remove("is-tight", "is-brief");
     if (over()) el.classList.add("is-tight");
-    if (over()) el.classList.add("is-brief");
+    const short = over();
+    if (short) el.classList.add("is-brief");
+    setBrief(short);
     const title = at.phone && document.querySelector(".tw-arrive h1");
     setCrowded(
       Boolean(title) &&
@@ -335,7 +349,7 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
     );
   });
   useEffect(() => {
-    if (at.words && !crowded) return;
+    if (at.words && !crowded && !brief) return;
     let timer = 0;
     const press = (e: MouseEvent) => {
       if (!(e.target as Element).closest(".tw-violetto")) return setSlip(false);
@@ -348,12 +362,18 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
       clearTimeout(timer);
       document.removeEventListener("click", press);
     };
-  }, [at.words, crowded]);
+  }, [at.words, crowded, brief]);
   if (!wall && !slip) return null;
   const style: CSSProperties = wall
     ? { left: wall.left, width: wall.width, top: wall.top, bottom: wall.bottom }
     : at.figure
-      ? { right: 14, bottom: H - at.figure.y + at.figure.height + 10 }
+      ? brief
+        ? // No room above her, so the slip opens at her side.
+          {
+            right: W - at.figure.x + at.figure.height * 0.42,
+            bottom: H - at.figure.y,
+          }
+        : { right: 14, bottom: H - at.figure.y + at.figure.height + 10 }
       : {};
   return (
     <div

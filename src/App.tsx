@@ -318,7 +318,7 @@ export default function App() {
         ? "welcome"
         : sheet
           ? "lesson"
-          : `${route}${finished ? ` ${finished.how || "written"}` : ""}`,
+          : `${route.replace(/^read\/.*/, "read")}${finished ? ` ${finished.how || "written"}` : ""}`,
   );
   function go(r: string) {
     opening.current++;
@@ -544,8 +544,12 @@ export default function App() {
             <PageBoundary>
               {(readyKey !== requiredKey && !contentError) || contentBusy ? (
                 <Opening>Opening your lessons…</Opening>
-              ) : route === "read" ? (
-                <Read {...props} openLetter={(id) => go("letter/" + id)} />
+              ) : route.split("/")[0] === "read" ? (
+                <Read
+                  {...props}
+                  area={route.slice(5)}
+                  openLetter={(id) => go("letter/" + id)}
+                />
               ) : route === "letters" ? (
                 <>
                   <PageHeading
@@ -695,6 +699,7 @@ export default function App() {
                   <a
                     key={id}
                     href={"#" + id}
+                    data-on-bar={nav.some(([n]) => n === id) ? "" : undefined}
                     aria-current={route === id ? "page" : undefined}
                     onClick={() => setMore(false)}
                   >

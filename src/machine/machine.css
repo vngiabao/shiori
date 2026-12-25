@@ -346,21 +346,25 @@ html[data-desk] body {
   line-height: 1.75;
   text-wrap: balance;
 }
-:is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper),
-:is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper) rt {
+:is([data-pose="arrive"], [data-pose="kana"])
+  .tw-words:not(.on-paper, .is-slip),
+:is([data-pose="arrive"], [data-pose="kana"])
+  .tw-words:not(.on-paper, .is-slip)
+  rt {
   color: var(--tw-cream);
 }
 /* A longer line, set smaller so it ends above her head. */
 .tw-words.is-tight {
+  margin-top: -4px;
   font-size: 16px;
-  line-height: 1.25;
+  line-height: 1.35;
 }
 .tw-words.is-tight [lang="ja"] {
   font-size: 18px;
   line-height: 1.6;
 }
 /* On arrival her line waits for the camera, so it never crosses the paper. */
-[data-pose="arrive"] .tw-words:not(.on-paper) {
+[data-pose="arrive"] .tw-words:not(.on-paper, .is-slip) {
   animation: tw-said-in 0.2s 0.32s var(--tw-out) backwards;
 }
 @keyframes tw-said-in {
@@ -726,6 +730,15 @@ html[data-desk] body {
 .tw-said.is-word {
   font-size: clamp(32px, 2.6vw, 52px);
   line-height: 1.8;
+}
+/* Romaji shown as help sits on the word's own line, so nothing moves. */
+.tw-sheet .tw-roman {
+  margin-left: 0.7em;
+  color: var(--tw-soft);
+  font: 400 max(16px, 0.55em) / 1 var(--tw-ui);
+}
+.tw-sheet .tw-option .tw-roman {
+  margin-left: auto;
 }
 .tw-said.is-veiled {
   position: relative;
@@ -1637,6 +1650,9 @@ html[data-desk] body {
   }
   .tw-cast {
     gap: 1px;
+  }
+  .tw-words-list li {
+    padding: 8px 0;
   }
   .tw-said {
     line-height: 2;
