@@ -819,16 +819,20 @@ export function Lesson({
       )}
       {/* Under the answers, so asking for the words hides none of them. */}
       {!beside && !quiet && s.help && talk}
-      {/* Its room is kept from the start, so an answer moves nothing. */}
-      {step.kind === "exercise" && step.lastForScene && q.scene && (
-        <details
-          className="tw-transcript"
-          style={done ? undefined : { visibility: "hidden" }}
-        >
-          <summary>Read what was said</summary>
-          {done && <SaidLines dialogue={q.scene} ruby meaning />}
-        </details>
-      )}
+      {/* Its room is kept from the start, so an answer moves nothing. Beside a
+          conversation it is the last thing in its column and needs none. */}
+      {step.kind === "exercise" &&
+        step.lastForScene &&
+        q.scene &&
+        (done || !beside) && (
+          <details
+            className="tw-transcript"
+            style={done ? undefined : { visibility: "hidden" }}
+          >
+            <summary>Read what was said</summary>
+            {done && <SaidLines dialogue={q.scene} ruby meaning />}
+          </details>
+        )}
     </>
   );
   // A question opens at its top. The text keeps its place until it changes.

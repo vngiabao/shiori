@@ -92,7 +92,7 @@ Shippori Mincho sets headings and all Japanese. Source Sans 3 sets the interface
 - Only the first answer to a question is saved as evidence. A corrected second try is never counted as unaided.
 - Readings, a hint, a transcript or a shown answer all count as help, and the help key says "counts as helped" before you press it. It lifts after 2.6 seconds. The answer never gives itself away.
 - A listening question can't be answered until its recording has started. With sound off it can be read instead and is saved as reading.
-- On a sheet in a window 1101px or wider, a text or a conversation stands beside its question, and each side scrolls on its own. A conversation not yet read shows who speaks and a blank line for each turn, so asking for the words writes into room that is already there. Narrower, it is one column.
+- On a sheet in a window 1101px or wider, a text or a conversation stands beside its question, and each side scrolls on its own. A conversation gets the wider side and balanced lines, so no ending is left alone on a row. A conversation not yet read shows who speaks and a blank line for each turn, so asking for the words writes into room that is already there. Narrower, it is one column.
 - Whatever an answer will add has its room from the start.
 - Violetto's retry lines match the moment: while the answer is hidden she never mentions it.
 - Nothing on the sheet moves when an answer is checked. Keep room for the reply before it arrives.

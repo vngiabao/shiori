@@ -730,6 +730,10 @@ html[data-desk] body {
   overflow: visible;
   mask-image: none;
 }
+/* A conversation has names in it too, so its side is the wider one. */
+.tw-sheet .tw-task.is-beside:has(> .tw-side + .is-source) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+}
 .tw-side {
   min-height: 0;
   display: flex;
@@ -1023,6 +1027,11 @@ html[data-desk] body {
 }
 .tw-side .tw-lines li {
   grid-template-columns: minmax(2.6em, max-content) minmax(0, 1fr);
+  gap: 14px;
+}
+/* No ending is left alone on a row. */
+.tw-side .tw-lines p {
+  text-wrap: balance;
 }
 .tw-lines small {
   display: block;
