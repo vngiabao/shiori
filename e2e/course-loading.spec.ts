@@ -218,8 +218,16 @@ test("the kanji reference opens before the course levels have arrived", async ({
   await page.goto("/#read");
   await page.getByRole("button", { name: /^Kanji/ }).click();
   await expect(page.locator(".kanji-list details").first()).toBeVisible();
-  await page.locator(".kanji-list summary").first().click();
+  await page.locator(".level-drawer > summary").first().click();
+  await page.locator(".level-drawer details > summary").first().click();
   await page.waitForTimeout(2500);
-  await expect(page.locator(".kanji-list details").first()).toBeVisible();
+  await expect(page.locator(".kanji-detail").first()).toBeVisible();
+  // One field finds any of them: by shape, by reading or by meaning.
+  for (const word of ["駅", "えき", "station"]) {
+    await page.getByLabel("Find a kanji").fill(word);
+    await expect(
+      page.locator(".kanji-list summary").filter({ hasText: "駅" }),
+    ).toBeVisible();
+  }
   expect(errors).toEqual([]);
 });

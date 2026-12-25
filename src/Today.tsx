@@ -131,13 +131,16 @@ export function Today({
           }
         : due && quick
           ? {
-              title: "Some words are due back.",
+              title: "A short review is due.",
               line: (
                 <>
                   <b>
-                    {quickSteps.length} familiar{" "}
-                    {quickSteps.length === 1 ? "word" : "words"}
-                  </b>{" "}
+                    {due > quickSteps.length
+                      ? `${quickSteps.length} of ${due} to review`
+                      : `${due} to review`}
+                  </b>
+                  {due < quickSteps.length &&
+                    `, ${quickSteps.length - due} extra`}{" "}
                   · 2 min
                 </>
               ),
@@ -328,10 +331,7 @@ function RestOfToday({
       roleplays[0]?.title ?? "At the bookshop",
       "A conversation, out loud",
     ],
-    practice: [
-      due === 1 ? "1 memory due" : `${due} memories due`,
-      "Review, before they fade",
-    ],
+    practice: [`${due} to review`, "Review, before they fade"],
   };
   return (
     <main id="main-content" className="tw-today">

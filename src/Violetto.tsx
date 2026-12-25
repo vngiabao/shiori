@@ -76,7 +76,10 @@ export function Postmarks({
         <p className="postal-number">{post.level}</p>
         <div>
           <h2>{post.title}</h2>
-          <p>Correspondence level · {post.level} different lessons finished.</p>
+          <p>
+            Correspondence level · {post.level} different{" "}
+            {post.level === 1 ? "lesson" : "lessons"} finished.
+          </p>
           <small>
             A record of practice, separate from Japanese proficiency.
           </small>
@@ -139,8 +142,8 @@ export function Postmarks({
         </div>
       </section>
       <p className="notice-note">
-        A missed day never removes a postmark. Accuracy, supported practice and
-        each skill's memory stay separate in Progress.
+        Accuracy, supported practice and each skill's memory stay separate in
+        Progress.
       </p>
     </>
   );
@@ -195,9 +198,9 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
       <section className="voice-baseline" aria-labelledby="pronunciation-check">
         <h2 id="pronunciation-check">Start with the sounds.</h2>
         <p>
-          The lesson voice has been rebuilt. Single kana use one explicit sound,
-          with short, voiced vowels. Check あ and い separately, then together;
-          each should end cleanly without an extra syllable.
+          Single kana use one explicit sound, with short, voiced vowels. Check
+          あ and い separately, then together; each should end cleanly without
+          an extra syllable.
         </p>
         <div className="actions">
           {["あ", "い", "う", "え", "お", "あ、い。"].map((text) => (
@@ -216,8 +219,8 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
         </div>
         <p className="content-note">
           Lesson voice: VOICEVOX:冥鳴ひまり. A composed female voice with
-          restrained warmth and clear diction. Machine-checked; native listening
-          review is still needed.
+          restrained warmth and clear diction. Not yet checked by a native
+          listener.
         </p>
       </section>
       <div className="voice-baseline">

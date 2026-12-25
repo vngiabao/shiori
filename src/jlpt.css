@@ -12,7 +12,7 @@
 }
 .jlpt-levels {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   border-bottom: 1px solid var(--rule);
   margin-bottom: 28px;
 }
@@ -45,7 +45,7 @@
     inset 0 0 0 3px var(--tw-sock),
     inset 0 0 0 5px var(--tw-capshade),
     inset 0 0 0 6px var(--tw-brass),
-    0 7px 12px #09142250;
+    0 7px 12px var(--tw-shade-book);
   align-items: center;
   margin-bottom: 32px;
 }
@@ -59,12 +59,12 @@
 }
 .jlpt-brief .button {
   background: var(--tw-cream);
-  color: #16263f;
+  color: var(--tw-night);
   margin-top: 10px;
 }
 .jlpt-brief .button:hover {
-  background: #fff;
-  color: #16263f;
+  background: var(--tw-white);
+  color: var(--tw-night);
 }
 .jlpt-brief .button:focus-visible {
   outline-color: var(--metal);
@@ -167,7 +167,7 @@
 }
 .jlpt-assignment p,
 .jlpt-assignment li {
-  max-width: 70ch;
+  max-width: 60ch;
 }
 .jlpt-assignment li {
   margin-bottom: 8px;
@@ -309,7 +309,7 @@
   border-top: 1px solid var(--rule);
   font-size: 16px;
   color: var(--ink-2);
-  max-width: 90ch;
+  max-width: 62ch;
 }
 .jlpt-exam {
   max-width: 1000px;
@@ -461,6 +461,12 @@
   .jlpt-levels a span {
     font-size: 14px;
   }
+  .jlpt-levels a:not([aria-current]) span {
+    display: none;
+  }
+  .jlpt-levels a[aria-current] span {
+    white-space: nowrap;
+  }
   .jlpt-brief {
     padding: 24px;
   }
@@ -552,5 +558,16 @@
   }
   .jlpt-teacher.compact p[lang] {
     font-size: 16px;
+  }
+}
+
+@media (max-width: 379px) {
+  .jlpt-brief .button {
+    width: 100%;
+    padding-inline: 4px;
+    white-space: nowrap;
+    svg {
+      display: none;
+    }
   }
 }

@@ -303,7 +303,7 @@ export function Watch({ unit }: { unit?: string } = {}) {
                 resetSession();
               }}
             >
-              Practise the workflow on the course conversations
+              Try a course conversation
             </Button>
           </div>
           {status && <p role="status">{status}</p>}

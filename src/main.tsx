@@ -36,15 +36,17 @@ class ErrorBoundary extends Component<
   render() {
     return this.state.error ? (
       <main className="completion">
-        <h1>We couldn’t open your desk.</h1>
-        <p>
-          Your saved data has not been deleted. Reload to try again; if the
-          problem persists, check that your browser allows storage for this
-          site.
-        </p>
-        <button className="button" onClick={() => location.reload()}>
-          Reload Shiori
-        </button>
+        <div className="pg-sheet">
+          <h1>We couldn’t open your desk.</h1>
+          <p>
+            Your saved data has not been deleted. Reload to try again; if the
+            problem persists, check that your browser allows storage for this
+            site.
+          </p>
+          <button className="button" onClick={() => location.reload()}>
+            Reload Shiori
+          </button>
+        </div>
       </main>
     ) : (
       this.props.children

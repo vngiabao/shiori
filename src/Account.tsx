@@ -603,7 +603,7 @@ export function Progress({
               <tr>
                 <th scope="col">Skill</th>
                 <th scope="col">Correct unaided</th>
-                <th scope="col">Supported</th>
+                <th scope="col">Met or helped</th>
               </tr>
             </thead>
             <tbody>
@@ -803,7 +803,7 @@ function OfflineAudio() {
           ? progress
             ? `Saving ${progress[0]} of ${progress[1]}…`
             : "Preparing download…"
-          : "Save lesson audio for offline"}
+          : "Save audio for offline"}
       </Button>
       {status && <p role="status">{status}</p>}
     </section>

@@ -106,7 +106,7 @@ test("lesson scenes and Watch samples select the speaker-specific clips", async 
   await page.goto("/#media");
   await page
     .getByRole("button", {
-      name: "Practise the workflow on the course conversations",
+      name: "Try a course conversation",
     })
     .click();
   await page

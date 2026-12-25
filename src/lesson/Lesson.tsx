@@ -96,8 +96,11 @@ export function Lesson({
   const quiet = soundOff || Boolean(s.silent);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  /** The recording failed: a listening question can't be answered unheard. */
-  const [unheard, setUnheard] = useState(false);
+  /** Nothing has sounded yet: a listening question can't be answered unheard.
+   *  Only a recording that really started clears it. */
+  const [unheard, setUnheard] = useState(true);
+  /** Which attempt to play is the current one; an older one changes nothing. */
+  const hearing = useRef(0);
   const [speaking, setSpeaking] = useState(-1);
   const saving = useRef(false);
   const settledAt = useRef(0);
@@ -165,7 +168,12 @@ export function Lesson({
   const hear = useCallback(async () => {
     if (!q?.hear && step.kind !== "scene") return;
     setError("");
-    setUnheard(false);
+    const mine = ++hearing.current;
+    const sounded = () => {
+      if (mine !== hearing.current) return;
+      setUnheard(false);
+      setError("");
+    };
     try {
       if (step.kind === "scene") {
         await playDialogue(step.dialogue, (n) => {
@@ -179,7 +187,10 @@ export function Lesson({
         const line = plain(step.ex.line ?? "");
         if (q!.hear!.what === "scene") {
           talking(true);
-          await playDialogue(q!.scene!);
+          // The second line can only start once the first has been heard.
+          await playDialogue(q!.scene!, (n) => {
+            if (n !== 0) sounded();
+          });
           talking(false);
         } else if (q!.hear!.what === "said" && q!.scene)
           await playDialogueLine(
@@ -191,10 +202,11 @@ export function Lesson({
           );
         else await speak(line);
       }
+      sounded();
     } catch (e) {
+      if (mine !== hearing.current) return;
       talking(false);
       setSpeaking(-1);
-      if ((e as Error).name !== "AbortError") setUnheard(true);
       if ((e as Error).name !== "AbortError")
         setError(
           step.kind === "scene"
@@ -207,9 +219,10 @@ export function Lesson({
   // Cancel the previous step before this one starts its own audio.
   useLayoutEffect(() => {
     stopLines();
+    hearing.current++;
     setSpeaking(-1);
     setError("");
-    setUnheard(false);
+    setUnheard(true);
     if (!quiet && s.verdict === null && s.tries === 0) {
       const listens =
         step.kind === "scene" ||
@@ -226,8 +239,12 @@ export function Lesson({
   }, [s.i, quiet]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Say the Japanese that was just answered, then what Violetto thinks. */
-  async function react(kind: Reaction | null, say?: string) {
-    const speakLine = kind ? queueReaction(kind) : null;
+  async function react(
+    kind: Reaction | null,
+    say?: string,
+    answer: "hidden" | "shown" = "shown",
+  ) {
+    const speakLine = kind ? queueReaction(kind, false, answer) : null;
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const before = audioEpoch();
     await wait(240);
@@ -247,10 +264,31 @@ export function Lesson({
   }
 
   /* ── Answering ── */
+  // A conversation met earlier on this page has been heard already.
+  const known =
+    q?.hear?.what === "scene" &&
+    steps
+      .slice(0, s.i)
+      .some((x) =>
+        x.kind === "scene"
+          ? x.dialogue.id === q.scene?.id
+          : x.kind === "exercise" && x.ex.dialogue === q.scene?.id,
+      );
   const deaf =
-    unheard && !quiet && !s.help && !peeked && q?.skill === "listening";
+    unheard &&
+    !quiet &&
+    !s.help &&
+    !peeked &&
+    s.tries === 0 &&
+    !known &&
+    Boolean(q?.hear) &&
+    q?.skill === "listening";
   function choose(n: number) {
-    if (!q || busy || done || deaf || s.out.includes(n)) return;
+    if (!q || busy || done || s.out.includes(n)) return;
+    if (deaf) {
+      if (!error) setError("Wait for the recording, then answer.");
+      return;
+    }
     keySound();
     strike();
     if (q.onKeys) return void check(n);
@@ -276,7 +314,7 @@ export function Lesson({
             : s.choice !== null);
 
   async function check(picked = s.choice) {
-    if (!q || saving.current || done) return;
+    if (!q || saving.current || done || deaf) return;
     const right = isRight(q, { ...s, choice: picked });
     const first = s.tries === 0;
     if (first) {
@@ -312,7 +350,7 @@ export function Lesson({
         picked: s.picked.slice(0, kept),
       });
       verdictSound(false);
-      void react("retry", heard);
+      void react("retry", heard, "hidden");
       heading.current?.focus({ preventScroll: true });
       return;
     }
@@ -592,7 +630,7 @@ export function Lesson({
       Hear it
     </button>
   );
-  const helpButton = q?.help && !hearAnswer && (
+  const helpButton = q?.help && (
     <button
       className={`tw-help${waiting ? " is-up" : ""}`}
       style={{ visibility: s.help || done ? "hidden" : undefined }}
@@ -605,6 +643,14 @@ export function Lesson({
       </span>
     </button>
   );
+  // The answer's sound takes the help's place, so nothing moves when it comes.
+  const aside = (hear: ReactNode) =>
+    (hear || helpButton) && (
+      <span className="tw-swap">
+        {hear}
+        {helpButton}
+      </span>
+    );
   const hearButton = q?.hear && (
     <button className="tw-link" onClick={() => void hear()}>
       <SpeakerHigh size={20} aria-hidden="true" />
@@ -691,8 +737,7 @@ export function Lesson({
                     {q.heading}
                   </h1>
                   {!done && hearButton}
-                  {helpButton}
-                  {hearAnswer}
+                  {aside(hearAnswer)}
                 </div>
               ) : (
                 <div className="tw-row is-top">
@@ -701,8 +746,9 @@ export function Lesson({
                   </h1>
                   <div className="tw-asides">
                     {hearButton}
-                    {!q.readings.length && helpButton}
-                    {q.hear?.what !== "line" && hearAnswer}
+                    {q.readings.length
+                      ? q.hear?.what !== "line" && hearAnswer
+                      : aside(q.hear?.what !== "line" && hearAnswer)}
                   </div>
                 </div>
               )}
@@ -738,6 +784,7 @@ export function Lesson({
                         className={`tw-option${done && n === q.answer ? " correct" : ""}${out ? " missed" : ""}`}
                         aria-pressed={!out && s.choice === n}
                         disabled={done || busy || out}
+                        aria-disabled={deaf || undefined}
                         onClick={() => choose(n)}
                       >
                         <span className="tw-cap-small">{n + 1}</span>

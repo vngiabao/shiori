@@ -171,7 +171,7 @@ test("coming back after days away starts small, without a backlog", async ({
   await page.goto("/#today");
   await arrived(page, "Your desk is as you left it.");
   await expect(page.locator(".tw-arrive")).toContainText(
-    "After 5 days away, begin with five familiar words.",
+    "After 5 days away, begin with a two-minute review.",
   );
   await expect(page.locator(".tw-violetto .mascot")).toHaveAttribute(
     "data-pose",
@@ -185,7 +185,7 @@ test("coming back after days away starts small, without a backlog", async ({
   await expect(
     page.getByRole("button", { name: "Begin typing", exact: true }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Begin with five words" }).click();
+  await page.getByRole("button", { name: "Begin a short review" }).click();
   await expect(page.locator(".tw-lesson-title")).toHaveText("Mixed review");
   await expect(count(page)).toHaveText("1 of 5");
 });

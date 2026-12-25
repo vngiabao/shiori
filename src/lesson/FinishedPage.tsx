@@ -43,14 +43,28 @@ export function tally(lines: Line[]) {
     .join(", ");
 }
 /** The lines that fit: everything that needs another look, then the rest in
- *  the order they were typed. */
-export function linesThatFit(lines: Line[], room: number) {
-  if (lines.length <= room) return lines.map((_, i) => i);
+ *  the order they were typed. A long sentence can take several rules. */
+export function linesThatFit(
+  lines: Line[],
+  room: number,
+  rules: (line: Line) => number = () => 1,
+) {
   const order = lines.map((_, i) => i);
   const first = order.filter((i) => lines[i].mark);
   const rest = order.filter((i) => !lines[i].mark);
-  return [...first, ...rest].slice(0, room).sort((a, b) => a - b);
+  const kept: number[] = [];
+  let left = room;
+  for (const i of [...first, ...rest]) {
+    const need = rules(lines[i]);
+    if (kept.length && need > left) break;
+    kept.push(i);
+    left -= need;
+  }
+  return kept.sort((a, b) => a - b);
 }
+/** How many rules a sentence takes when `across` characters fit on one. */
+export const rulesFor = (line: Line, across: number) =>
+  Math.max(1, Math.ceil(plain(line.ink).length / Math.max(4, across)));
 
 export function FinishedPage({
   done,
@@ -66,24 +80,46 @@ export function FinishedPage({
   const arriving = useRef<gsap.core.Timeline | null>(null);
   const closed = useRef(false);
   const sealing = useRef<() => void>(() => undefined);
-  const [fit, setFit] = useState({ room: 6, size: 24, row: 40 });
+  const [fit, setFit] = useState({
+    room: 6,
+    size: 24,
+    row: 40,
+    across: Infinity,
+  });
 
   // As many lines as the page holds at a size that reads.
   useLayoutEffect(() => {
     const measure = () => {
       const list = root.current?.querySelector("ul");
       if (!list || closed.current) return;
-      const least = window.innerWidth < 761 ? 30 : 36;
+      const phone = window.innerWidth < 761;
+      const least = phone ? 30 : 36;
+      const smallest = phone ? 18 : 20;
       const room = Math.max(1, Math.floor(list.clientHeight / least));
+      // Room for the longest word beside a line, and one character of slack:
+      // a full stop is never left alone at the start of a rule.
+      const width = list.clientWidth - 104;
       const shown = linesThatFit(done.lines, room).map((i) => done.lines[i]);
-      const longest = Math.max(4, ...shown.map((l) => plain(l.ink).length + 5));
+      const longest = Math.max(4, ...shown.map((l) => plain(l.ink).length));
       const size = Math.min(
         33,
         list.clientHeight / Math.max(shown.length, 5) / 1.62,
-        list.clientWidth / longest,
+        width / longest,
       );
-      const readable = Math.max(window.innerWidth < 761 ? 18 : 20, size);
-      setFit({ room, size: readable, row: Math.max(least, readable * 1.62) });
+      if (size >= smallest)
+        setFit({
+          room,
+          size,
+          row: Math.max(least, size * 1.62),
+          across: Infinity,
+        });
+      else
+        setFit({
+          room,
+          size: smallest,
+          row: least,
+          across: Math.floor(width / smallest) - 1,
+        });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -295,7 +331,9 @@ export function FinishedPage({
     onClose("sealed");
   }
 
-  const shown = linesThatFit(done.lines, fit.room);
+  const rules = (line: Line) =>
+    fit.across === Infinity ? 1 : rulesFor(line, fit.across);
+  const shown = linesThatFit(done.lines, fit.room, rules);
   const more = done.lines.length - shown.length;
   const open = count(done.lines, "open");
   const sheet = (copy: "is-top" | "is-middle" | "is-low") => (
@@ -318,7 +356,10 @@ export function FinishedPage({
             }
           >
             {shown.map((i) => (
-              <li key={i} className={`is-${done.lines[i].mark || "ink"}`}>
+              <li
+                key={i}
+                className={`is-${done.lines[i].mark || "ink"}${rules(done.lines[i]) > 1 ? " is-long" : ""}`}
+              >
                 <Furigana text={plain(done.lines[i].ink)} />
                 <small>{markWord[done.lines[i].mark]}</small>
               </li>

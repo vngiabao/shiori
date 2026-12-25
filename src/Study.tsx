@@ -4,7 +4,7 @@ import { openLetter } from "./playful";
 import {
   Fragment,
   useEffect,
-  useId,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -37,7 +37,7 @@ import {
 } from "./components";
 import { recordAttempt } from "./db";
 import { coverage, wordStatus } from "./learning";
-import { accepts, normalize } from "./packs";
+import { accepts, dictionaryReadingKey, normalize } from "./packs";
 import { speakWord, speakReaction, stopAudio, wordAudioText } from "./audio";
 import { ReactionLine } from "./Violetto";
 import { KanaAid } from "./KanaAid";
@@ -66,19 +66,10 @@ export function Read({
   // press one after another. On a small screen it opens over them.
   const beside = useMedia("(min-width: 1021px)");
   // The charts open at once; the shelves that span every level fetch the rest.
-  const [shelfLoading, setShelfLoading] = useState(false);
-  useEffect(() => {
-    if (!["Kanji", "Letters", "Texts"].includes(tab)) return;
-    let live = true;
-    setShelfLoading(true);
-    void Promise.all([
-      loadAllCourse(),
-      tab === "Kanji" ? loadKanjiReference() : undefined,
-    ]).finally(() => live && setShelfLoading(false));
-    return () => {
-      live = false;
-    };
-  }, [tab]);
+  const shelf = useWholeShelf(
+    ["Kanji", "Letters", "Texts"].includes(tab),
+    tab === "Kanji",
+  );
   const [selected, setSelected] = useState<Word | null>(null);
   const kanaWords = words.filter((w) =>
     w.id.startsWith(tab === "Hiragana" ? "h-" : "k-"),
@@ -128,15 +119,19 @@ export function Read({
           ))}
         </div>
       </header>
-      {shelfLoading && (
+      {shelf.state === "loading" && (
         <p className="shelf-opening pg-sheet" role="status">
           Opening the rest of the course…
         </p>
+      )}
+      {shelf.state === "failed" && (
+        <ShelfFailed what="pages" again={shelf.again} />
       )}
       {tab === "Texts" ? (
         <ByLevel
           className="grammar-list pg-sheet"
           from={(p) => p.readings ?? []}
+          one="text"
         >
           {(r) => (
             <details key={r.id}>
@@ -173,43 +168,7 @@ export function Read({
               not an isolated list.
             </p>
           </div>
-          <div className="kanji-list">
-            {kanji.map((k) => (
-              <Fold
-                key={k.char}
-                summary={
-                  <>
-                    <span lang="ja">{k.char}</span>
-                    <strong>{k.meaning}</strong>
-                    <span>{k.components}</span>
-                  </>
-                }
-              >
-                <div className="kanji-detail">
-                  <Stroke char={k.char} />
-                  <div>
-                    <p>
-                      <strong>On’yomi</strong> <span lang="ja">{k.on}</span>
-                    </p>
-                    <p>
-                      <strong>Kun’yomi</strong> <span lang="ja">{k.kun}</span>
-                    </p>
-                    <p>Words that use this character:</p>
-                    {k.words.map((id) => (
-                      <button
-                        className="text-button"
-                        key={id}
-                        onClick={() => setSelected(wordMap[id])}
-                      >
-                        <Japanese word={wordMap[id]} />
-                        <span>{wordMap[id].meaning}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </Fold>
-            ))}
-          </div>
+          <KanjiShelf attempts={attempts} pick={setSelected} />
         </div>
       ) : (
         <div className="tray">
@@ -310,16 +269,146 @@ function ReadingPreview({ reading }: { reading: import("./types").Reading }) {
 function Fold({
   summary,
   children,
+  level,
 }: {
   summary: ReactNode;
+  /** A drawer that holds a whole level. */
+  level?: boolean;
   children: ReactNode;
 }) {
   const [met, setMet] = useState(false);
   return (
-    <details onToggle={(e) => e.currentTarget.open && setMet(true)}>
+    <details
+      className={level ? "level-drawer" : undefined}
+      onToggle={(e) => e.currentTarget.open && setMet(true)}
+    >
       <summary>{summary}</summary>
       {met && children}
     </details>
+  );
+}
+const kanjiGroups = ["n5", "n4", "n3", "n2", "n1", "keigo"];
+/** Two thousand kanji: the ones you have met, then a drawer for each level,
+ *  and one field that finds any of them. */
+function KanjiShelf({
+  attempts,
+  pick,
+}: {
+  attempts: Attempt[];
+  pick: (w: Word) => void;
+}) {
+  const [query, setQuery] = useState("");
+  // On'yomi are written in katakana; people type them in hiragana.
+  const sound = (text: string) => dictionaryReadingKey(normalize(text));
+  const wanted = sound(query);
+  const met = useMemo(() => {
+    const seen = new Set(attempts.map((a) => a.itemId));
+    return kanji.filter((k) => k.words.some((id) => seen.has(id)));
+  }, [attempts, kanji]);
+  const found = wanted
+    ? kanji.filter(
+        (k) =>
+          query.includes(k.char) ||
+          `${k.on}、${k.kun}`
+            .split("、")
+            .some((r) => sound(r).startsWith(wanted)) ||
+          k.meaning
+            .toLowerCase()
+            .split(/[^a-z]+/)
+            .some((m) => m && m.startsWith(query.trim().toLowerCase())),
+      )
+    : [];
+  const row = (k: (typeof kanji)[number]) => (
+    <Fold
+      key={k.char}
+      summary={
+        <>
+          <span lang="ja">{k.char}</span>
+          <strong>{k.meaning}</strong>
+          <span>{k.components}</span>
+        </>
+      }
+    >
+      <div className="kanji-detail">
+        <Stroke char={k.char} />
+        <div>
+          <p>
+            <strong>On’yomi</strong> <span lang="ja">{k.on}</span>
+          </p>
+          <p>
+            <strong>Kun’yomi</strong> <span lang="ja">{k.kun}</span>
+          </p>
+          <p>Words that use this character:</p>
+          {k.words.map((id) => (
+            <button
+              className="text-button"
+              key={id}
+              onClick={() => pick(wordMap[id])}
+            >
+              <Japanese word={wordMap[id]} />
+              <span>{wordMap[id].meaning}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </Fold>
+  );
+  return (
+    <div className="kanji-list">
+      <label htmlFor="kanji-search">Find a kanji</label>
+      <input
+        id="kanji-search"
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Try 手, て, or hand…"
+      />
+      {query.trim() ? (
+        <>
+          <p className="muted" role="status">
+            {found.length
+              ? `${found.length.toLocaleString("en")} kanji`
+              : "No kanji match. Try one character, a reading in kana, or an English word."}
+            {found.length > 100 && " · showing the first 100"}
+          </p>
+          {found.slice(0, 100).map(row)}
+        </>
+      ) : (
+        <>
+          {met.length > 0 && (
+            <section>
+              <h3 className="level-name">
+                In your lessons so far <small>{met.length}</small>
+              </h3>
+              {met.map(row)}
+            </section>
+          )}
+          {kanjiGroups.map((level) => {
+            const group = kanji.filter(
+              (k) => (k.level === "foundation" ? "n5" : k.level) === level,
+            );
+            return (
+              group.length > 0 && (
+                <Fold
+                  key={level}
+                  level
+                  summary={
+                    <>
+                      <h3>
+                        {level === "keigo" ? "Keigo" : level.toUpperCase()}
+                      </h3>
+                      <span>{group.length} kanji</span>
+                    </>
+                  }
+                >
+                  {group.map(row)}
+                </Fold>
+              )
+            );
+          })}
+        </>
+      )}
+    </div>
   );
 }
 /** Reads a word aloud as it is opened. */
@@ -651,17 +740,52 @@ export function Reader({
   );
 }
 /** A word from the letter: how it reads, what it means, how it sounds. */
-/** A long reference list under its levels, with a way to jump between them. */
+/** Fetch every level for a list that spans the course. A failed download says
+ *  so and can be tried again; what already arrived stays readable. */
+function useWholeShelf(wanted: boolean, withKanji = false) {
+  const [state, setState] = useState<"ready" | "loading" | "failed">(
+    wanted ? "loading" : "ready",
+  );
+  const [turn, setTurn] = useState(0);
+  useEffect(() => {
+    if (!wanted) return setState("ready");
+    let live = true;
+    setState("loading");
+    Promise.all([loadAllCourse(), withKanji ? loadKanjiReference() : undefined])
+      .then(() => live && setState("ready"))
+      .catch(() => live && setState("failed"));
+    return () => {
+      live = false;
+    };
+  }, [wanted, withKanji, turn]);
+  return { state, again: () => setTurn((n) => n + 1) };
+}
+function ShelfFailed({ what, again }: { what: string; again: () => void }) {
+  return (
+    <div className="shelf-opening pg-sheet" role="alert">
+      <p>
+        Some {what} couldn’t load. Connect to the internet and try again. What
+        is already here still works.
+      </p>
+      <Button secondary onClick={again}>
+        Try again
+      </Button>
+    </div>
+  );
+}
+/** A long reference list, kept in a drawer for each level. */
 function ByLevel<T>({
   from,
+  one,
   className,
   children,
 }: {
   from: (pack: (typeof packs)[number]) => T[];
+  /** What a drawer counts. */
+  one: string;
   className: string;
   children: (item: T) => ReactNode;
 }) {
-  const id = useId();
   const groups = new Map<string, T[]>();
   for (const pack of packs) {
     const items = from(pack);
@@ -677,30 +801,21 @@ function ByLevel<T>({
         : level.toUpperCase();
   return (
     <div className={className}>
-      {groups.size > 1 && (
-        <div className="level-jump" role="group" aria-label="Jump to a level">
-          {[...groups.keys()].map((level) => (
-            <button
-              key={level}
-              className="text-button"
-              onClick={() => {
-                const h = document.getElementById(id + level);
-                h?.scrollIntoView();
-                h?.focus({ preventScroll: true });
-              }}
-            >
-              {name(level)}
-            </button>
-          ))}
-        </div>
-      )}
       {[...groups].map(([level, items]) => (
-        <section key={level}>
-          <h3 id={id + level} tabIndex={-1} className="level-name">
-            {name(level)} <small>{items.length}</small>
-          </h3>
+        <Fold
+          key={level}
+          level
+          summary={
+            <>
+              <h3>{name(level)}</h3>
+              <span>
+                {items.length} {items.length === 1 ? one : `${one}s`}
+              </span>
+            </>
+          }
+        >
           {items.map(children)}
-        </section>
+        </Fold>
       ))}
     </div>
   );
@@ -827,7 +942,10 @@ export function Practice({
   startMixed: () => void;
 }) {
   const [skill, setSkill] = useState<Skill>("reading");
+  // The notes below cover the whole course, whichever page you came from.
+  const shelf = useWholeShelf(true);
   const mixed = buildReviewSteps(memories);
+  const allDue = memories.filter((m) => m.due <= Date.now()).length;
   const due = memories.filter(
     (m) => m.due <= Date.now() && m.skill === skill && wordMap[m.itemId],
   );
@@ -853,7 +971,7 @@ export function Practice({
         <section>
           <h2>
             {mixed.length
-              ? `${mixed.length} ${mixed.length === 1 ? "item is" : "items are"} ready.`
+              ? `${allDue} to review.`
               : "Nothing due. Room to explore."}
           </h2>
           <p>
@@ -863,7 +981,9 @@ export function Practice({
           </p>
           {mixed.length > 0 && (
             <Button onClick={startMixed}>
-              Begin mixed review
+              {allDue > mixed.length
+                ? `Begin with ${mixed.length}`
+                : "Begin mixed review"}
               <ArrowRight />
             </Button>
           )}
@@ -947,7 +1067,13 @@ export function Practice({
         ))}
       </div>
       <h2>Notice how Japanese works.</h2>
-      <ByLevel className="grammar-list" from={(p) => p.grammar}>
+      {shelf.state === "failed" && (
+        <ShelfFailed what="grammar notes" again={shelf.again} />
+      )}
+      {shelf.state === "loading" && (
+        <p role="status">Bringing in the rest of the notes…</p>
+      )}
+      <ByLevel className="grammar-list" from={(p) => p.grammar} one="note">
         {(g) => (
           <details key={g.id}>
             <summary>{g.title}</summary>
@@ -1381,7 +1507,7 @@ export function Dictionary() {
           <aside className="definition-leaf" aria-live="polite">
             {selected ? (
               <EntryCard key={selected.id} word={selected} />
-            ) : (
+            ) : !filtered.length ? null : (
               <p className="muted">
                 Choose an entry to hear it and see how it is used.
               </p>

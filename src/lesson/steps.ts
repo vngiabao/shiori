@@ -196,6 +196,23 @@ export function buildWordSteps(ids: string[], skill: Skill): Step[] {
   });
 }
 
+/** The thank-you question on Practice keeps its own memory, so it needs its own
+ *  question when that memory falls due. */
+const thanks: Exercise = {
+  id: "register-thanks",
+  type: "choice",
+  skill: "politeness",
+  prompt: "How would you thank them politely?",
+  context: "A bookshop keeper helps you find a book.",
+  options: ["ありがとう", "ありがとうございます", "どうも"],
+  answer: 1,
+  explain:
+    "ありがとうございます is the clear polite choice here. ありがとう is casual; どうも alone can sound brief.",
+  words: ["register-thanks"],
+};
+const exerciseFor = (id: string) =>
+  id === thanks.id ? thanks : exercises.find((x) => x.id === id);
+
 /** Due memories, soonest first, each back in a fresh sentence when one
  *  exists. `now = Infinity` takes the soonest memories whether or not they
  *  are due yet (the two-minute post on a day with nothing due). */
@@ -206,9 +223,15 @@ export function buildReviewSteps(
 ): Step[] {
   const steps: Step[] = [];
   for (const m of memories
-    .filter((m) => m.due <= now && wordMap[m.itemId])
+    .filter(
+      (m) => m.due <= now && (wordMap[m.itemId] || m.itemId === thanks.id),
+    )
     .sort((a, b) => a.due - b.due)) {
     if (steps.length >= limit) break;
+    if (m.itemId === thanks.id) {
+      steps.push({ kind: "exercise", ex: thanks, lastForScene: true });
+      continue;
+    }
     const word = wordMap[m.itemId];
     const tasks = exercises.filter(
       (x) =>
@@ -295,7 +318,7 @@ export function fromRef(ref: StepRef): Step | null {
       return dialogue ? { kind, dialogue } : null;
     }
     case "exercise": {
-      const ex = exercises.find((x) => x.id === id);
+      const ex = exerciseFor(id as string);
       return ex ? { kind, ex, lastForScene: Boolean(more) } : null;
     }
     case "check":

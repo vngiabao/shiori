@@ -28,9 +28,13 @@ export let roleplays = packs.flatMap((p) => p.roleplays);
 export let grammar = packs.flatMap((p) => p.grammar);
 // The reference can arrive before the levels it points into, so a kanji lists
 // only the words already on the desk; the rest join as their level loads.
-const allKanji = (): Pack["kanji"] =>
+const kanjiLevels = ["foundation", "n5", "n4", "n3", "n2", "n1", "keigo"];
+const allKanji = () =>
   [...packs.flatMap((p) => p.kanji), ...extraKanji].map((k) => ({
     ...k,
+    /** The first level whose words need it. */
+    level:
+      kanjiLevels.find((l) => k.words.some((id) => levelOf(id) === l)) ?? "n5",
     words: k.words.filter((id) => wordMap[id]),
   }));
 export let kanji = allKanji();

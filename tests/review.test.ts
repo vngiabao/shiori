@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { buildReviewSteps } from "../src/lesson/steps";
+import { toQuestion } from "../src/lesson/question";
+import { buildReviewSteps, fromRef, toRef } from "../src/lesson/steps";
 import { updateMemory } from "../src/learning";
 import type { Attempt, Skill } from "../src/types";
 
@@ -35,6 +36,14 @@ describe("Mixed review", () => {
         const [step] = buildReviewSteps([due(id, skill)]);
         expect(step, `${id} ${skill}`).toBeTruthy();
       }
+  });
+  it("brings back the thank-you question from Practice under its own memory", () => {
+    const [step] = buildReviewSteps([due("register-thanks", "politeness")]);
+    expect(step).toMatchObject({ kind: "exercise" });
+    const q = toQuestion(step, { seed: 0, quiet: false })!;
+    expect(q.itemId).toBe("register-thanks");
+    expect(q.skill).toBe("politeness");
+    expect(fromRef(toRef(step))).toEqual(step);
   });
   it("ignores memories that are not due yet", () => {
     const later = { ...due("morning", "reading"), due: Date.now() + 86400000 };

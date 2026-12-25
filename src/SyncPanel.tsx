@@ -122,7 +122,7 @@ export function SyncPanel({ entry = false }: { entry?: boolean }) {
           </Button>
           {!emailConfigured && (
             <p className="muted">
-              Private sync for the owner’s Google account.
+              Sync is private for now. Anyone can start without an account.
             </p>
           )}
           {!oauthConfigured("google") && (

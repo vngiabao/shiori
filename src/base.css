@@ -75,7 +75,7 @@
   h1,
   h2,
   h3 {
-    font-family: "Cormorant Garamond", "Noto Serif JP", serif;
+    font-family: var(--font-display);
     font-weight: 500;
     line-height: 1.1;
     text-wrap: balance;
@@ -92,7 +92,7 @@
     font-size: 26px;
   }
   p {
-    max-width: 70ch;
+    max-width: 60ch;
   }
   small {
     font-size: 14px;
@@ -104,7 +104,7 @@
   }
   .japanese,
   [lang="ja"] {
-    font-family: "Noto Serif JP", serif;
+    font-family: var(--font-japanese);
   }
   ruby {
     ruby-position: over;
@@ -245,7 +245,7 @@
     stroke: var(--ink);
   }
   .stroke-number {
-    font: 600 8px var(--font-ui, sans-serif);
+    font: 600 8.5px var(--font-ui, sans-serif);
     fill: var(--tw-soft);
   }
   .stroke-demo figcaption {
@@ -282,10 +282,10 @@
     padding: 30px;
     max-width: min(550px, calc(100vw - 30px));
     max-height: 90vh;
-    box-shadow: 0 24px 90px #10182c30;
+    box-shadow: 0 24px 90px var(--tw-shade-lift);
   }
   dialog::backdrop {
-    background: #0b142680;
+    background: var(--tw-shade-page);
   }
   @media (max-width: 600px) {
     dialog {
@@ -466,7 +466,7 @@
     z-index: 1000;
     inset: 0 0 auto;
     height: env(safe-area-inset-top);
-    background: var(--brand-deep, #172c49);
+    background: var(--brand-deep);
     pointer-events: none;
   }
 
@@ -742,6 +742,11 @@
     grid-column: 1 / -1;
     justify-self: start;
     margin: 0;
+  }
+  .post-reminder-row .button {
+    padding-inline: 10px;
+    font-size: 18px;
+    white-space: nowrap;
   }
   .post-reminder-row input[type="time"] {
     min-height: 44px;

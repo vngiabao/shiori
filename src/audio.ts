@@ -1,5 +1,5 @@
 import { type Reaction } from "./persona";
-import { selectReaction } from "./reactionState";
+import { selectReaction, type Moment } from "./reactionState";
 import { muted } from "./quiet";
 import type { Profile, Word } from "./types";
 let current: HTMLAudioElement | null = null;
@@ -37,9 +37,9 @@ export function wordAudioText(
 }
 /** Choose Violetto's line now (so her bubble shows it at once) and return
  *  a function that plays that same recording when called. */
-export function queueReaction(key: Reaction, force = false) {
+export function queueReaction(key: Reaction, force = false, moment?: Moment) {
   const voice = preferences.voicePreview ?? "baseline";
-  const line = selectReaction(key, voice, force);
+  const line = selectReaction(key, voice, force, moment);
   return () =>
     !force && preferences.spokenReactions === false
       ? Promise.resolve()

@@ -6,7 +6,7 @@ import {
   loadAllCourse,
   wordMap,
 } from "../src/content";
-import { linesThatFit, tally } from "../src/lesson/FinishedPage";
+import { linesThatFit, rulesFor, tally } from "../src/lesson/FinishedPage";
 import {
   begun,
   dropPage,
@@ -262,5 +262,17 @@ describe("the finished page", () => {
   it("keeps every line that needs another look when room runs out", () => {
     expect(linesThatFit(lines, 9)).toHaveLength(7);
     expect(linesThatFit(lines, 4)).toEqual([0, 1, 3, 5]);
+  });
+  it("gives a long sentence the rules it needs, and never runs out of page", () => {
+    const long = [
+      { ink: "あ".repeat(31), mark: "" as const },
+      { ink: "あ".repeat(8), mark: "fix" as const },
+      { ink: "あ".repeat(24), mark: "" as const },
+    ];
+    const rules = (l: Parameters<typeof rulesFor>[0]) => rulesFor(l, 10);
+    expect(long.map(rules)).toEqual([4, 1, 3]);
+    expect(linesThatFit(long, 6, rules)).toEqual([0, 1]);
+    // Even a page with one rule shows the line that needs another look.
+    expect(linesThatFit(long, 1, rules)).toEqual([1]);
   });
 });

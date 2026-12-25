@@ -68,7 +68,8 @@ html[data-desk] body {
 :is(.tw-sheet, .tw-result, .tw-words) ruby {
   ruby-align: center;
 }
-:is(.tw-sheet, .tw-result, .tw-stage, .tw-bar, .tw-tabs) button {
+:is(.tw-sheet, .tw-result, .tw-stage, .tw-bar, .tw-tabs)
+  button:where(:not(.button)) {
   font: inherit;
   color: inherit;
   letter-spacing: 0;
@@ -110,7 +111,7 @@ html[data-desk] body {
     filter: brightness(0.76);
   }
   .tw-figure-shadow {
-    background: #050b1a;
+    background: var(--tw-shade-figure);
   }
 }
 
@@ -196,7 +197,11 @@ html[data-desk] body {
   height: 5.2%;
   margin: -2.9% 0 0 -3.2%;
   border-radius: 50%;
-  background: radial-gradient(#0b1428cc, #0b142866 60%, transparent 72%);
+  background: radial-gradient(
+    var(--tw-shade-well),
+    var(--tw-shade-well-far) 60%,
+    transparent 72%
+  );
   opacity: 0;
   pointer-events: none;
 }
@@ -322,7 +327,7 @@ html[data-desk] body {
   bottom: -2%;
   height: 7%;
   border-radius: 50%;
-  background: #0d2036;
+  background: var(--tw-shade-figure);
   opacity: 0.28;
   filter: blur(5px);
 }
@@ -605,14 +610,24 @@ html[data-desk] body {
   flex-wrap: wrap;
   gap: 4px 24px;
 }
+.tw-swap {
+  display: grid;
+  justify-items: start;
+  align-items: center;
+  > * {
+    grid-area: 1 / 1;
+  }
+}
 /* The question, what there is to hear and the help share one line when they
    fit; a long question takes the line and they follow under it. */
 .tw-row.is-top h1 {
   margin-right: auto;
 }
+/* Red is only for corrections; a fault of the desk is said in bold ink. */
 .tw-error {
-  color: var(--tw-red);
+  color: var(--tw-ink);
   font-size: 18px;
+  font-weight: 600;
 }
 
 /* Today: one line, one button */
@@ -1466,7 +1481,23 @@ html[data-desk] body {
   gap: 14px;
   line-height: 1.5;
 }
+/* A sentence too long for one rule runs on to the next, never off the page.
+   Its lines are exactly one rule high, so the ruling still holds. */
+.tw-page li.is-long {
+  height: auto;
+  min-height: var(--row);
+}
+.tw-page li.is-long > :first-child {
+  min-width: 0;
+  line-height: var(--row);
+  border: 0;
+}
+.tw-page li.is-long.is-open > :first-child {
+  text-decoration: underline dashed 2px;
+  text-underline-offset: 5px;
+}
 .tw-page li small {
+  flex: none;
   font: 400 16px/1.3 var(--tw-ui);
   white-space: nowrap;
 }
@@ -1707,7 +1738,7 @@ html[data-desk] body {
   .tw-foot {
     grid-template-columns: 1fr;
     gap: 6px;
-    min-height: 112px;
+    min-height: 132px;
     align-content: end;
   }
   .is-kana .tw-row {
@@ -1827,6 +1858,11 @@ html[data-desk] body {
 /* Very short or zoomed windows: the sheet scrolls, the button stays. */
 [data-low] {
   .tw-sheet:not(.is-day) {
+    /* It clips at its own edge now, so that edge moves out past the focus
+       rings while the writing stays where it was. */
+    box-sizing: content-box;
+    margin-left: -8px;
+    padding-inline: 8px;
     overflow-y: auto;
   }
   .tw-sheet .tw-task h1 {

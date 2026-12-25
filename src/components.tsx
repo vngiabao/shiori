@@ -521,7 +521,9 @@ export function Stroke({
           <span className="muted">
             {paths.length} stroke{paths.length === 1 ? "" : "s"}
           </span>
-          {credit && <small>Stroke order: KanjiVG, CC BY-SA 3.0</small>}
+          {credit && (
+            <small>Stroke order: KanjiVG, CC&nbsp;BY-SA&nbsp;3.0</small>
+          )}
         </figcaption>
       )}
     </figure>

@@ -1,4 +1,5 @@
 import {
+  Component,
   lazy,
   Suspense,
   useEffect,
@@ -6,6 +7,7 @@ import {
   useState,
   useRef,
   useSyncExternalStore,
+  type ReactNode,
 } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -48,6 +50,31 @@ const JlptRoom = lazy(() =>
   import("./Jlpt").then((m) => ({ default: m.JlptRoom })),
 );
 const Watch = lazy(() => import("./Watch").then((m) => ({ default: m.Watch })));
+/** A page that never arrived (a dropped connection) leaves the bar and every
+ *  other page working. */
+class PageBoundary extends Component<
+  { children: ReactNode },
+  { lost: boolean }
+> {
+  state = { lost: false };
+  static getDerivedStateFromError() {
+    return { lost: true };
+  }
+  render() {
+    return this.state.lost ? (
+      <div className="opening pg-sheet" role="alert">
+        <h1>This page couldn’t open.</h1>
+        <p>
+          Check your connection, then reload. Your lessons and progress are
+          kept.
+        </p>
+        <Button onClick={() => location.reload()}>Reload Shiori</Button>
+      </div>
+    ) : (
+      this.props.children
+    );
+  }
+}
 const routeFallback = <Opening>Opening…</Opening>;
 function Opening({ children }: { children: string }) {
   return (
@@ -57,6 +84,7 @@ function Opening({ children }: { children: string }) {
     </div>
   );
 }
+import { useViewFocus } from "./focus";
 import { FinishedPage } from "./lesson/FinishedPage";
 import { Lesson as LessonSheet, type Finished } from "./lesson/Lesson";
 import {
@@ -283,6 +311,15 @@ export default function App() {
   useEffect(() => {
     if (state?.profile) configureVoice(state.profile);
   }, [state?.profile]);
+  useViewFocus(
+    !state
+      ? null
+      : !state.profile
+        ? "welcome"
+        : sheet
+          ? "lesson"
+          : `${route}${finished ? ` ${finished.how || "written"}` : ""}`,
+  );
   function go(r: string) {
     opening.current++;
     setContentBusy(false);
@@ -354,8 +391,10 @@ export default function App() {
   if (!state)
     return (
       <div className="loading-state">
-        <Brand />
-        <p>Opening your desk…</p>
+        <div className="pg-sheet">
+          <Brand />
+          <p role="status">Opening your desk…</p>
+        </div>
       </div>
     );
   // The same machine from the first page on: when the form is done, the camera
@@ -363,8 +402,8 @@ export default function App() {
   if (!state.profile)
     return (
       <>
-        <Machine key="machine" night={false} figure="Violetto" />
         <Welcome key="welcome" />
+        <Machine key="machine" night={false} figure="Violetto" />
       </>
     );
   const p = state.profile;
@@ -425,7 +464,6 @@ export default function App() {
           You’re offline. Your saved lessons and progress are right here.
         </div>
       )}
-      {desk && <Machine key="machine" night={p.theme === "dark"} />}
       {finished && !sheet && route === "today" && (
         <FinishedPage
           key={finished.title}
@@ -488,113 +526,121 @@ export default function App() {
           />
         )
       ) : (
-        <main
-          id="main-content"
-          className={`app-main ${examFocus ? "exam-focus" : ""}`}
-          data-page={route.split(/[/?]/)[0]}
-          key={route.split(/[/?]/)[0]}
-        >
-          {contentError ? (
-            <div className="shelf-opening pg-sheet" role="alert">
+        <>
+          {contentError && (
+            <div className="page-error pg-sheet" role="alert">
               <p>{contentError}</p>
               <Button secondary onClick={() => location.reload()}>
                 Reload Shiori
               </Button>
             </div>
-          ) : null}
-          {(readyKey !== requiredKey && !contentError) || contentBusy ? (
-            <Opening>Opening your lessons…</Opening>
-          ) : route === "read" ? (
-            <Read {...props} openLetter={(id) => go("letter/" + id)} />
-          ) : route === "letters" ? (
-            <>
-              <PageHeading
-                title="Letters."
-                description="Short letters from people you will come to know. Every word can be glossed."
-              />
-              <LetterShelf
-                memories={state.memories}
-                open={(id) => go("letter/" + id)}
-              />
-            </>
-          ) : route.startsWith("letter/") &&
-            letters.some((l) => l.id === route.slice(7)) ? (
-            <Reader
-              key={route}
-              id={route.slice(7)}
-              memories={state.memories}
-              back={() => go("letters")}
-            />
-          ) : route === "listen" ? (
-            <Listen start={start} completions={state.completions} />
-          ) : route === "speak" ? (
-            <Speak />
-          ) : route === "practice" ? (
-            <Practice
-              memories={state.memories}
-              start={start}
-              startMixed={() => startMixed(buildReviewSteps(state.memories))}
-            />
-          ) : route === "media" || route.startsWith("media?unit=") ? (
-            <Suspense fallback={routeFallback}>
-              <Watch
-                key={route}
-                unit={
-                  route.startsWith("media?unit=")
-                    ? decodeURIComponent(route.split("=")[1])
-                    : undefined
-                }
-              />
-            </Suspense>
-          ) : route === "jlpt" || route.startsWith("jlpt/") ? (
-            <Suspense fallback={routeFallback}>
-              <JlptRoom
-                onFocusChange={setExamFocus}
-                key={route}
-                level={
-                  jlptLevels.includes(route.split("/")[1] as JlptLevel)
-                    ? (route.split("/")[1] as JlptLevel)
-                    : "N5"
-                }
-              />
-            </Suspense>
-          ) : route === "progress" ? (
-            <Progress {...state} />
-          ) : route === "postmarks" ? (
-            <Postmarks
-              attempts={state.attempts}
-              completions={state.completions}
-              go={go}
-            />
-          ) : route === "voice" ? (
-            <VoiceStudio profile={p} />
-          ) : route === "library" ? (
-            <Library start={start} completions={state.completions} />
-          ) : route === "fieldwork" ? (
-            <Fieldwork />
-          ) : route === "dictionary" ? (
-            <Dictionary />
-          ) : route === "settings" ? (
-            <Settings profile={p} />
-          ) : route === "companion" ? (
-            <Companion />
-          ) : (
-            <>
-              <PageHeading title="This page isn’t here." />
-              <div className="lost">
-                <Mascot pose="glance" size={210} />
-                <div>
-                  <p>
-                    The address may have changed. Your progress is safe, and
-                    your letter is still on Today.
-                  </p>
-                  <Button onClick={() => go("today")}>Back to Today</Button>
-                </div>
-              </div>
-            </>
           )}
-        </main>
+          <main
+            id="main-content"
+            className={`app-main ${examFocus ? "exam-focus" : ""}`}
+            data-page={route.split(/[/?]/)[0]}
+            key={route.split(/[/?]/)[0]}
+          >
+            <PageBoundary>
+              {(readyKey !== requiredKey && !contentError) || contentBusy ? (
+                <Opening>Opening your lessons…</Opening>
+              ) : route === "read" ? (
+                <Read {...props} openLetter={(id) => go("letter/" + id)} />
+              ) : route === "letters" ? (
+                <>
+                  <PageHeading
+                    title="Letters."
+                    description="Short letters from people you will come to know. Every word can be glossed."
+                  />
+                  <LetterShelf
+                    memories={state.memories}
+                    open={(id) => go("letter/" + id)}
+                  />
+                </>
+              ) : route.startsWith("letter/") &&
+                letters.some((l) => l.id === route.slice(7)) ? (
+                <Reader
+                  key={route}
+                  id={route.slice(7)}
+                  memories={state.memories}
+                  back={() => go("letters")}
+                />
+              ) : route === "listen" ? (
+                <Listen start={start} completions={state.completions} />
+              ) : route === "speak" ? (
+                <Speak />
+              ) : route === "practice" ? (
+                <Practice
+                  memories={state.memories}
+                  start={start}
+                  startMixed={() =>
+                    startMixed(buildReviewSteps(state.memories))
+                  }
+                />
+              ) : route === "media" || route.startsWith("media?unit=") ? (
+                <Suspense fallback={routeFallback}>
+                  <Watch
+                    key={route}
+                    unit={
+                      route.startsWith("media?unit=")
+                        ? decodeURIComponent(route.split("=")[1])
+                        : undefined
+                    }
+                  />
+                </Suspense>
+              ) : route === "jlpt" || route.startsWith("jlpt/") ? (
+                <Suspense fallback={routeFallback}>
+                  <JlptRoom
+                    onFocusChange={setExamFocus}
+                    key={route}
+                    level={
+                      jlptLevels.includes(route.split("/")[1] as JlptLevel)
+                        ? (route.split("/")[1] as JlptLevel)
+                        : "N5"
+                    }
+                  />
+                </Suspense>
+              ) : route === "progress" ? (
+                <Progress {...state} />
+              ) : route === "postmarks" ? (
+                <Postmarks
+                  attempts={state.attempts}
+                  completions={state.completions}
+                  go={go}
+                />
+              ) : route === "voice" ? (
+                <VoiceStudio profile={p} />
+              ) : route === "library" ? (
+                <Library start={start} completions={state.completions} />
+              ) : route === "fieldwork" ? (
+                <Fieldwork />
+              ) : route === "dictionary" ? (
+                <Dictionary />
+              ) : route === "settings" ? (
+                <Settings profile={p} />
+              ) : route === "companion" ? (
+                <Companion />
+              ) : (
+                <>
+                  <PageHeading title="This page isn’t here." />
+                  <div className="lost">
+                    <Mascot pose="glance" size={210} />
+                    <div>
+                      <p>
+                        The address may have changed. Your progress is safe, and
+                        your letter is still on Today.
+                      </p>
+                      <Button onClick={() => go("today")}>Back to Today</Button>
+                    </div>
+                  </div>
+                </>
+              )}
+            </PageBoundary>
+          </main>
+        </>
       )}
+      {/* After the sheet, so the keyboard reaches the question first. */}
+      {desk && <Machine key="machine" night={p.theme === "dark"} />}
       {!sheet && !examFocus && (
         <>
           {!desk && (

@@ -13,6 +13,7 @@
   counter-increment: step;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 10px;
   align-content: start;
   padding: 18px 0 18px 44px;
@@ -28,6 +29,10 @@
 }
 .watch-steps small {
   color: var(--ink-2);
+}
+.watch-setup input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
 }
 .watch-setup .file-pick {
   display: flex;
@@ -104,6 +109,7 @@
 .watch-controls {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-top: 14px;
 }
@@ -128,9 +134,16 @@
   background: var(--accent-wash);
   color: var(--accent);
 }
-.watch-rate select {
-  min-height: 32px;
-  padding: 0 6px;
+.watch-controls .watch-rate {
+  display: inline-flex;
+  margin: 0;
+  padding-right: 4px;
+}
+.watch-controls .watch-rate select {
+  width: auto;
+  min-height: 36px;
+  margin: 0;
+  padding: 0 28px 0 8px;
 }
 kbd {
   padding: 1px 5px;

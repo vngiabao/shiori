@@ -152,6 +152,20 @@ it("breaks up longer corrections and repeated moods without losing any messages"
   }
   expect(remaining.size).toBe(0);
 });
+it("never points to an answer that is still hidden, and still uses every line", () => {
+  const draw = (moment: "hidden" | "shown") =>
+    new Set(
+      Array.from(
+        { length: 40 },
+        () => selectReaction("retry", "baseline", false, moment).id,
+      ),
+    );
+  const hidden = draw("hidden");
+  const shown = draw("shown");
+  for (const id of ["06", "07", "08", "16", "17", "18", "19"])
+    expect(hidden.has(`retry-${id}`)).toBe(false);
+  expect(new Set([...hidden, ...shown]).size).toBe(20);
+});
 it("distinguishes kana ha from the topic particle without changing spelling", () => {
   expect(wordAudioText({ id: "h-は", kana: "は" })).toBe("は");
   expect(wordAudioText({ id: "wa", kana: "は" })).toBe("わ");

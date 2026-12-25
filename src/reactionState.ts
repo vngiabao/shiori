@@ -22,9 +22,24 @@ export type TeacherLine = {
   seconds?: number;
 };
 export const teacherLines = teacher as TeacherLine[];
+/** On a first miss the answer is still hidden, so she can't point to it; once
+ *  it is shown there is nothing left to try. The other lines fit both. */
+export type Moment = "hidden" | "shown";
+const onlyWhen: Record<string, Moment> = {
+  "retry-01": "hidden",
+  "retry-04": "hidden",
+  "retry-12": "hidden",
+  "retry-06": "shown",
+  "retry-07": "shown",
+  "retry-08": "shown",
+  "retry-16": "shown",
+  "retry-17": "shown",
+  "retry-18": "shown",
+  "retry-19": "shown",
+};
 const listeners = new Set<() => void>();
 const selected = new Map<Reaction, { voice: string; line: TeacherLine }>();
-const bags = new Map<Reaction, TeacherLine[]>();
+const bags = new Map<string, TeacherLine[]>();
 const previous = new Map<Reaction, string>();
 const defaults = new Map<Reaction, TeacherLine>();
 function original(key: Reaction, voice = "baseline"): TeacherLine {
@@ -60,15 +75,21 @@ export function selectReaction(
   key: Reaction,
   voice: string,
   replay = false,
+  moment?: Moment,
 ): TeacherLine {
   const saved = selected.get(key);
   if (replay && saved?.voice === voice) return saved.line;
   let line = original(key, voice);
   // Auditions contain the original script only: never put new text over them.
   if (!replay && !voiceCandidates.some((v) => v.id === voice)) {
-    let bag = bags.get(key) ?? [];
+    const bagKey = `${key} ${moment ?? ""}`;
+    let bag = bags.get(bagKey) ?? [];
     if (!bag.length) {
-      bag = teacherLines.filter((l) => l.category === key);
+      bag = teacherLines.filter(
+        (l) =>
+          l.category === key &&
+          (!moment || (onlyWhen[l.id] ?? moment) === moment),
+      );
       for (let i = bag.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [bag[i], bag[j]] = [bag[j], bag[i]];
@@ -90,7 +111,7 @@ export function selectReaction(
     const candidate =
       choices.find((l) => l.id !== previous.get(key)) ?? choices[0];
     if (candidate) line = bag.splice(bag.indexOf(candidate), 1)[0];
-    bags.set(key, bag);
+    bags.set(bagKey, bag);
     previous.set(key, line.id);
   }
   selected.set(key, { voice, line });
