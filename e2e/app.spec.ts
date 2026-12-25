@@ -99,7 +99,8 @@ test("a letter gives a second try, and saves only the first answer", async ({
         has: page.getByRole("rowheader", { name: "Reading", exact: true }),
       })
       .getByRole("cell"),
-  ).toHaveText(["0 / 1", "0"]);
+    // It opened with furigana, so its one saved answer is a helped one.
+  ).toHaveText(["No unaided evidence yet", "1"]);
 });
 test("starting a letter over cannot turn a miss into unaided reading", async ({
   page,
@@ -107,9 +108,11 @@ test("starting a letter over cannot turn a miss into unaided reading", async ({
   await onboard(page);
   await page.goto("/#letter/letter-1");
   const question = page.locator(".letter-question");
+  const alone = page.getByRole("button", { name: "Start without help" });
+  await alone.click();
   await question.getByRole("button", { name: /Books in English/ }).click();
   await expect(question.getByRole("status")).toContainText("Not yet.");
-  await page.getByRole("button", { name: "Start without help" }).click();
+  await alone.click();
   // Nothing on the page keeps its reading once help is off.
   await expect(page.locator(".letter-paper rt")).toHaveCount(0);
   await expect(page.locator(".letter-tasks rt")).toHaveCount(0);
