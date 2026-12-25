@@ -1036,6 +1036,8 @@ html[data-desk] body {
 .tw-sentence {
   display: inline-block;
   max-width: 100%;
+  /* The name stands on the first row, however long the sentence is. */
+  vertical-align: top;
 }
 .tw-side .tw-meaning {
   align-self: flex-start;
