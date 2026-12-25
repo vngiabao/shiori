@@ -18,7 +18,7 @@ export function usePathBoard(scope: RefObject<HTMLElement | null>) {
   useGSAP(
     () => {
       if (still() || !scope.current) return;
-      gsap.from(gsap.utils.selector(scope)(".path-bar > span"), {
+      gsap.from(gsap.utils.selector(scope)(".measure > span"), {
         scaleX: 0,
         transformOrigin: "0% 50%",
         duration: 0.8,

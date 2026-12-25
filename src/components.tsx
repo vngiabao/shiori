@@ -1,9 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type Ref,
+  useImperativeHandle,
+  useLayoutEffect,
+} from "react";
 import {
   ArrowRight,
   SpeakerHigh,
   X,
-  EnvelopeSimple,
   Play,
   ArrowCounterClockwise,
 } from "@phosphor-icons/react";
@@ -82,9 +89,16 @@ export function Mascot({
   className?: string;
   ref?: Ref<HTMLSpanElement>;
 }) {
+  const el = useRef<HTMLSpanElement>(null);
+  useImperativeHandle(ref, () => el.current!);
+  // A flashed pose writes to the element behind React's back, and React only
+  // writes what changed. A new pose therefore sets the whole drawing again.
+  useLayoutEffect(() => {
+    applyPose(el.current!, pose);
+  }, [pose]);
   return (
     <span
-      ref={ref}
+      ref={el}
       role="img"
       aria-label={`Violetto, ${pose}`}
       className={`mascot ${className}`}
@@ -279,24 +293,16 @@ export function PageHeading({
     </header>
   );
 }
-export function Seal({
-  children = "栞",
-  small = false,
-}: {
-  children?: ReactNode;
-  small?: boolean;
-}) {
+/** An opened envelope with its sheet inside and the seal on top. */
+export function Envelope({ seal = true }: { seal?: boolean }) {
   return (
-    <span className={`seal ${small ? "seal-small" : ""}`} aria-hidden="true">
-      {children}
-    </span>
-  );
-}
-export function Envelope({ className = "" }: { className?: string }) {
-  return (
-    <span className={`envelope ${className}`} aria-hidden="true">
-      <EnvelopeSimple weight="thin" />
-      <Seal small />
+    <span className="envelope" aria-hidden="true">
+      <img src="/machine/env-back.webp" alt="" />
+      <i />
+      <img src="/machine/env-front.webp" alt="" />
+      {seal && (
+        <img className="envelope-seal" src="/machine/seal.webp" alt="" />
+      )}
     </span>
   );
 }
@@ -340,6 +346,18 @@ export function Dialog({
       {children}
     </dialog>
   );
+}
+/** Follows a media query. */
+export function useMedia(query: string) {
+  const [on, setOn] = useState(() => matchMedia(query).matches);
+  useEffect(() => {
+    const list = matchMedia(query);
+    const change = () => setOn(list.matches);
+    change();
+    list.addEventListener("change", change);
+    return () => list.removeEventListener("change", change);
+  }, [query]);
+  return on;
 }
 const reduceMotion = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;

@@ -78,7 +78,7 @@ export function SubtitleFreeRoute({
           const here = s.here?.(courseDone, courseTotal);
           return (
             <li key={s.title} className={here ? "here" : ""}>
-              <span className="route-number">{i + 1}</span>
+              <span className="serial">{i + 1}</span>
               <div>
                 <h3>
                   {s.title} <small>{s.level}</small>

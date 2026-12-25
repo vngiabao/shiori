@@ -4,7 +4,6 @@ import { exercises } from "./content";
 import { Furigana } from "./components";
 import { recordAttempt } from "./db";
 import type { Exercise } from "./types";
-import "./phrase-lesson.css";
 
 /** Comprehension tasks under a letter: the reading has to be understood, not matched. */
 export function LetterTasks({
@@ -50,7 +49,8 @@ function LetterTask({
         skill: task.type === "cloze" ? "recall" : task.skill,
         correct: o === task.answer,
         support: supported ? "furigana" : "none",
-        source: task.type === "cloze" ? "letter-grammar" : task.letter ?? "letter",
+        source:
+          task.type === "cloze" ? "letter-grammar" : (task.letter ?? "letter"),
       });
       setPicked(o);
     } catch {
@@ -60,7 +60,11 @@ function LetterTask({
   const right = picked === task.answer;
   return (
     <div className="letter-task">
-      {task.type === "cloze" && <p className="muted">Grammar practice · not a reading-comprehension score</p>}
+      {task.type === "cloze" && (
+        <p className="muted">
+          Grammar practice · not a reading-comprehension score
+        </p>
+      )}
       <h3>{task.type === "cloze" ? task.context : task.prompt}</h3>
       {task.type === "cloze" && (
         <p className="cloze-line" lang="ja">
@@ -109,9 +113,13 @@ function LetterTask({
           role="status"
         >
           <strong>{right ? "Right." : "Not quite."}</strong> {task.explain}{" "}
-          {task.type === "cloze" ? (supported ? "Saved as supported grammar recall." : "Saved as unaided grammar recall.") : supported
-            ? "Saved as supported reading."
-            : "Saved as unaided reading."}
+          {task.type === "cloze"
+            ? supported
+              ? "Saved as supported grammar recall."
+              : "Saved as unaided grammar recall."
+            : supported
+              ? "Saved as supported reading."
+              : "Saved as unaided reading."}
         </p>
       )}
       {error && <p role="alert">{error}</p>}

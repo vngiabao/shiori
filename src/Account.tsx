@@ -31,6 +31,7 @@ import { ReactionLine } from "./Violetto";
 import { Reminder, postCopy } from "./DailyPost";
 import { defaultGoal, goalChoices } from "./post";
 import { lessons, words, stages } from "./content";
+import { postalProgress } from "./rewards";
 import type {
   Attempt,
   Completion,
@@ -84,18 +85,21 @@ export function Welcome() {
   return (
     <div className="welcome">
       <main className="welcome-entry-layout">
-        <section className="welcome-showcase" aria-label="Meet Violetto">
+        <section
+          className="welcome-showcase pg-cloth"
+          aria-label="Meet Violetto"
+        >
           <div className="welcome-bubble">
             <ReactionLine kind="welcome" compact />
           </div>
           <Mascot
             ref={mascotRef}
-            size={340}
+            size={300}
             pose={typingName ? "write" : "welcome"}
           />
         </section>
         <section
-          className="welcome-form"
+          className="welcome-form pg-sheet"
           onPointerOver={(e) => {
             // She points toward whichever way in you are considering.
             if (
@@ -269,14 +273,42 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
       setStatus("Could not save settings. Please try again.");
     }
   }
+  const jump = (id: string) => {
+    const section = document.getElementById(id);
+    section?.scrollIntoView({
+      block: "start",
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+    section?.focus({ preventScroll: true });
+  };
   return (
-    <>
-      <PageHeading
-        title="Settings."
-        description="Theme, voice, romaji and your backups."
-      />
-      <div className="settings-layout">
-        <section>
+    <div className="settings-layout">
+      <nav className="directory pg-cloth" aria-label="Settings sections">
+        <h1>Settings.</h1>
+        {settingsSections.map(([id, label]) => (
+          <button key={id} onClick={() => jump(id)}>
+            {label}
+          </button>
+        ))}
+        <select
+          aria-label="Jump to a section"
+          value=""
+          onChange={(e) => jump(e.target.value)}
+        >
+          <option value="" disabled>
+            Jump to…
+          </option>
+          {settingsSections.map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </nav>
+      <div className="form pg-sheet">
+        <section id="set-study" tabIndex={-1}>
           <h2>Your study</h2>
           <label htmlFor="profile-name">Your name</label>
           <input
@@ -333,7 +365,9 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
               </small>
             </span>
           </label>
-          <h2 className="settings-subhead">{postCopy.settingsTitle}</h2>
+        </section>
+        <section id="set-post" tabIndex={-1}>
+          <h2>{postCopy.settingsTitle}</h2>
           <label htmlFor="profile-week-goal">{postCopy.settingsGoal}</label>
           <select
             id="profile-week-goal"
@@ -351,101 +385,8 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
             <legend>{postCopy.remindPrompt}</legend>
             <Reminder profile={profile} settings save={update} />
           </fieldset>
-          <h2 className="settings-subhead">Theme</h2>
-          <div className="theme-options">
-            <button
-              className={profile.theme === "light" ? "selected" : ""}
-              onClick={() => update({ theme: "light" })}
-            >
-              <Sun />
-              <span>Morning letter</span>
-            </button>
-            <button
-              className={profile.theme === "dark" ? "selected" : ""}
-              onClick={() => update({ theme: "dark" })}
-            >
-              <Moon />
-              <span>Night post</span>
-            </button>
-          </div>
-          <div className="voice-preferences">
-            <label className="setting-check">
-              <input
-                type="checkbox"
-                checked={playful}
-                onChange={(e) => {
-                  setPlayful(e.target.checked);
-                  setPlayfulState(e.target.checked);
-                }}
-              />
-              <span>
-                Playful touches
-                <small>
-                  A paper crane, postmarks where you click, typewriter keys and
-                  the seasons on Today. Off when your device reduces motion.
-                </small>
-              </span>
-            </label>
-          </div>
         </section>
-        <section>
-          <h2>Violetto’s voice</h2>
-          <fieldset className="voice-preferences">
-            <legend className="sr-only">Violetto’s voice</legend>
-            <label className="setting-check">
-              <input
-                type="checkbox"
-                checked={answerSounds}
-                onChange={(e) => {
-                  setAnswerSounds(e.target.checked);
-                  setAnswerSoundsState(e.target.checked);
-                  if (e.target.checked) correctSound();
-                }}
-              />
-              <span>
-                Answer sounds
-                <small>
-                  A soft tick when you choose, a chime when you are right.
-                </small>
-              </span>
-            </label>
-            <label className="setting-check">
-              <input
-                type="checkbox"
-                checked={profile.spokenReactions !== false}
-                onChange={(e) => {
-                  stopAudio();
-                  update({ spokenReactions: e.target.checked });
-                }}
-              />
-              <span>
-                Speak praise and encouragement
-                <small>
-                  A short spoken line after answers and completed lessons.
-                </small>
-              </span>
-            </label>
-            <label className="setting-check">
-              <input
-                type="checkbox"
-                checked={profile.wordAudio !== false}
-                onChange={(e) => {
-                  stopAudio();
-                  update({ wordAudio: e.target.checked });
-                }}
-              />
-              <span>
-                Read tapped words aloud
-                <small>
-                  Word details and letter glosses speak when you open them.
-                </small>
-              </span>
-            </label>
-            <a className="text-button" href="#voice">
-              Compare Violetto’s voice auditions <ArrowRight />
-            </a>
-          </fieldset>
-          <OfflineAudio />
+        <section id="set-backup" tabIndex={-1}>
           <h2>Keep your progress safe</h2>
           <p>
             Progress is saved in this browser’s local storage database. Export a
@@ -500,20 +441,135 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
             Imports merge by record ID and rebuild review schedules. Existing
             settings stay in place.
           </p>
-          <h2>Account & cloud sync</h2>
-          <SyncPanel />
+        </section>
+      </div>
+      <div className="controls">
+        <div className="switches-board pg-cloth">
+          <section id="set-theme" tabIndex={-1}>
+            <h2>Theme</h2>
+            <div className="theme-options">
+              <button
+                aria-pressed={profile.theme === "light"}
+                onClick={() => update({ theme: "light" })}
+              >
+                <Sun />
+                <span>Morning letter</span>
+              </button>
+              <button
+                aria-pressed={profile.theme === "dark"}
+                onClick={() => update({ theme: "dark" })}
+              >
+                <Moon />
+                <span>Night post</span>
+              </button>
+            </div>
+            <div className="voice-preferences">
+              <label className="setting-check">
+                <input
+                  type="checkbox"
+                  checked={playful}
+                  onChange={(e) => {
+                    setPlayful(e.target.checked);
+                    setPlayfulState(e.target.checked);
+                  }}
+                />
+                <span>
+                  Playful touches
+                  <small>
+                    A paper crane, postmarks where you click, typewriter keys
+                    and the seasons on Today. Off when your device reduces
+                    motion.
+                  </small>
+                </span>
+              </label>
+            </div>
+          </section>
+          <section id="set-voice" tabIndex={-1}>
+            <h2>Violetto’s voice</h2>
+            <fieldset className="voice-preferences">
+              <legend className="sr-only">Violetto’s voice</legend>
+              <label className="setting-check">
+                <input
+                  type="checkbox"
+                  checked={answerSounds}
+                  onChange={(e) => {
+                    setAnswerSounds(e.target.checked);
+                    setAnswerSoundsState(e.target.checked);
+                    if (e.target.checked) correctSound();
+                  }}
+                />
+                <span>
+                  Answer sounds
+                  <small>
+                    A soft tick when you choose, a chime when you are right.
+                  </small>
+                </span>
+              </label>
+              <label className="setting-check">
+                <input
+                  type="checkbox"
+                  checked={profile.spokenReactions !== false}
+                  onChange={(e) => {
+                    stopAudio();
+                    update({ spokenReactions: e.target.checked });
+                  }}
+                />
+                <span>
+                  Speak praise and encouragement
+                  <small>
+                    A short spoken line after answers and completed lessons.
+                  </small>
+                </span>
+              </label>
+              <label className="setting-check">
+                <input
+                  type="checkbox"
+                  checked={profile.wordAudio !== false}
+                  onChange={(e) => {
+                    stopAudio();
+                    update({ wordAudio: e.target.checked });
+                  }}
+                />
+                <span>
+                  Read tapped words aloud
+                  <small>
+                    Word details and letter glosses speak when you open them.
+                  </small>
+                </span>
+              </label>
+              <a className="text-button" href="#voice">
+                Compare Violetto’s voice auditions <ArrowRight />
+              </a>
+            </fieldset>
+          </section>
+        </div>
+        <div className="pg-sheet">
+          <OfflineAudio />
+          <section id="set-account" tabIndex={-1}>
+            <h2>Account & cloud sync</h2>
+            <SyncPanel />
+          </section>
           <a className="text-button" href="#companion">
             Spend a moment with Violetto
-            <ArrowRight />
           </a>
-        </section>
+        </div>
       </div>
       <p role="status" className="settings-status">
         {status}
       </p>
-    </>
+    </div>
   );
 }
+const settingsSections = [
+  ["set-study", "Your study"],
+  ["set-post", "The daily post"],
+  ["set-theme", "Theme"],
+  ["set-voice", "Violetto’s voice"],
+  ["set-audio", "Offline audio"],
+  ["set-backup", "Backups"],
+  ["set-account", "Account & cloud sync"],
+] as const;
+const kanaStates = ["not met", "met", "recognised", "secure"];
 export function Progress({
   attempts,
   memories,
@@ -536,68 +592,68 @@ export function Progress({
   const completed = completions.filter((c) =>
     lessons.some((l) => l.id === c.id),
   );
+  const post = postalProgress(attempts, completions);
   return (
     <>
-      <PageHeading
-        title="Progress."
-        description="What you have done, skill by skill. Completion is not mastery."
-      />
-      <div className="progress-intro">
-        <div>
-          <h2>
-            {completed.length === 0
-              ? "No lessons finished yet."
-              : `${completed.length} ${completed.length === 1 ? "lesson" : "lessons"} finished.`}
-          </h2>
+      <div className="book pg-cloth">
+        <div className="ledger pg-sheet">
+          <h1>Progress.</h1>
           <p>
+            <strong>
+              {completed.length === 0
+                ? "No lessons finished yet."
+                : `${completed.length} ${completed.length === 1 ? "lesson" : "lessons"} finished.`}
+            </strong>{" "}
             {completed.length
               ? `Most recent goal: ${completed[completed.length - 1].canDo}`
               : "Begin one from Today. The first takes about twelve minutes."}
           </p>
-          <p className="content-note">
-            A finished lesson shows practice, not mastery.
-          </p>
-        </div>
-        <Mascot pose="review" size={150} />
-      </div>
-      <h2>Evidence by skill</h2>
-      <div className="skill-ledger">
-        {skills.map((s) => {
-          const e = evidence(attempts, s);
-          return (
-            <div key={s}>
-              <h3>
-                {s === "reading-aloud"
-                  ? "Reading recall"
-                  : s[0].toUpperCase() + s.slice(1)}
-              </h3>
-              <div className="evidence-track">
-                <span
-                  style={{
-                    width: e.count ? `${(e.correct / e.count) * 100}%` : "0%",
-                  }}
-                />
-              </div>
-              <p>
-                {e.count
-                  ? `${e.correct} / ${e.count} unaided answers correct`
-                  : "No unaided evidence yet"}
-                <small>{e.supported} supported attempts</small>
-              </p>
-            </div>
-          );
-        })}
-      </div>
-      <p className="content-note">
-        Answer history is not a fluency score. Speaking practice and reading
-        recall do not demonstrate pronunciation accuracy.
-      </p>
-      <div className="progress-bottom">
-        <section>
+          <small>A finished lesson shows practice, not mastery.</small>
+          <h2>Evidence by skill</h2>
+          <table className="skill-ledger">
+            <thead>
+              <tr>
+                <th scope="col">Skill</th>
+                <th scope="col">Correct unaided</th>
+                <th scope="col">Supported</th>
+              </tr>
+            </thead>
+            <tbody>
+              {skills.map((s) => {
+                const e = evidence(attempts, s);
+                return (
+                  <tr key={s}>
+                    <th scope="row">
+                      {s === "reading-aloud"
+                        ? "Reading recall"
+                        : s[0].toUpperCase() + s.slice(1)}
+                    </th>
+                    <td>
+                      {e.count
+                        ? `${e.correct} / ${e.count}`
+                        : "No unaided evidence yet"}
+                      {e.count > 0 && (
+                        <span className="measure" aria-hidden="true">
+                          <span
+                            style={{ width: `${(e.correct / e.count) * 100}%` }}
+                          />
+                        </span>
+                      )}
+                    </td>
+                    <td>{e.supported}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          <small>
+            Answer history is not a fluency score. Speaking practice and reading
+            recall do not demonstrate pronunciation accuracy.
+          </small>
           <h2>Kana</h2>
-          {["not met", "met", "recognised", "secure"].map((s) => (
+          {kanaStates.map((s) => (
             <div className="ledger-row" key={s}>
-              <span>{s}</span>
+              <span>{s[0].toUpperCase() + s.slice(1)}</span>
               <strong>
                 {
                   words.filter(
@@ -613,8 +669,6 @@ export function Progress({
             Secure means at least 3 unaided successes and FSRS stability of 7+
             days, not permanent mastery.
           </small>
-        </section>
-        <section>
           <h2>Media</h2>
           <div className="ledger-row">
             <span>Media encounters</span>
@@ -631,25 +685,64 @@ export function Progress({
           <small>
             Self-reported encounters, not comprehension or JLPT predictions.
           </small>
-        </section>
-      </div>
-      <h2>The route ahead</h2>
-      <p className="muted">
-        JLPT mapping pending. Later stages are the course roadmap; the
-        foundation is available now.
-      </p>
-      <ol className="journey-list">
-        {stages.map(([title, detail, level], i) => (
-          <li key={title}>
-            <span>{i + 1}</span>
+        </div>
+        <div className="binding" aria-hidden="true">
+          {Array.from({ length: 6 }, (_, i) => (
+            <i key={i} />
+          ))}
+        </div>
+        <div className="album pg-sheet">
+          <h2>Postmarks</h2>
+          <ul className="impressions">
+            {post.stamps.map((s) => (
+              <li
+                key={s.id}
+                className={s.at !== undefined ? "collected" : undefined}
+              >
+                <span lang="ja" aria-hidden="true">
+                  {s.symbol}
+                </span>
+                <span className="sr-only">
+                  {s.title},{" "}
+                  {s.at !== undefined ? "collected" : "still to collect"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <div className="postal">
             <div>
-              <h3>{title}</h3>
-              <p>{detail}</p>
+              <h3>{post.title}</h3>
+              <p>
+                Correspondence level {post.level}. Separate from Japanese
+                proficiency.
+              </p>
             </div>
-            <small>{i === 0 ? "Available now" : `${level} · planned`}</small>
-          </li>
-        ))}
-      </ol>
+            <Mascot pose="review" size={120} />
+          </div>
+          <a className="text-button" href="#postmarks">
+            Open your postmark album
+          </a>
+          <h2>The route ahead</h2>
+          <p>
+            JLPT mapping pending. Later stages are the course roadmap; the
+            foundation is available now.
+          </p>
+          <ol className="journey-list">
+            {stages.map(([title, detail, level], i) => (
+              <li className="numbered" key={title}>
+                <span className="serial">{i + 1}</span>
+                <span>
+                  <strong>{title}</strong>
+                  <span>{detail}</span>
+                  <small>
+                    {i === 0 ? "Available now" : `${level} · planned`}
+                  </small>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
     </>
   );
 }
@@ -672,7 +765,12 @@ function OfflineAudio() {
   }, []);
   const clips = offline?.lessonAudioUrls().length;
   return (
-    <section className="offline-audio" aria-labelledby="offline-audio">
+    <section
+      id="set-audio"
+      tabIndex={-1}
+      className="offline-audio"
+      aria-labelledby="offline-audio"
+    >
       <h2 id="offline-audio">Offline audio</h2>
       <p>
         Lessons are saved as you open them, and clips as you hear them. To study

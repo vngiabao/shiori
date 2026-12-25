@@ -408,27 +408,25 @@ export function useSeason(ref: RefObject<HTMLElement | null>) {
   }, [ref]);
 }
 
-/** Opening a letter: the wax seal breaks and the sheet rises out. */
-export function openLetter(sheet: HTMLElement | null) {
+/** Opening a letter: the seal lifts off the envelope and the sheet rises. */
+export function openLetter(
+  sheet: HTMLElement | null,
+  envelope: HTMLElement | null,
+) {
   if (!sheet || !active()) return;
-  const seal = document.createElement("span");
-  seal.className = "letter-wax";
-  seal.setAttribute("aria-hidden", "true");
-  seal.innerHTML = '<i class="wax-left">栞</i><i class="wax-right">栞</i>';
-  sheet.appendChild(seal);
-  const [left, right] = seal.querySelectorAll("i");
   paperSound();
-  gsap
-    .timeline({ onComplete: () => seal.remove() })
-    .from(sheet, { y: 26, opacity: 0, duration: 0.5, ease: "power3.out" })
-    .to(
-      left,
-      { x: -18, rotation: -28, opacity: 0, duration: 0.5, ease: "power2.in" },
-      0.35,
-    )
-    .to(
-      right,
-      { x: 18, rotation: 28, opacity: 0, duration: 0.5, ease: "power2.in" },
-      0.35,
+  const seal = envelope?.querySelector(".envelope-seal");
+  const tl = gsap.timeline();
+  if (seal)
+    tl.fromTo(seal, { y: 0 }, { y: -6, duration: 0.12, ease: "tw-out" }, 0).to(
+      seal,
+      { y: 0, duration: 0.16, ease: "tw-out" },
+      0.3,
     );
+  tl.fromTo(
+    sheet,
+    { y: 32 },
+    { y: 0, duration: 0.36, ease: "tw-move", clearProps: "transform" },
+    0.06,
+  );
 }

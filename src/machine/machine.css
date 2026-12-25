@@ -1,30 +1,5 @@
 /* The typewriter desk: the machine, the sheet and everything written on it.
    Sizes that follow the painting come from Machine.tsx as --tw-* variables. */
-:root {
-  --tw-ink: #172c43;
-  --tw-soft: #3f536a;
-  --tw-pencil: #535e69;
-  --tw-blue: #23507f;
-  --tw-deep: #1a3a5e;
-  --tw-red: #a62c39;
-  --tw-good: #1c6b50;
-  --tw-paper: #f5dfc0;
-  --tw-lit: #fbedd6;
-  --tw-line: #c9ae86;
-  --tw-night: #16263f;
-  --tw-cream: #fbf1df;
-  --tw-wall: #5b6f86;
-  --tw-brass: #d9b272;
-  --tw-capshade: #7b5c30;
-  --tw-idle: #dcc49d;
-  --tw-idleink: #4d4738;
-  --tw-pressed: #fff6e5;
-  --tw-hover: #fffaf0;
-  --tw-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --tw-move: cubic-bezier(0.77, 0, 0.175, 1);
-  --tw-head: "Shippori Mincho", "Noto Serif JP", serif;
-  --tw-ui: "Source Sans 3", "Shippori Mincho", sans-serif;
-}
 #tw-safe {
   position: fixed;
   visibility: hidden;
@@ -56,7 +31,7 @@ html[data-desk] body {
   --rule: var(--tw-line);
   --accent: var(--tw-blue);
   --accent-wash: var(--tw-pressed);
-  --on-accent: #fff;
+  --on-accent: var(--tw-on-blue);
   --ribbon: var(--tw-red);
   --good: var(--tw-good);
   --font-display: var(--tw-head);
@@ -107,6 +82,31 @@ html[data-desk] body {
 .tw-task:focus,
 .tw-day:focus {
   outline: 0;
+}
+
+/* ── By lamplight ── */
+[data-theme="dark"] {
+  .tw-paper-up {
+    background-image: url("/machine/night/sheet.webp");
+  }
+  .tw-shade {
+    --c: 8, 15, 31;
+  }
+  .tw-cap-small {
+    background-image: url("/machine/night/key1.webp");
+  }
+  .tw-help .tw-cap-small {
+    background-image: url("/machine/night/key3.webp");
+  }
+  .tw-third {
+    background-image: url("/machine/night/sheet.webp");
+  }
+  :is(.tw-envelope, .tw-day) img {
+    filter: brightness(0.76);
+  }
+  .tw-figure-shadow {
+    background: #050b1a;
+  }
 }
 
 /* ── The machine ── */
@@ -213,7 +213,7 @@ html[data-desk] body {
   width: 86.4%;
   height: 71%;
   border-radius: 50%;
-  background: #17213a;
+  background: var(--tw-sock);
 }
 .tw-stage .tw-key {
   position: absolute;
@@ -340,6 +340,15 @@ html[data-desk] body {
 :is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper),
 :is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper) rt {
   color: var(--tw-cream);
+}
+/* A longer line, set smaller so it ends above her head. */
+.tw-words.is-tight {
+  font-size: 16px;
+  line-height: 1.25;
+}
+.tw-words.is-tight [lang="ja"] {
+  font-size: 18px;
+  line-height: 1.6;
 }
 .tw-words.on-paper {
   color: var(--tw-soft);
@@ -497,6 +506,10 @@ html[data-desk] body {
   font-weight: 600;
   box-shadow: inset 0 3px 0 var(--tw-brass);
 }
+/* While the finished page is in hand, nothing else is written on the sheet. */
+.tw-today[data-held] .tw-sheet {
+  visibility: hidden;
+}
 [data-held] .tw-tabs {
   display: none !important;
 }
@@ -519,7 +532,7 @@ html[data-desk] body {
   padding: 0 28px;
   border-radius: 6px;
   background: var(--tw-blue);
-  color: #fff;
+  color: var(--tw-on-blue);
   font-size: 20px;
   font-weight: 600;
   text-align: center;
@@ -685,7 +698,7 @@ html[data-desk] body {
   bottom: 0.6em;
   width: min(11em, 60%);
   height: 3px;
-  background: #c9ae8699;
+  background: var(--tw-line);
 }
 .tw-options {
   display: grid;
@@ -841,7 +854,7 @@ html[data-desk] body {
 .tw-cast i {
   display: block;
   height: 3px;
-  background: #c9ae8699;
+  background: var(--tw-line);
 }
 .tw-cast b {
   display: block;
@@ -1156,7 +1169,7 @@ html[data-desk] body {
 }
 .tw-sheet .tw-minutes [aria-pressed="true"] {
   background: var(--tw-blue);
-  color: #fff;
+  color: var(--tw-on-blue);
   font-weight: 600;
 }
 .tw-minutes span {
@@ -1218,7 +1231,7 @@ html[data-desk] body {
 [data-state="next"] .tw-path-mark {
   border: 0;
   background: var(--tw-blue);
-  color: #fff;
+  color: var(--tw-on-blue);
   font-weight: 600;
 }
 .tw-sheet .tw-letter {
@@ -1360,7 +1373,7 @@ html[data-desk] body {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(#5a3d18, #8b6a38);
+  background: linear-gradient(var(--tw-ink), var(--tw-capshade));
   opacity: var(--fold, 0);
   pointer-events: none;
 }
@@ -1481,7 +1494,7 @@ html[data-desk] body {
     background: #ffffff14;
   }
   .tw-sheet .tw-option:not(:disabled):hover {
-    background: #fff6e59c;
+    background: var(--tw-hover);
   }
   .tw-sheet .tw-tile:not(:disabled):hover {
     background: var(--tw-hover);
@@ -1580,7 +1593,7 @@ html[data-desk] body {
 @media (max-width: 760px) {
   html[data-desk],
   html[data-desk] body {
-    background: #1a2236;
+    background: var(--tw-desk);
   }
   .tw-bar {
     height: 54px;

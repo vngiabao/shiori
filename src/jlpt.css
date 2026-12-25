@@ -1,23 +1,8 @@
-/* JLPT is a focused study workspace inside the established correspondence world. */
+/* The JLPT room: an exam booklet with its syllabus bound down the left.
+   Colours and paper come from tokens.css and pages.css. */
 .jlpt-room {
   margin-bottom: 48px;
 }
-.jlpt-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 24px;
-  margin-bottom: 26px;
-}
-.jlpt-title h1 {
-  margin: 0 0 8px;
-  font-size: clamp(38px, 4vw, 54px);
-}
-.jlpt-title p {
-  margin: 0;
-  color: var(--ink-2);
-}
-.jlpt-title a,
 .jlpt-source-desk a,
 .jlpt-assignment-source a {
   display: inline-flex;
@@ -31,30 +16,35 @@
   margin-bottom: 28px;
 }
 .jlpt-levels a {
-  padding: 14px 18px;
-  border-bottom: 3px solid transparent;
-  font-size: 25px;
-  font-weight: 600;
+  padding: 12px 18px;
+  font: 700 27px/1.2 var(--tw-head);
+  color: inherit;
   text-decoration: none;
 }
 .jlpt-levels a span {
   display: block;
-  font: 14px/1.4 var(--font-ui);
+  font: 16px/1.4 var(--font-ui);
   color: var(--ink-2);
   margin-top: 4px;
 }
 .jlpt-levels a[aria-current] {
-  border-color: var(--accent);
-  background: var(--accent-wash);
+  background: var(--tw-lit);
+  box-shadow: inset 0 -4px var(--tw-brass);
 }
 .jlpt-brief {
   display: grid;
   grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr);
   gap: 32px;
   padding: 32px 38px;
-  background: var(--brand-stage);
-  color: var(--brand-on);
-  border-radius: var(--radius-panel);
+  background: var(--tw-enamel) var(--grain) center / 1000px auto;
+  background-blend-mode: soft-light;
+  color: var(--tw-cream);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 0 0 3px var(--tw-sock),
+    inset 0 0 0 5px var(--tw-capshade),
+    inset 0 0 0 6px var(--tw-brass),
+    0 7px 12px #09142250;
   align-items: center;
   margin-bottom: 32px;
 }
@@ -67,13 +57,13 @@
   max-width: 52ch;
 }
 .jlpt-brief .button {
-  background: var(--brand-on);
-  color: var(--brand-deep);
+  background: var(--tw-cream);
+  color: #16263f;
   margin-top: 10px;
 }
 .jlpt-brief .button:hover {
-  background: var(--brand-soft);
-  color: var(--brand-deep);
+  background: #fff;
+  color: #16263f;
 }
 .jlpt-brief .button:focus-visible {
   outline-color: var(--metal);
@@ -99,7 +89,7 @@
   margin: 0 0 10px;
 }
 .jlpt-teacher p:last-child {
-  font-size: 14px;
+  font-size: 16px;
   margin: 0;
 }
 .jlpt-teacher.compact {
@@ -121,10 +111,6 @@
   grid-template-columns: 260px minmax(0, 1fr);
   gap: 32px;
   align-items: start;
-}
-.jlpt-syllabus h2 {
-  font-size: 27px;
-  margin: 0 0 16px;
 }
 .jlpt-syllabus ol {
   padding: 0;
@@ -150,6 +136,7 @@
 }
 .jlpt-syllabus li button[aria-current] {
   background: var(--accent-wash);
+  box-shadow: inset 4px 0 var(--accent);
 }
 .jlpt-step-number {
   display: grid;
@@ -163,24 +150,19 @@
 .jlpt-syllabus small {
   display: block;
   color: var(--ink-2);
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.5;
 }
 .jlpt-syllabus > p {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink-2);
   margin-top: 20px;
 }
 .jlpt-assignment {
-  padding: 28px 32px;
-  background: var(--card);
-  border-radius: var(--radius-panel);
+  padding: 4px 0 0 32px;
+  border-left: 3px double var(--tw-line);
   scroll-margin-top: 30px;
   min-width: 0;
-}
-.jlpt-assignment h2 {
-  font-size: 32px;
-  margin: 0 0 20px;
 }
 .jlpt-assignment p,
 .jlpt-assignment li {
@@ -194,13 +176,6 @@
   gap: 12px;
   align-items: flex-start;
   padding: 14px 0;
-}
-.jlpt-entry input {
-  width: 20px;
-  height: 20px;
-  flex-shrink: 0;
-  margin-top: 3px;
-  accent-color: var(--accent);
 }
 .jlpt-entry .button {
   margin-top: 20px;
@@ -223,7 +198,7 @@
 .jlpt-source-desk label {
   display: block;
   font-weight: 600;
-  font-size: 15px;
+  font-size: 17px;
   margin-bottom: 18px;
 }
 .jlpt-log-form input,
@@ -242,7 +217,7 @@
   padding: 10px 12px;
 }
 .jlpt-log-form .muted {
-  font-size: 14px;
+  font-size: 16px;
 }
 .jlpt-checkpoint,
 .jlpt-next-cycle {
@@ -294,12 +269,12 @@
   padding-top: 0;
 }
 .jlpt-source-desk li p {
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink-2);
   margin: 7px 0 0;
 }
 .jlpt-source-desk .muted {
-  font-size: 14px;
+  font-size: 16px;
 }
 .jlpt-history {
   margin-top: 40px;
@@ -331,16 +306,33 @@
   margin-top: 32px;
   padding-top: 22px;
   border-top: 1px solid var(--rule);
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink-2);
   max-width: 90ch;
 }
 .jlpt-exam {
-  max-width: 850px;
+  max-width: 1000px;
   margin: 0 auto;
-  background: var(--card);
-  border-radius: 16px;
-  padding: 32px 40px;
+}
+.exam-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.jlpt-exam .lesson-progress {
+  height: 5px;
+  margin: 6px 0 26px;
+  background: var(--tw-line);
+}
+.jlpt-exam .lesson-progress span {
+  display: block;
+  height: 100%;
+  background: var(--tw-good);
+}
+.exam-task {
+  width: auto;
+  margin: 0;
 }
 .jlpt-exam-heading {
   display: flex;
@@ -369,14 +361,14 @@
   color: var(--ribbon);
 }
 .jlpt-exam > .muted {
-  font-size: 14px;
+  font-size: 16px;
 }
 .jlpt-passage {
   white-space: pre-wrap;
   font: 20px/2.1 var(--font-japanese);
   padding: 24px;
-  background: var(--paper);
-  border-radius: 8px;
+  background: var(--tw-lit);
+  border: 1px solid var(--tw-line);
   margin: 26px 0;
 }
 .jlpt-question {
@@ -394,14 +386,15 @@
   align-items: center;
   gap: 14px;
   padding: 16px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
-  margin-bottom: 12px;
+  border-radius: 5px;
+  background: var(--tw-lit);
+  box-shadow: 0 2px var(--tw-line);
+  margin: 0 0 10px;
   cursor: pointer;
 }
 .jlpt-question label.selected {
-  border-color: var(--accent);
   background: var(--accent-wash);
+  box-shadow: inset 0 -3px var(--accent);
 }
 .jlpt-question input {
   accent-color: var(--accent);
@@ -437,25 +430,6 @@
   line-height: 2;
   font-family: var(--font-japanese);
 }
-@media (min-width: 851px) and (max-width: 1200px) {
-  .app-header {
-    padding-inline: 24px;
-    gap: 14px;
-  }
-  .app-header .brand .brand-logo {
-    width: 124px;
-  }
-  .app-header nav {
-    gap: 0;
-  }
-  .app-header nav a {
-    padding-inline: 8px;
-    font-size: 15px;
-  }
-  .header-tools {
-    gap: 12px;
-  }
-}
 @media (max-width: 1000px) {
   .jlpt-brief {
     grid-template-columns: 1fr;
@@ -473,22 +447,16 @@
     gap: 22px;
   }
   .jlpt-assignment {
-    padding: 24px;
+    padding-left: 24px;
   }
 }
 @media (max-width: 700px) {
-  .jlpt-title {
-    display: block;
-  }
-  .jlpt-title > a {
-    margin-top: 16px;
-    font-size: 14px;
-  }
   .jlpt-levels a {
-    padding: 12px 6px;
+    padding: 10px 2px;
     text-align: center;
     font-size: 22px;
   }
+  /* Five across a phone: the names only fit under the open level. */
   .jlpt-levels a span {
     font-size: 14px;
   }
@@ -499,7 +467,7 @@
     font-size: 30px;
   }
   .jlpt-brief .button {
-    font-size: 15px;
+    font-size: 17px;
   }
   .jlpt-teacher img {
     width: 96px;
@@ -509,7 +477,7 @@
     font-size: 16px;
   }
   .jlpt-teacher p:last-child {
-    font-size: 14px;
+    font-size: 16px;
   }
   .jlpt-workspace {
     grid-template-columns: 1fr;
@@ -524,22 +492,21 @@
     height: 100%;
     padding: 12px 4px;
     gap: 5px;
-    font-size: 14px;
+    font-size: 16px;
   }
   .jlpt-syllabus small {
-    font-size: 14px;
+    font-size: 16px;
   }
   .jlpt-step-number {
     width: 24px;
   }
   .jlpt-syllabus > p {
-    font-size: 14px;
+    font-size: 16px;
   }
   .jlpt-assignment {
-    padding: 22px 18px;
-  }
-  .jlpt-assignment h2 {
-    font-size: 28px;
+    padding: 22px 0 0;
+    border-left: 0;
+    border-top: 3px double var(--tw-line);
   }
   .jlpt-log-form > div {
     grid-template-columns: 1fr;
@@ -554,9 +521,6 @@
     align-items: start;
     flex-direction: column;
     gap: 8px;
-  }
-  .jlpt-exam {
-    padding: 24px 18px;
   }
   .jlpt-exam-heading {
     flex-wrap: wrap;
@@ -576,7 +540,7 @@
     flex-wrap: wrap;
   }
   .jlpt-question-actions .button {
-    font-size: 15px;
+    font-size: 17px;
   }
   .jlpt-teacher.compact {
     padding: 10px;
@@ -586,6 +550,6 @@
     height: 72px;
   }
   .jlpt-teacher.compact p[lang] {
-    font-size: 14px;
+    font-size: 16px;
   }
 }

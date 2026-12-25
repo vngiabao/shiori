@@ -1,0 +1,93 @@
+/* Shiori's colours and faces, day and night. Ink on paper, enamel and brass.
+   The --tw names are the ones to use; the shorter names below them keep the
+   shared parts (exercises, the JLPT room, the media room) on the same colours. */
+:root {
+  --tw-ink: #172c43;
+  --tw-soft: #3f536a;
+  --tw-pencil: #535e69;
+  --tw-blue: #23507f;
+  --tw-deep: #1a3a5e;
+  --tw-red: #a62c39;
+  --tw-good: #1c6b50;
+  --tw-paper: #f5dfc0;
+  --tw-lit: #fbedd6;
+  --tw-line: #c9ae86;
+  --tw-night: #16263f;
+  --tw-cream: #fbf1df;
+  --tw-wall: #5b6f86;
+  --tw-brass: #d9b272;
+  --tw-capshade: #7b5c30;
+  --tw-idle: #dcc49d;
+  --tw-idleink: #4d4738;
+  --tw-pressed: #fff6e5;
+  --tw-hover: #fffaf0;
+  --tw-on-blue: #fff;
+  /* Bases under the paper grain, which lifts them to the colour you see. */
+  --tw-enamel: #09122b;
+  --tw-sheet: var(--tw-paper);
+  --tw-sock: #17213a;
+  --tw-desk: #1a2236;
+  --tw-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tw-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --tw-head: "Shippori Mincho", "Noto Serif JP", serif;
+  --tw-ui: "Source Sans 3", "Shippori Mincho", sans-serif;
+}
+:root[data-theme="dark"] {
+  --tw-ink: #fbefd8;
+  --tw-soft: #d1dbe5;
+  --tw-pencil: #bbc9d9;
+  --tw-blue: #a8d3ff;
+  --tw-deep: #cbe4ff;
+  --tw-red: #ffadb1;
+  --tw-good: #96e1bc;
+  --tw-paper: #23354b;
+  --tw-lit: #30465f;
+  --tw-line: #647991;
+  --tw-night: #0e192b;
+  --tw-cream: #f5e9d1;
+  --tw-wall: #26384f;
+  --tw-brass: #dcb77b;
+  --tw-capshade: #8d7049;
+  --tw-idle: #40556d;
+  --tw-idleink: #f5e9d1;
+  --tw-pressed: #394f68;
+  --tw-hover: #354c65;
+  --tw-on-blue: #101c30;
+  --tw-enamel: #050b1a;
+  --tw-sheet: #0b142b;
+  --tw-sock: #080f1f;
+  --tw-desk: #101c30;
+  color-scheme: dark;
+}
+:root {
+  --ink: var(--tw-ink);
+  --ink-2: var(--tw-soft);
+  --ink-3: var(--tw-soft);
+  --paper: var(--tw-paper);
+  --card: var(--tw-lit);
+  --rule: var(--tw-line);
+  --accent: var(--tw-blue);
+  --accent-wash: var(--tw-pressed);
+  --on-accent: var(--tw-on-blue);
+  --ribbon: var(--tw-red);
+  --honey: var(--tw-brass);
+  --metal: var(--tw-brass);
+  --navy: var(--tw-night);
+  --good: var(--tw-good);
+  --good-wash: var(--tw-pressed);
+  --violet: var(--tw-deep);
+  --violet-wash: var(--tw-pressed);
+  --brand-deep: var(--tw-night);
+  --brand-stage: var(--tw-night);
+  --brand-on: var(--tw-cream);
+  --brand-soft: var(--tw-cream);
+  --brand-line: var(--tw-brass);
+  --brand-art: var(--tw-desk);
+  --font-display: var(--tw-head);
+  --font-japanese: var(--tw-head);
+  --font-ui: var(--tw-ui);
+  --radius-panel: 8px;
+  --radius-control: 6px;
+  --ease: var(--tw-out);
+  --shadow: 0 8px 17px #09142245;
+}

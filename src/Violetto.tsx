@@ -1,19 +1,11 @@
-import { useRef, useState } from "react";
-import { daypart, useWatcher } from "./playful";
-// Hallmark · design-system: DESIGN.md · designed-as-app: listening sheet and postmark album.
-import {
-  Check,
-  ArrowRight,
-  SpeakerHigh,
-  EnvelopeSimple,
-} from "@phosphor-icons/react";
+import { useState } from "react";
+import { Check, SpeakerHigh } from "@phosphor-icons/react";
 import {
   Mascot,
   PageHeading,
   Button,
   AudioButton,
   Furigana,
-  type Pose,
 } from "./components";
 import {
   violetto,
@@ -29,90 +21,6 @@ import castAuditions from "./generated/cast-auditions.json";
 import { postalProgress } from "./rewards";
 import { db } from "./db";
 import type { Attempt, Completion, Profile } from "./types";
-export function ViolettoBubble({ kind }: { kind: Reaction }) {
-  const line = useReactionLine(kind);
-  const [expanded, setExpanded] = useState(false);
-  const [error, setError] = useState("");
-  return (
-    <div className={`violetto-bubble ${expanded ? "expanded" : ""}`}>
-      <button
-        className="bubble-toggle"
-        aria-expanded={expanded}
-        aria-label="Expand Violetto’s message"
-        onClick={() => setExpanded(!expanded)}
-      >
-        <span lang="ja">{line.text}</span>
-        <SpeakerHigh size={18} />
-      </button>
-      <p className="bubble-japanese">
-        <Furigana text={line.ruby} phrases />
-      </p>
-      <div className="bubble-details">
-        <p className="bubble-reading">{line.romaji}</p>
-        <p className="bubble-meaning">{line.meaning}</p>
-        <button
-          className="text-button"
-          onClick={() => {
-            setError("");
-            speakReaction(kind, true).catch((e) => {
-              if (e.name !== "AbortError")
-                setError("Voice could not play. Please try again.");
-            });
-          }}
-        >
-          <SpeakerHigh size={18} />
-          Hear Violetto
-        </button>
-        {error && <p role="status">{error}</p>}
-      </div>
-    </div>
-  );
-}
-/** Today's companion: Violetto's Prussian-blue letter panel. */
-export function ViolettoPanel({ kind, pose }: { kind: Reaction; pose: Pose }) {
-  const line = useReactionLine(kind);
-  const [error, setError] = useState("");
-  const figure = useRef<HTMLSpanElement>(null);
-  useWatcher(figure, 0.8, true);
-  return (
-    <aside
-      className="violetto-panel"
-      aria-label="A word from Violetto"
-      data-daypart={daypart()}
-    >
-      <header>
-        <h2>Violetto</h2>
-        <span lang="ja">言葉を届ける</span>
-      </header>
-      <a
-        className="panel-portrait"
-        href="#companion"
-        aria-label="Meet Violetto"
-      >
-        <Mascot ref={figure} pose={pose} size={208} />
-      </a>
-      <p className="panel-japanese">
-        <Furigana text={line.ruby} phrases />
-      </p>
-      <p className="panel-romaji">{line.romaji}</p>
-      <p className="panel-meaning">{line.meaning}</p>
-      <button
-        className="panel-hear"
-        onClick={() => {
-          setError("");
-          speakReaction(kind, true).catch((e) => {
-            if (e.name !== "AbortError")
-              setError("Voice could not play. Please try again.");
-          });
-        }}
-      >
-        <SpeakerHigh size={18} />
-        Hear Violetto
-      </button>
-      {error && <p role="status">{error}</p>}
-    </aside>
-  );
-}
 export function ReactionLine({
   kind,
   compact = false,
@@ -165,8 +73,8 @@ export function Postmarks({
         <Mascot pose="review" size={150} />
       </PageHeading>
       <section className="postal-level">
+        <p className="postal-number">{post.level}</p>
         <div>
-          <p className="postal-number">{post.level}</p>
           <h2>{post.title}</h2>
           <p>Correspondence level · {post.level} different lessons finished.</p>
           <small>
@@ -181,13 +89,13 @@ export function Postmarks({
         {post.missions.map((m) => (
           <button
             key={m.id}
-            className="postal-mission"
+            className="postal-mission numbered"
             onClick={() => go(m.route)}
           >
             <span
               className={`mission-mark ${m.current === m.target ? "delivered" : ""}`}
             >
-              {m.current === m.target ? <Check /> : <EnvelopeSimple />}
+              {m.current === m.target ? <Check /> : null}
             </span>
             <span>
               <strong>{m.title}</strong>
@@ -196,7 +104,6 @@ export function Postmarks({
             <span>
               {m.current} / {m.target}
             </span>
-            <ArrowRight />
           </button>
         ))}
       </section>
@@ -313,7 +220,7 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
           review is still needed.
         </p>
       </section>
-      <div className="voice-studio-intro">
+      <div className="voice-baseline">
         <h2>One voice. A little more feeling.</h2>
         <p>
           A composed teacher who can sound sincerely pleased, warmly reassuring
@@ -405,8 +312,9 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
           messages are an AI-assisted draft awaiting listening review.
         </p>
       </section>
-      <section className="voice-script">
-        <label htmlFor="voice-script">Compare the same line</label>
+      <section className="voice-baseline voice-script">
+        <h2>Compare the same line</h2>
+        <label htmlFor="voice-script">Choose a moment</label>
         <select
           id="voice-script"
           value={sample}
@@ -477,11 +385,9 @@ export function VoiceStudio({ profile }: { profile: Profile }) {
           const ready = voiceCandidates.find((v) => v.id === c.id);
           return (
             <article key={c.id} className="voice-audition">
-              <span className="audition-number">
-                {String(i + 1).padStart(2, "0")}
-              </span>
+              <span className="serial">{i + 1}</span>
               <div>
-                <h2>{c.name}</h2>
+                <h3>{c.name}</h3>
                 <p>{c.description}</p>
                 <div className="actions">
                   <Button

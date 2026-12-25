@@ -31,7 +31,6 @@ import "./machine.css";
 gsap.registerPlugin(CustomEase);
 CustomEase.create("tw-out", ".23,1,.32,1");
 CustomEase.create("tw-move", ".77,0,.175,1");
-const art = (name: string) => `/machine/${name}.webp`;
 
 function useWindow() {
   const read = () => {
@@ -52,10 +51,12 @@ function useWindow() {
   return size;
 }
 
-export function Machine() {
+export function Machine({ night }: { night: boolean }) {
+  // Every part is painted twice, by daylight and by lamplight.
+  const art = (name: string) => `/machine/${night ? "night/" : ""}${name}.webp`;
   const desk = useDesk();
   const { W, H, safe } = useWindow();
-  const at = camera(desk.pose, W, H, safe);
+  const at = camera(desk.pose, W, H, safe, desk.held);
   const stage = useRef<HTMLDivElement>(null);
   const arm = useRef<HTMLImageElement>(null);
   const left = useRef<HTMLImageElement>(null);
@@ -297,6 +298,17 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
   const line = useReactionLine(kind);
   const [slip, setSlip] = useState(false);
   const wall = at.words;
+  const box = useRef<HTMLDivElement>(null);
+  const head = at.figure ? at.figure.y - at.figure.height : H;
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el || wall?.top === undefined) return;
+    el.classList.remove("is-tight");
+    el.classList.toggle(
+      "is-tight",
+      el.getBoundingClientRect().bottom > head - 6,
+    );
+  });
   useEffect(() => {
     if (wall) return;
     let timer = 0;
@@ -320,6 +332,7 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
       : {};
   return (
     <div
+      ref={box}
       className={`tw-words${wall ? "" : " is-slip"}${at.tall || at.phone ? " on-paper" : ""}`}
       style={style}
       aria-live="polite"

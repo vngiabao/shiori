@@ -1,7 +1,6 @@
 import { Furigana } from "../components";
 import { plain } from "../text";
 import type { Reading } from "../types";
-import "../phrase-lesson.css";
 
 export function ReadingText({
   reading,

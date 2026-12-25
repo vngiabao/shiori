@@ -10,7 +10,7 @@ import {
   GraduationCap,
 } from "@phosphor-icons/react";
 import { db } from "./db";
-import { Button, Furigana } from "./components";
+import { Button, Furigana, PageHeading } from "./components";
 import teacherLines from "../content/voices/jlpt-teacher.json";
 import {
   createRun,
@@ -172,15 +172,14 @@ export function JlptRoom({
     <section className="jlpt-room">
       {!run && (
         <>
-          <div className="jlpt-title">
-            <div>
-              <h1>JLPT study room.</h1>
-              <p>A clear assignment. A checked answer. The next chapter.</p>
-            </div>
-            <a href="#today">
-              Return to your letters <ArrowRight size={18} />
+          <PageHeading
+            title="JLPT study room."
+            description="A clear assignment. A checked answer. The next chapter."
+          >
+            <a className="text-button" href="#today">
+              Return to your letters
             </a>
-          </div>
+          </PageHeading>
           <nav className="jlpt-levels" aria-label="JLPT level">
             {jlptLevels.map((l) => (
               <a
@@ -930,7 +929,7 @@ function QuestionRun({
     return () => window.removeEventListener("keydown", keys);
   });
   return (
-    <section className="jlpt-exam" aria-labelledby="jlpt-exam-title">
+    <section className="jlpt-exam pg-sheet" aria-labelledby="jlpt-exam-title">
       <header className="lesson-top exam-top">
         <a href="#today" className="text-button">
           Leave sample

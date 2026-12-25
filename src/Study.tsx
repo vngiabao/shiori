@@ -1,16 +1,8 @@
 import { ReadingPath, TextDesk } from "./ReadingPath";
 import { reactAfterChime, verdictSound } from "./sfx";
 import { openLetter } from "./playful";
-import { useEffect, useRef, useState } from "react";
-import {
-  ArrowRight,
-  ArrowLeft,
-  EnvelopeSimple,
-  BookOpen,
-  Check,
-  Microphone,
-  Stop,
-} from "@phosphor-icons/react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowRight, Check, Microphone, Stop } from "@phosphor-icons/react";
 import {
   letters,
   lessons,
@@ -30,8 +22,10 @@ import {
   Dialog,
   Japanese,
   Mascot,
+  Envelope,
   PageHeading,
   Stroke,
+  useMedia,
   Furigana,
 } from "./components";
 import { recordAttempt } from "./db";
@@ -61,6 +55,9 @@ export function Read({
   openLetter: (id: string) => void;
 }) {
   const [tab, setTab] = useState("Hiragana");
+  // With room for it, a kana opens on the sheet beside the keys, so you can
+  // press one after another. On a small screen it opens over them.
+  const beside = useMedia("(min-width: 1021px)");
   // The charts open at once; the shelves that span every level fetch the rest.
   const [shelfLoading, setShelfLoading] = useState(false);
   useEffect(() => {
@@ -84,45 +81,51 @@ export function Read({
   );
   return (
     <>
-      <PageHeading
-        title="Reading."
-        description="Kana first, then words, then letters."
-      />
-      <div className="tabs" role="group" aria-label="Reading areas">
-        {[
-          "Hiragana",
-          "Katakana",
-          "Kanji",
-          "Letters",
-          "Texts",
-          "Reading path",
-          "Text desk",
-        ].map((t) => (
-          <button key={t} aria-pressed={tab === t} onClick={() => setTab(t)}>
-            {t}
-            <span lang="ja">
-              {t === "Hiragana"
-                ? "ひらがな"
-                : t === "Katakana"
-                  ? "カタカナ"
-                  : t === "Kanji"
-                    ? "漢字"
-                    : t === "Letters"
-                      ? "手紙"
-                      : t === "Reading path"
-                        ? "読む練習"
-                        : "ことば"}
-            </span>
-          </button>
-        ))}
-      </div>
+      <header className="shelves pg-cloth">
+        <h1>Reading.</h1>
+        <div role="group" aria-label="Reading areas">
+          {[
+            "Hiragana",
+            "Katakana",
+            "Kanji",
+            "Letters",
+            "Texts",
+            "Reading path",
+            "Text desk",
+          ].map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              onClick={() => {
+                setTab(t);
+                setSelected(null);
+              }}
+            >
+              {t}
+              <span lang="ja">
+                {t === "Hiragana"
+                  ? "ひらがな"
+                  : t === "Katakana"
+                    ? "カタカナ"
+                    : t === "Kanji"
+                      ? "漢字"
+                      : t === "Letters"
+                        ? "手紙"
+                        : t === "Reading path"
+                          ? "読む練習"
+                          : "ことば"}
+              </span>
+            </button>
+          ))}
+        </div>
+      </header>
       {shelfLoading && (
         <p className="muted" role="status">
           Opening the rest of the course…
         </p>
       )}
       {tab === "Texts" ? (
-        <div className="grammar-list">
+        <div className="grammar-list pg-sheet">
           {readings.map((r) => (
             <details key={r.id}>
               <summary>{r.title}</summary>
@@ -137,13 +140,19 @@ export function Read({
           ))}
         </div>
       ) : tab === "Reading path" ? (
-        <ReadingPath />
+        <div className="pg-sheet">
+          <ReadingPath />
+        </div>
       ) : tab === "Text desk" ? (
-        <TextDesk />
+        <div className="pg-sheet">
+          <TextDesk />
+        </div>
       ) : tab === "Letters" ? (
-        <LetterShelf memories={memories} open={openLetter} />
+        <div className="pg-sheet">
+          <LetterShelf memories={memories} open={openLetter} />
+        </div>
       ) : tab === "Kanji" ? (
-        <>
+        <div className="pg-sheet">
           <div className="split-intro">
             <h2>Little parts. Bigger meanings.</h2>
             <p>
@@ -154,12 +163,16 @@ export function Read({
           </div>
           <div className="kanji-list">
             {kanji.map((k) => (
-              <details key={k.char}>
-                <summary>
-                  <span lang="ja">{k.char}</span>
-                  <strong>{k.meaning}</strong>
-                  <span>{k.components}</span>
-                </summary>
+              <Fold
+                key={k.char}
+                summary={
+                  <>
+                    <span lang="ja">{k.char}</span>
+                    <strong>{k.meaning}</strong>
+                    <span>{k.components}</span>
+                  </>
+                }
+              >
                 <div className="kanji-detail">
                   <Stroke char={k.char} />
                   <div>
@@ -182,69 +195,91 @@ export function Read({
                     ))}
                   </div>
                 </div>
-              </details>
+              </Fold>
             ))}
           </div>
-        </>
+        </div>
       ) : (
-        <div className="read-layout">
-          <section>
+        <div className="tray">
+          <section className="keypad pg-cloth">
             <h2>
               {tab === "Hiragana" ? "The hiragana chart" : "The katakana chart"}
             </h2>
-            <p className="muted">
+            <p>
               Tap a kana to hear it, watch its strokes and get a memory aid.
             </p>
-            <div className="kana-grid">
-              {kanaWords.map((w) => (
-                <button
-                  key={w.id}
-                  className={wordStatus(w.id, memories, attempts)}
-                  onClick={() => setSelected(w)}
-                  aria-label={`${w.text}, ${w.romaji}, ${wordStatus(w.id, memories, attempts)}`}
-                >
-                  <span lang="ja">{w.text}</span>
-                  <small>{w.romaji}</small>
-                  <i />
-                </button>
-              ))}
-            </div>
             <p className="legend">
-              <span>Not met</span>
-              <span>Met</span>
-              <span>Recognised</span>
-              <span>Secure</span>
+              {["Not met", "Met", "Recognised", "Secure"].map((name, i) => (
+                <span key={name}>
+                  <i data-mark={i} />
+                  {name}
+                </span>
+              ))}
             </p>
+            <div className="kana-grid">
+              {kanaWords.map((w) => {
+                const status = wordStatus(w.id, memories, attempts);
+                return (
+                  <button
+                    key={w.id}
+                    onClick={() => setSelected(w)}
+                    aria-pressed={selected?.id === w.id}
+                    aria-label={`${w.text}, ${w.romaji}, ${status}`}
+                  >
+                    <span lang="ja">{w.text}</span>
+                    <small>{w.romaji}</small>
+                    <i
+                      data-mark={[
+                        "not met",
+                        "met",
+                        "recognised",
+                        "secure",
+                      ].indexOf(status)}
+                    />
+                  </button>
+                );
+              })}
+            </div>
           </section>
-          <aside className="lesson-index">
+          <aside className="lesson-index pg-sheet">
+            {selected && beside && (
+              <section
+                className="kana-card"
+                aria-label={`${selected.text}, up close`}
+                aria-live="polite"
+              >
+                <h2>
+                  <span lang="ja">{selected.text}</span> · {selected.romaji}
+                </h2>
+                <KanaCard key={selected.id} word={selected} />
+              </section>
+            )}
             <h2>Lessons</h2>
             {grouped.map((l, i) => (
-              <button key={l.id} onClick={() => start(l)}>
-                <span className="index-number">{i + 1}</span>
+              <button className="numbered" key={l.id} onClick={() => start(l)}>
+                <span className="serial">{i + 1}</span>
                 <span>
                   <strong>{l.title}</strong>
                   <small>{l.description}</small>
                 </span>
-                <ArrowRight />
               </button>
             ))}
-            <section className="kana-tips" aria-labelledby="kana-tips">
-              <h2 id="kana-tips">How to make kana stick</h2>
-              <ol>
-                {kanaTips.map(([title, body]) => (
-                  <li key={title}>
-                    <strong>{title}</strong>
-                    <p>{body}</p>
-                  </li>
-                ))}
-              </ol>
-            </section>
+            <h2>How to make kana stick</h2>
+            <ol className="kana-tips">
+              {kanaTips.map(([title, body]) => (
+                <li key={title}>
+                  <strong>{title}</strong>
+                  <p>{body}</p>
+                </li>
+              ))}
+            </ol>
           </aside>
         </div>
       )}
-      {selected && (
-        <WordDialog word={selected} close={() => setSelected(null)} />
-      )}
+      {selected &&
+        !(beside && !["Kanji", "Texts", "Letters"].includes(tab)) && (
+          <WordDialog word={selected} close={() => setSelected(null)} />
+        )}
     </>
   );
 }
@@ -258,48 +293,89 @@ function ReadingPreview({ reading }: { reading: import("./types").Reading }) {
     />
   );
 }
-export function WordDialog({ word, close }: { word: Word; close: () => void }) {
+/** A drawer whose contents are only made once it has been opened: a long list
+    of them would otherwise fetch every stroke file at once. */
+function Fold({
+  summary,
+  children,
+}: {
+  summary: ReactNode;
+  children: ReactNode;
+}) {
+  const [met, setMet] = useState(false);
+  return (
+    <details onToggle={(e) => e.currentTarget.open && setMet(true)}>
+      <summary>{summary}</summary>
+      {met && children}
+    </details>
+  );
+}
+/** Reads a word aloud as it is opened. */
+function useSaid(word: Word) {
   const [audioError, setAudioError] = useState("");
-  const kana = kanaKind(word) === "hiragana" || kanaKind(word) === "katakana";
+  const said = wordAudioText(word);
   useEffect(() => {
-    speakWord(wordAudioText(word)).catch((e) => {
+    speakWord(said).catch((e) => {
       if (e.name !== "AbortError")
         setAudioError("Word audio could not play. Use Listen to retry.");
     });
     return () => stopAudio();
-  }, [word.id, word.kana]);
+  }, [word.id, said]);
+  return audioError;
+}
+/** One kana up close: its strokes, its sound, and something to remember it by. */
+function KanaCard({ word }: { word: Word }) {
+  const audioError = useSaid(word);
+  return (
+    <div className="facts">
+      <Stroke char={word.text} size={200} autoplay credit={false} />
+      <div>
+        <AudioButton text={wordAudioText(word)} label={`Hear ${word.romaji}`} />
+        {audioError && <p role="status">{audioError}</p>}
+        <KanaAid word={word} />
+      </div>
+    </div>
+  );
+}
+function WordCard({ word }: { word: Word }) {
+  const audioError = useSaid(word);
+  return (
+    <div className="dictionary-word">
+      <Japanese word={word} />
+      <p className="romaji">{word.romaji}</p>
+      <h3>{word.meaning}</h3>
+      <p className="muted">{word.register}</p>
+      <AudioButton text={wordAudioText(word)} />
+      <WordExample word={word} />
+      {audioError && <p role="status">{audioError}</p>}
+      {[...word.text].length === 1 && <Stroke char={word.text} />}
+      <p className="muted">
+        JLPT mapping pending. Editorial content is an AI-assisted draft.
+      </p>
+    </div>
+  );
+}
+const isKana = (word: Word) =>
+  ["hiragana", "katakana"].includes(kanaKind(word) ?? "");
+function EntryCard({ word }: { word: Word }) {
+  if (!isKana(word)) return <WordCard word={word} />;
+  return (
+    <>
+      <h2>
+        <span lang="ja">{word.text}</span> · {word.romaji}
+      </h2>
+      <KanaCard word={word} />
+    </>
+  );
+}
+export function WordDialog({ word, close }: { word: Word; close: () => void }) {
+  const kana = isKana(word);
   return (
     <Dialog
       title={kana ? `${word.text} · ${word.romaji}` : "A closer look"}
       onClose={close}
     >
-      {kana ? (
-        <div className="kana-dialog">
-          <Stroke char={word.text} size={200} autoplay credit={false} />
-          <div className="kana-facts">
-            <AudioButton
-              text={wordAudioText(word)}
-              label={`Hear ${word.romaji}`}
-            />
-            {audioError && <p role="status">{audioError}</p>}
-            <KanaAid word={word} />
-          </div>
-        </div>
-      ) : (
-        <div className="dictionary-word">
-          <Japanese word={word} />
-          <p className="romaji">{word.romaji}</p>
-          <h3>{word.meaning}</h3>
-          <span className="register">{word.register}</span>
-          <AudioButton text={wordAudioText(word)} />
-          <WordExample word={word} />
-          {audioError && <p role="status">{audioError}</p>}
-          {[...word.text].length === 1 && <Stroke char={word.text} />}
-          <p className="muted">
-            JLPT mapping pending. Editorial content is an AI-assisted draft.
-          </p>
-        </div>
-      )}
+      {kana ? <KanaCard word={word} /> : <WordCard word={word} />}
     </Dialog>
   );
 }
@@ -311,26 +387,20 @@ export function LetterShelf({
   open: (id: string) => void;
 }) {
   return (
-    <div className="letter-shelf">
-      {letters.map((l, i) => (
-        <button key={l.id} className="letter-tile" onClick={() => open(l.id)}>
-          <div className="letter-tile-top">
-            <span>LETTER {String(i + 1).padStart(2, "0")}</span>
-            <EnvelopeSimple weight="thin" size={26} />
-          </div>
-          <span className="letter-subject" lang="ja">
-            {l.subject}
-          </span>
-          <h2>{l.title}</h2>
-          <p>From {l.from}</p>
-          <footer>
-            <span>
+    <div className="mail">
+      {letters.map((l) => (
+        <button key={l.id} className="mail-item" onClick={() => open(l.id)}>
+          <Envelope />
+          <span>
+            <strong>{l.title}</strong>
+            <span lang="ja">{l.subject}</span>
+            <small>
+              From {l.from} ·{" "}
               {coverage(l.tokens, memories) >= 0.95
                 ? "Ready for independent reading"
                 : "Guided reading · all words glossed"}
-            </span>
-            <ArrowRight />
-          </footer>
+            </small>
+          </span>
         </button>
       ))}
     </div>
@@ -349,9 +419,12 @@ export function Reader({
   back: () => void;
 }) {
   const sheet = useRef<HTMLElement>(null);
-  useEffect(() => openLetter(sheet.current), []);
+  const envelope = useRef<HTMLButtonElement>(null);
+  useEffect(() => openLetter(sheet.current, envelope.current), []);
   const letter = letters.find((l) => l.id === id)!;
-  const [selected, setSelected] = useState<string | null>(null);
+  const [selected, setSelected] = useState<{ id: string; at: string } | null>(
+    null,
+  );
   const [furigana, setFurigana] = useState(true);
   const [supported, setSupported] = useState(true);
   const [answer, setAnswer] = useState<number | null>(null);
@@ -367,69 +440,79 @@ export function Reader({
     if (stop > from) paragraphs.push(letter.tokens.slice(from, stop));
     from = stop;
   }
+  const gloss = selected && wordMap[selected.id];
   return (
-    <>
-      <button className="text-button" onClick={back}>
-        <ArrowLeft />
-        All letters
-      </button>
-      <PageHeading
-        title={letter.title}
-        description={
-          letter.from === "You"
-            ? "Something you wrote"
-            : `A letter from ${letter.from}`
-        }
-      >
-        <Mascot pose="read" size={130} />
-      </PageHeading>
-      <div className="reader-layout">
-        <article className="letter-paper" ref={sheet}>
-          <div className="letter-meta">
-            <span lang="ja">{letter.subject}</span>
-            <span>
-              {letter.from === "You" ? "" : `FROM ${letter.from.toUpperCase()}`}
-            </span>
-          </div>
-          <div className="reader-toolbar">
-            <label className="toggle-label">
-              <input
-                type="checkbox"
-                checked={furigana}
-                onChange={(e) => {
-                  setFurigana(e.target.checked);
-                  if (e.target.checked) setSupported(true);
-                }}
-              />
-              Furigana
-            </label>
-            <button
-              className="text-button"
-              onClick={() => {
-                setFurigana(false);
-                setSupported(false);
-                setSelected(null);
-                setAnswer(null);
+    <div className="correspondence">
+      <div className="sender pg-cloth">
+        <div>
+          <button className="text-button" onClick={back}>
+            All letters
+          </button>
+          <h1>{letter.title}</h1>
+          <p>
+            {letter.from === "You"
+              ? "Something you wrote"
+              : `A letter from ${letter.from}`}
+          </p>
+        </div>
+        <button
+          className="open-mail"
+          ref={envelope}
+          aria-label="Open the letter again"
+          onClick={() => {
+            openLetter(sheet.current, envelope.current);
+            sheet.current?.scrollIntoView({ block: "nearest" });
+          }}
+        >
+          <Envelope />
+        </button>
+      </div>
+      <article className="letter-paper pg-sheet" ref={sheet}>
+        <div className="letter-meta">
+          <span lang="ja">{letter.subject}</span>
+          <span>{letter.from === "You" ? "" : `From ${letter.from}`}</span>
+        </div>
+        <div className="reader-toolbar">
+          <label className="toggle-label">
+            <input
+              type="checkbox"
+              checked={furigana}
+              onChange={(e) => {
+                setFurigana(e.target.checked);
+                if (e.target.checked) setSupported(true);
               }}
-            >
-              Start without help
-            </button>
-            <AudioButton
-              onPlayed={() => setSupported(true)}
-              text={paragraphs
-                .map((p) => p.map((id) => wordMap[id].text).join("") + "。")
-                .join("")}
             />
-          </div>
-          <div className="letter-body" lang="ja">
-            {paragraphs.map((p, i) => (
-              <p key={i}>
+            Furigana
+          </label>
+          <button
+            className="text-button"
+            onClick={() => {
+              setFurigana(false);
+              setSupported(false);
+              setSelected(null);
+              setAnswer(null);
+            }}
+          >
+            Start without help
+          </button>
+          <AudioButton
+            onPlayed={() => setSupported(true)}
+            text={paragraphs
+              .map((p) => p.map((id) => wordMap[id].text).join("") + "。")
+              .join("")}
+          />
+        </div>
+        <div className="letter-body" lang="ja">
+          {paragraphs.map((p, i) => (
+            <Fragment key={i}>
+              <p>
                 {p.map((id, j) => (
                   <button
                     key={j}
-                    className={`gloss-token ${selected === id ? "selected" : ""}`}
+                    className="gloss-token"
+                    aria-pressed={selected?.at === `${i}-${j}`}
                     onClick={() => {
-                      setSelected(id);
+                      setSelected({ id, at: `${i}-${j}` });
                       setSupported(true);
                       speakWord(wordAudioText(wordMap[id])).catch((e) => {
                         if (e.name !== "AbortError")
@@ -444,136 +527,122 @@ export function Reader({
                 ))}
                 。
               </p>
-            ))}
-          </div>
-          <p className="letter-signature">
-            {letter.from}
-            {friends.includes(letter.from) && <span>あなたの友達より</span>}
-          </p>
-          {selected && (
-            <section
-              className="mobile-gloss"
-              aria-label="Selected word meaning"
-              aria-live="polite"
+              {gloss && selected.at.startsWith(`${i}-`) && (
+                <div className="inline-gloss" lang="en">
+                  <Gloss word={gloss} />
+                </div>
+              )}
+            </Fragment>
+          ))}
+        </div>
+        <p className="letter-signature">
+          {letter.from}
+          {friends.includes(letter.from) && <span>あなたの友達より</span>}
+        </p>
+        <div className="letter-question">
+          <h2>{letter.question}</h2>
+          {letter.options.map((o, i) => (
+            <button
+              key={o}
+              className={`answer-option ${answer !== null && i === letter.answer ? "correct" : ""}`}
+              disabled={answer !== null || busy}
+              onClick={async () => {
+                setBusy(true);
+                setError("");
+                try {
+                  await recordAttempt({
+                    itemId: letter.id,
+                    skill: "reading",
+                    correct: i === letter.answer,
+                    support: supported ? "furigana" : "none",
+                    source: "letter",
+                  });
+                  setAnswer(i);
+                  speakReaction(
+                    reactionFor(i === letter.answer, supported),
+                  ).catch((e) => {
+                    if (e.name !== "AbortError")
+                      setError("Voice could not play. Your answer was saved.");
+                  });
+                } catch {
+                  setError("Could not save your answer. Please try again.");
+                } finally {
+                  setBusy(false);
+                }
+              }}
             >
-              <div>
-                <Japanese word={wordMap[selected]} />
-                <p>{wordMap[selected].meaning}</p>
-              </div>
-              <AudioButton text={wordAudioText(wordMap[selected])} />
-              <button className="text-button" onClick={() => setSelected(null)}>
-                Close meaning
-              </button>
-            </section>
-          )}
-          <div className="letter-question">
-            <h3>{letter.question}</h3>
-            {letter.options.map((o, i) => (
-              <button
-                key={o}
-                className={`answer-option ${answer !== null && i === letter.answer ? "correct" : ""}`}
-                disabled={answer !== null || busy}
-                onClick={async () => {
-                  setBusy(true);
-                  setError("");
-                  try {
-                    await recordAttempt({
-                      itemId: letter.id,
-                      skill: "reading",
-                      correct: i === letter.answer,
-                      support: supported ? "furigana" : "none",
-                      source: "letter",
-                    });
-                    setAnswer(i);
-                    speakReaction(
-                      reactionFor(i === letter.answer, supported),
-                    ).catch((e) => {
-                      if (e.name !== "AbortError")
-                        setError(
-                          "Voice could not play. Your answer was saved.",
-                        );
-                    });
-                  } catch {
-                    setError("Could not save your answer. Please try again.");
-                  } finally {
-                    setBusy(false);
-                  }
-                }}
-              >
-                {o}
-                {answer !== null && i === letter.answer && <Check />}
-              </button>
-            ))}
-            {answer !== null && (
-              <p role="status">
-                {answer === letter.answer
-                  ? "You understood the letter."
-                  : "Read it again: " +
-                    letter.options[letter.answer] +
-                    "."}{" "}
-                {supported
-                  ? "Saved as supported reading."
-                  : "Saved as unaided comprehension."}
-              </p>
-            )}
-            {error && <p role="alert">{error}</p>}
-          </div>
-          <LetterTasks letterId={letter.id} supported={supported} />
-        </article>
-        <aside className="reader-aside">
-          <h2>Your reading companion</h2>
-          <p>
-            {ratio >= 0.95
-              ? "At least 95% of these words have unaided reading evidence."
-              : `${Math.round(ratio * 100)}% of this letter has unaided word evidence so far. Use the glosses, or meet its words first.`}
-          </p>
-          {ratio < 0.95 && (
-            <p className="notice-note">
-              Guided reading. This is not yet a 95%-known independent text for
-              you.
+              {o}
+              {answer !== null && i === letter.answer && <Check />}
+            </button>
+          ))}
+          {answer !== null && (
+            <p role="status">
+              {answer === letter.answer
+                ? "You understood the letter."
+                : "Read it again: " + letter.options[letter.answer] + "."}{" "}
+              {supported
+                ? "Saved as supported reading."
+                : "Saved as unaided comprehension."}
             </p>
           )}
-          <div className="gloss-panel" aria-live="polite">
-            {selected ? (
-              <>
-                <Japanese word={wordMap[selected]} />
-                <p>{wordMap[selected].meaning}</p>
-                <p className="muted">
-                  {wordMap[selected].romaji} · {wordMap[selected].register}
-                </p>
-                <AudioButton text={wordAudioText(wordMap[selected])} />
-              </>
-            ) : (
-              <>
-                <BookOpen size={28} weight="thin" />
-                <p>
-                  Touch a word.
-                  <br />
-                  Let its meaning unfold.
-                </p>
-              </>
-            )}
-          </div>
-          <label htmlFor="reply">A little reply</label>
-          <textarea
-            id="reply"
-            value={reply}
-            placeholder="こんにちは。…"
-            onChange={(e) => {
-              setReply(e.target.value);
-              localStorage.setItem("shiori-reply-" + id, e.target.value);
-            }}
-          />
-          <small>
-            Draft saved on this device. Free writing is not automatically
-            graded.
-          </small>
-          <p className="content-note">
-            AI-assisted draft · awaiting language review
+          {error && <p role="alert">{error}</p>}
+        </div>
+        <LetterTasks letterId={letter.id} supported={supported} />
+      </article>
+      <aside className="reader-aside pg-cloth">
+        <div className="tutor">
+          <Mascot pose="read" size={96} />
+          <h2>Your reading companion</h2>
+        </div>
+        <p>
+          {ratio >= 0.95
+            ? "At least 95% of these words have unaided reading evidence."
+            : `${Math.round(ratio * 100)}% of this letter has unaided word evidence so far. Use the glosses, or meet its words first.`}
+        </p>
+        {ratio < 0.95 && (
+          <p>
+            Guided reading. This is not yet a 95%-known independent text for
+            you.
           </p>
-        </aside>
-      </div>
-    </>
+        )}
+        <div className="gloss-panel" aria-live="polite">
+          {gloss ? (
+            <Gloss word={gloss} />
+          ) : (
+            <p>Touch a word to hear it and see its meaning.</p>
+          )}
+        </div>
+        <label htmlFor="reply">A little reply</label>
+        <textarea
+          id="reply"
+          value={reply}
+          placeholder="こんにちは。…"
+          onChange={(e) => {
+            setReply(e.target.value);
+            localStorage.setItem("shiori-reply-" + id, e.target.value);
+          }}
+        />
+        <small>
+          Draft saved on this device. Free writing is not automatically graded.
+        </small>
+        <p className="content-note">
+          AI-assisted draft · awaiting language review
+        </p>
+      </aside>
+    </div>
+  );
+}
+/** A word from the letter: how it reads, what it means, how it sounds. */
+function Gloss({ word }: { word: Word }) {
+  return (
+    <div className="definition" key={word.id}>
+      <Japanese word={word} />
+      <p>{word.meaning}</p>
+      <small>
+        {word.romaji} · {word.register}
+      </small>
+      <AudioButton text={wordAudioText(word)} />
+    </div>
   );
 }
 export function Listen({
@@ -583,18 +652,22 @@ export function Listen({
   start: (l: Lesson, skill?: Skill) => void;
   completions: Completion[];
 }) {
+  // The next few lessons, offered with the sound first.
+  const upNext = lessons
+    .filter(
+      (l) => l.kind === "phrase" && !completions.some((c) => c.id === l.id),
+    )
+    .slice(0, 3);
   return (
     <>
       <PageHeading
         title="Listening."
         description="Train your ear step by step, from one clear voice to scenes without subtitles."
-      />
-      <div className="listen-feature">
-        <div className="listening-art">
-          <span lang="ja">あ</span>
-          <Mascot pose="listen" size={170} />
-        </div>
-        <div>
+      >
+        <Mascot pose="listen" size={150} />
+      </PageHeading>
+      <div className="two-leaves">
+        <section>
           <h2>A first hello.</h2>
           <p>
             Listen to eight small phrases. Find their meaning with the writing
@@ -612,7 +685,56 @@ export function Listen({
             <ArrowRight />
           </Button>
           <p className="muted">Japanese TTS · replay whenever you need</p>
-        </div>
+          {upNext.length > 0 && (
+            <div className="by-ear">
+              {upNext.map((l) => (
+                <button
+                  key={l.id}
+                  className="numbered"
+                  onClick={() => start(l, "listening")}
+                >
+                  <span>
+                    <strong>{l.title}, by ear</strong>
+                    <small>{l.description}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
+        </section>
+        <section className="pitch-note">
+          <h2>A small change in pitch. A different word.</h2>
+          <p>
+            Tokyo Japanese example. Pitch varies by region; this is a listening
+            guide, not a pronunciation score.
+          </p>
+          <p>
+            In this pair, rain drops after あ. Candy has no drop. The lines show
+            how these words sound on their own; their starting pitch can change
+            in a sentence.
+          </p>
+          <div className="pitch-pair">
+            {["rain", "candy"].map((id) => (
+              <div key={id}>
+                <Japanese word={wordMap[id]} />
+                <svg
+                  viewBox="0 0 180 65"
+                  role="img"
+                  aria-label={id === "rain" ? "High then low" : "Low then high"}
+                >
+                  <path
+                    d={id === "rain" ? "M15 15H75V48H165" : "M15 48H75V15H165"}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="3"
+                  />
+                </svg>
+                <p>{wordMap[id].meaning}</p>
+                <AudioButton text={wordMap[id].text} />
+              </div>
+            ))}
+          </div>
+        </section>
       </div>
       <SubtitleFreeRoute
         courseDone={
@@ -620,39 +742,6 @@ export function Listen({
         }
         courseTotal={lessons.length}
       />
-      <section className="pitch-note">
-        <h2>A small change in pitch. A different word.</h2>
-        <p>
-          Tokyo Japanese example. Pitch varies by region; this is a listening
-          guide, not a pronunciation score.
-        </p>
-        <p>
-          In this pair, rain drops after あ. Candy has no drop. The lines show
-          how these words sound on their own; their starting pitch can change in
-          a sentence.
-        </p>
-        <div className="pitch-pair">
-          {["rain", "candy"].map((id) => (
-            <div key={id}>
-              <Japanese word={wordMap[id]} />
-              <svg
-                viewBox="0 0 180 65"
-                role="img"
-                aria-label={id === "rain" ? "High then low" : "Low then high"}
-              >
-                <path
-                  d={id === "rain" ? "M15 15H75V48H165" : "M15 48H75V15H165"}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="3"
-                />
-              </svg>
-              <p>{wordMap[id].meaning}</p>
-              <AudioButton text={wordMap[id].text} />
-            </div>
-          ))}
-        </div>
-      </section>
     </>
   );
 }
@@ -685,9 +774,11 @@ export function Practice({
       <PageHeading
         title="Practice."
         description="Memories return just before they fade. Each skill keeps its own."
-      />
-      <div className="review-feature">
-        <div>
+      >
+        <Mascot pose="review" size={150} />
+      </PageHeading>
+      <div className="two-leaves">
+        <section>
           <h2>
             {mixed.length
               ? `${mixed.length} ${mixed.length === 1 ? "item is" : "items are"} ready.`
@@ -704,6 +795,8 @@ export function Practice({
               <ArrowRight />
             </Button>
           )}
+        </section>
+        <section>
           <label htmlFor="review-skill">Or review one skill</label>
           <select
             id="review-skill"
@@ -732,8 +825,7 @@ export function Practice({
               <ArrowRight />
             </Button>
           )}
-        </div>
-        <Mascot pose="review" size={215} />
+        </section>
       </div>
       <div className="practice-list">
         {(
@@ -747,6 +839,7 @@ export function Practice({
         ).map((s) => (
           <button
             key={s}
+            className="numbered"
             onClick={() =>
               start(
                 {
@@ -759,13 +852,13 @@ export function Practice({
             }
           >
             <span>
-              <h2>
+              <h3>
                 {s === "reading-aloud"
                   ? "Recall the reading"
                   : s === "recall"
                     ? "English → Japanese"
                     : s[0].toUpperCase() + s.slice(1)}
-              </h2>
+              </h3>
               <p>
                 {s === "reading-aloud"
                   ? "Type the kana you would say. This checks reading recall, not speech."
@@ -778,7 +871,6 @@ export function Practice({
                         : "Written Japanese → meaning."}
               </p>
             </span>
-            <ArrowRight />
           </button>
         ))}
       </div>
@@ -888,10 +980,11 @@ export function Speak() {
       <PageHeading
         title="Speaking."
         description="Scripted conversations. Say each reply aloud, then type it."
-      />
-      <div className="speak-intro">
-        <Mascot pose="speak" size={185} />
-        <div>
+      >
+        <Mascot pose="speak" size={150} />
+      </PageHeading>
+      <div className="two-leaves">
+        <section>
           <p lang="ja" className="japanese">
             言葉を、届けましょう。
           </p>
@@ -900,31 +993,36 @@ export function Speak() {
             Read a situation, say your reply out loud, then type it. These
             scripted conversations check useful phrases, not pronunciation.
           </p>
-        </div>
+          <div className="conversation-list">
+            {roleplays.map((r, i) => (
+              <button
+                key={r.id}
+                className="numbered"
+                onClick={() => setId(r.id)}
+              >
+                <span className="serial" aria-hidden="true">
+                  {r.partner[0]}
+                </span>
+                <span>
+                  <small>
+                    {r.partner} ·{" "}
+                    {
+                      [
+                        "the bookshop keeper",
+                        "the café owner",
+                        "your fellow learner",
+                      ][i]
+                    }
+                  </small>
+                  <h3>{r.title}</h3>
+                  <span>{r.scene}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+        <Recorder />
       </div>
-      <div className="conversation-list">
-        {roleplays.map((r, i) => (
-          <button key={r.id} onClick={() => setId(r.id)}>
-            <span className="cast-letter">{r.partner[0]}</span>
-            <div>
-              <span>
-                {r.partner} ·{" "}
-                {
-                  [
-                    "the bookshop keeper",
-                    "the café owner",
-                    "your fellow learner",
-                  ][i]
-                }
-              </span>
-              <h2>{r.title}</h2>
-              <p>{r.scene}</p>
-            </div>
-            <ArrowRight />
-          </button>
-        ))}
-      </div>
-      <Recorder />
     </>
   );
 }
@@ -954,18 +1052,18 @@ function Conversation({ id, back }: { id: string; back: () => void }) {
     );
   return (
     <>
-      <button className="text-button" onClick={back}>
-        <ArrowLeft />
-        Conversations
-      </button>
-      <PageHeading title={r.title} description={r.scene} />
+      <PageHeading title={r.title} description={r.scene}>
+        <button className="text-button" onClick={back}>
+          All conversations
+        </button>
+      </PageHeading>
       <p className="notice-note">
         Practise this phrase. This checks the target wording, not every possible
         natural reply.
       </p>
       <div className="conversation-stage">
         <div className="partner-line">
-          <span>{r.partner}</span>
+          <h2>{r.partner}</h2>
           <p lang="ja">{t.line}</p>
           <p className="muted">{t.kana}</p>
           <AudioButton text={t.line} />
@@ -1129,7 +1227,7 @@ export function Recorder() {
     }
   }
   return (
-    <section className="recorder">
+    <section className="recorder pg-cloth">
       <div>
         <h2>Hear yourself.</h2>
         <p>
@@ -1153,6 +1251,7 @@ export function Recorder() {
   );
 }
 export function Dictionary() {
+  const beside = useMedia("(min-width: 1021px)");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<Word | null>(null);
   const q = normalize(query).normalize("NFD").replace(/\p{M}/gu, "");
@@ -1166,37 +1265,59 @@ export function Dictionary() {
       <PageHeading
         title="Dictionary."
         description="Search by Japanese, reading, romaji or English."
-      />
-      <label className="sr-only" htmlFor="dictionary-search">
-        Search dictionary
-      </label>
-      <input
-        className="search-field"
-        id="dictionary-search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Try 手紙, tegami, or letter…"
-      />
-      <p className="muted">
-        {filtered.length.toLocaleString("en")}{" "}
-        {filtered.length === 1 ? "entry" : "entries"} from the course
-      </p>
-      <div className="dictionary-list">
-        {filtered.slice(0, 100).map((w) => (
-          <button key={w.id} onClick={() => setSelected(w)}>
-            <Japanese word={w} />
-            <span>{w.meaning}</span>
-            <small>{w.register}</small>
-            <ArrowRight />
-          </button>
-        ))}
+      >
+        <div className="search-field">
+          <label className="sr-only" htmlFor="dictionary-search">
+            Search dictionary
+          </label>
+          <input
+            id="dictionary-search"
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Try 手紙, tegami, or letter…"
+          />
+        </div>
+      </PageHeading>
+      <div className={beside ? "dictionary-file" : undefined}>
+        <div>
+          <p className="muted" role="status">
+            {filtered.length.toLocaleString("en")}{" "}
+            {filtered.length === 1 ? "entry" : "entries"} from the course
+            {filtered.length > 100 && " · showing the first 100"}
+          </p>
+          <div className="dictionary-list">
+            {filtered.slice(0, 100).map((w) => (
+              <button
+                key={w.id}
+                aria-pressed={selected?.id === w.id}
+                onClick={() => setSelected(w)}
+              >
+                <Japanese word={w} />
+                <span>{w.meaning}</span>
+              </button>
+            ))}
+          </div>
+          {!filtered.length && (
+            <p>
+              No course entries match. Try a shorter word or another writing
+              form.
+            </p>
+          )}
+        </div>
+        {beside && (
+          <aside className="definition-leaf" aria-live="polite">
+            {selected ? (
+              <EntryCard key={selected.id} word={selected} />
+            ) : (
+              <p className="muted">
+                Choose an entry to hear it and see how it is used.
+              </p>
+            )}
+          </aside>
+        )}
       </div>
-      {!filtered.length && (
-        <p>
-          No course entries match. Try a shorter word or another writing form.
-        </p>
-      )}
-      {selected && (
+      {selected && !beside && (
         <WordDialog word={selected} close={() => setSelected(null)} />
       )}
     </>

@@ -206,7 +206,7 @@ export function ReadingPath() {
           they are not a complete N2 or N1 curriculum.
         </p>
       </div>
-      <label>
+      <label className="toggle-label">
         <input
           type="checkbox"
           checked={timed}
@@ -214,27 +214,31 @@ export function ReadingPath() {
         />{" "}
         Show response-time summary (optional)
       </label>
-      {stages.map((s, i) => (
-        <article className="reading-stage" key={s.id}>
-          <p className="muted">
-            Step {i + 1} ·{" "}
-            {checkpointStatus(runs, s.id) === "repeated"
-              ? "Repeated on separate days"
-              : checkpointStatus(runs, s.id) === "once"
-                ? "One strong checkpoint"
-                : "Ready to practise"}
-          </p>
-          <h3>{s.title}</h3>
-          <p>{s.description}</p>
-          <p className="muted">Before you begin: {s.prerequisite}</p>
-          <div className="reading-actions">
-            <Button onClick={() => begin(s.id, false)}>Practise {s.id}</Button>
-            <Button secondary onClick={() => begin(s.id, true)}>
-              Check {s.id}
-            </Button>
-          </div>
-        </article>
-      ))}
+      <div className="reading-stages">
+        {stages.map((s, i) => (
+          <article className="reading-stage" key={s.id}>
+            <p className="muted">
+              Step {i + 1} ·{" "}
+              {checkpointStatus(runs, s.id) === "repeated"
+                ? "Repeated on separate days"
+                : checkpointStatus(runs, s.id) === "once"
+                  ? "One strong checkpoint"
+                  : "Ready to practise"}
+            </p>
+            <h3>{s.title}</h3>
+            <p>{s.description}</p>
+            <p className="muted">Before you begin: {s.prerequisite}</p>
+            <div className="actions">
+              <Button onClick={() => begin(s.id, false)}>
+                Practise {s.id}
+              </Button>
+              <Button secondary onClick={() => begin(s.id, true)}>
+                Check {s.id}
+              </Button>
+            </div>
+          </article>
+        ))}
+      </div>
       <p className="muted">
         Sentence checks use a separate 16-item bank and prefer unseen questions.
         Repeats are identified in your summary. Content is an AI-assisted draft
@@ -411,7 +415,7 @@ export function TextDesk() {
               onChange={(e) => change("reference", e.target.value)}
             />
           </details>
-          <div className="reading-actions">
+          <div className="actions">
             <Button
               onClick={async () => {
                 if (

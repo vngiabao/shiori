@@ -39,7 +39,14 @@ export type Layout = {
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 
-export function camera(pose: Pose, W: number, H: number, safe = 0): Layout {
+export function camera(
+  pose: Pose,
+  W: number,
+  H: number,
+  safe = 0,
+  /** The finished page is in hand, so the phone's tabs are away. */
+  held = false,
+): Layout {
   const phone = W < 761;
   const low = H < 520;
   const bar = phone ? 54 : 64;
@@ -48,7 +55,7 @@ export function camera(pose: Pose, W: number, H: number, safe = 0): Layout {
   const height = width * 0.5625;
   const near = pose === "work" || pose === "page" || pose === "day" || low;
   let roll = H - height * (1 - ROLL);
-  if (pose === "arrive" && phone) roll -= tabs;
+  if (pose === "arrive" && phone && !held) roll -= tabs;
   if (pose === "kana" && phone) roll -= 8 + safe;
   if (near) roll = H - (phone ? 84 + safe : clamp(H * 0.215, 128, 270));
   // Long pages: the machine drops until only the roller's edge shows.
@@ -147,7 +154,7 @@ export function camera(pose: Pose, W: number, H: number, safe = 0): Layout {
     } else if (tall) {
       if (pose === "arrive")
         words = { left: W - 262, width: 236, bottom: H - over + 10 };
-    } else if (over - bar >= 72)
+    } else if (over - bar >= 72 && W - paperRight >= 250)
       words = {
         left: paperRight + 22,
         width: Math.min(480, W - paperRight - 36),

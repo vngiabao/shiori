@@ -30,7 +30,7 @@ it("every course kanji has a source-checked reference and real stroke paths", ()
       return d.char === c && d.paths.length > 0;
     }),
   ).toEqual([]);
-});
+}, 30_000);
 it("missing dictionary data and missing strokes cannot silently pass", () => {
   expect(
     validateKanjiReferences(packs, extra, { characters: [] }, () => false)

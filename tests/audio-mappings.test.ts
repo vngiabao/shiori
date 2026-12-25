@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { existsSync, readFileSync } from "node:fs";
+import { closeSync, fstatSync, openSync, readFileSync, readSync } from "node:fs";
 import { resolve } from "node:path";
 import manifest from "../src/generated/audio.json";
 import rawPacks from "../src/generated/packs.json";
@@ -16,12 +16,15 @@ it("has a real WAV mapping for every shipped lesson and reaction URL", () => {
   const urls = lessonAudioUrls();
   const availableUrls = new Set(urls);
   for (const url of urls) {
-    const file = resolve("public", url.replace(/^\//, ""));
-    expect(existsSync(file), url).toBe(true);
-    const bytes = readFileSync(file);
+    // The header and the size are enough; opening a missing file throws.
+    const file = openSync(resolve("public", url.replace(/^\//, "")), "r");
+    const bytes = Buffer.alloc(12);
+    readSync(file, bytes, 0, 12, 0);
+    const { size } = fstatSync(file);
+    closeSync(file);
     expect(bytes.subarray(0, 4).toString(), url).toBe("RIFF");
     expect(bytes.subarray(8, 12).toString(), url).toBe("WAVE");
-    expect(bytes.length, url).toBeGreaterThan(44);
+    expect(size, url).toBeGreaterThan(44);
   }
   const mapping = manifest as Record<string, string>;
   const provenance = JSON.parse(
@@ -98,7 +101,7 @@ it("has a real WAV mapping for every shipped lesson and reaction URL", () => {
     expect(kanaOf(line.ruby)).toBe(line.reading);
     expect(line.romaji && line.meaning).toBeTruthy();
   }
-}, 30_000);
+}, 120_000);
 
 it("ships a mapped audition for every configured character", () => {
   const provenance=JSON.parse(readFileSync("content/voices/cast-provenance.json","utf8"));

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { usePathBoard } from "./motion";
 import { useLiveQuery } from "dexie-react-hooks";
 import {
@@ -12,6 +12,34 @@ const lessons = packs.flatMap((p) => p.lessons);
 import { db } from "./db";
 import { Button, PageHeading } from "./components";
 import type { Lesson, Skill, Completion, FieldSession } from "./types";
+/** Which level is under the reader's eye, so the file's tab follows the page. */
+function useLevelInView(scope: RefObject<HTMLElement | null>, filter: string) {
+  const [level, setLevel] = useState<string | null>(null);
+  useEffect(() => {
+    const sections = [
+      ...(scope.current?.querySelectorAll<HTMLElement>(".course-level") ?? []),
+    ];
+    let frame = 0;
+    const look = () => {
+      frame = 0;
+      const line = innerHeight * 0.4;
+      const now = sections.findLast(
+        (s) => s.getBoundingClientRect().top < line,
+      );
+      setLevel((now ?? sections[0])?.id.replace("level-", "") ?? null);
+    };
+    const scroll = () => {
+      frame ||= requestAnimationFrame(look);
+    };
+    look();
+    window.addEventListener("scroll", scroll, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, [scope, filter]);
+  return level;
+}
 export function Library({
   start,
   completions,
@@ -39,6 +67,10 @@ export function Library({
     n1: ["N1", "Find your own voice"],
     keigo: ["Keigo at work", "Respectful Japanese for the office"],
   };
+  const list = useRef<HTMLDivElement>(null);
+  const reading = useLevelInView(list, filter);
+  // The tab that belongs to the lessons on the page.
+  const shown = levels.includes(filter) ? filter : (reading ?? "foundation");
   // Sections the learner has opened or closed by hand; the rest follow progress.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
   const isOpen = (level: string) =>
@@ -96,7 +128,9 @@ export function Library({
             <h3>
               {l.title}
               {completions.some((c) => c.id === l.id) && (
-                <Check className="lesson-done" aria-label="finished" />
+                <small className="lesson-done">
+                  <Check aria-hidden="true" /> Finished
+                </small>
               )}
             </h3>
             <p>{l.description}</p>
@@ -107,14 +141,12 @@ export function Library({
           <div className="actions">
             <button className="text-button" onClick={() => start(l)}>
               Read
-              <ArrowRight />
             </button>
             <button
               className="text-button"
               onClick={() => start(l, "listening")}
             >
               Listen
-              <ArrowRight />
             </button>
           </div>
         </div>
@@ -122,177 +154,176 @@ export function Library({
     </div>
   );
   return (
-    <>
-      <PageHeading
-        title="Course library."
-        description="Your kana foundation, N5–N1 courses, vocabulary decks and keigo at work. Choose a level, then open a lesson."
-      />
-      {/* The path at a glance: one stop per level, progress under each, the
-          current one marked. A tap opens that level below. */}
-      <nav
-        className="path-board"
-        aria-label="Your path through the course"
-        ref={boardRef}
-      >
+    <div className="file">
+      <div className="cover pg-cloth">
+        <h1>Course library.</h1>
+        <p>
+          {packs.length} content packs · {lessons.length} lessons ·{" "}
+          {completions.length} finished
+        </p>
+        <nav
+          className="path-board"
+          aria-label="Your path through the course"
+          ref={boardRef}
+        >
+          {levels
+            .filter((level) => packs.some((p) => levelOf(p.id) === level))
+            .map((level) => {
+              const all = packs
+                .filter((p) => levelOf(p.id) === level)
+                .flatMap((p) => p.lessons);
+              const done = all.filter((l) =>
+                completions.some((c) => c.id === l.id),
+              ).length;
+              const complete = all.length > 0 && done === all.length;
+              return (
+                <button
+                  key={level}
+                  className="path-stop"
+                  aria-pressed={level === shown}
+                  aria-current={level === currentLevel ? "step" : undefined}
+                  onClick={() => {
+                    setFilter(level);
+                    setToggled((t) => ({ ...t, [level]: true }));
+                    window.scrollTo(0, 0);
+                  }}
+                >
+                  <strong>
+                    {level === "foundation"
+                      ? "Kana"
+                      : level === "keigo"
+                        ? "Keigo"
+                        : level.toUpperCase()}
+                  </strong>
+                  <span className="measure" aria-hidden="true">
+                    <span
+                      style={{
+                        width: `${all.length ? (done / all.length) * 100 : 0}%`,
+                      }}
+                    />
+                  </span>
+                  <span>
+                    {done} / {all.length}
+                    {complete && <Check aria-label="complete" />}
+                  </span>
+                </button>
+              );
+            })}
+        </nav>
+        <a href="#fieldwork" className="text-button">
+          Beyond the course
+        </a>
+      </div>
+      <div className="index pg-sheet" ref={list}>
+        <div className="index-top">
+          <label htmlFor="course-filter">Show lessons</label>
+          <select
+            id="course-filter"
+            className="library-filter"
+            value={filter}
+            onChange={(e) => setFilter(e.target.value)}
+          >
+            <option value="all">All lessons</option>
+            <option value="foundation">Kana foundation</option>
+            <option value="kana">Kana & sound</option>
+            <option value="phrase">Words & conversations</option>
+            <option value="unfinished">Not finished yet</option>
+            <option value="n5">N5 course</option>
+            <option value="n4">N4 course</option>
+            <option value="n3">N3 course</option>
+            <option value="n2">N2 course</option>
+            <option value="n1">N1 course</option>
+            <option value="keigo">Keigo at work</option>
+          </select>
+        </div>
         {levels
-          .filter((level) => packs.some((p) => levelOf(p.id) === level))
+          .filter(
+            (level) =>
+              packs.some((p) => levelOf(p.id) === level) &&
+              (!levels.includes(filter) || filter === level),
+          )
           .map((level) => {
-            const all = packs
-              .filter((p) => levelOf(p.id) === level)
-              .flatMap((p) => p.lessons);
+            const own = packs.filter((p) => levelOf(p.id) === level);
+            const all = own.flatMap((p) => p.lessons);
             const done = all.filter((l) =>
               completions.some((c) => c.id === l.id),
             ).length;
-            const complete = all.length > 0 && done === all.length;
+            const units = own.filter((p) => p.category !== "vocabulary").length;
             return (
-              <button
-                key={level}
-                className={`path-stop ${level === currentLevel ? "current" : ""} ${complete ? "done" : ""}`}
-                aria-current={level === currentLevel ? "step" : undefined}
-                onClick={() => {
-                  setFilter(level === "foundation" ? "all" : level);
-                  setToggled((t) => ({ ...t, [level]: true }));
-                  requestAnimationFrame(() =>
-                    document
-                      .getElementById(`level-${level}`)
-                      ?.scrollIntoView({ behavior: "smooth", block: "start" }),
+              <details
+                className="course-level"
+                id={`level-${level}`}
+                key={`${level}-${filter}`}
+                open={isOpen(level)}
+                onToggle={(e) => {
+                  const open = e.currentTarget.open;
+                  setToggled((t) =>
+                    t[level] === open ? t : { ...t, [level]: open },
                   );
                 }}
               >
-                <span className="path-label">
-                  {level === "foundation"
-                    ? "Kana"
-                    : level === "keigo"
-                      ? "Keigo"
-                      : level.toUpperCase()}
-                  {complete && <Check aria-label="complete" />}
-                </span>
-                <span className="path-bar" aria-hidden="true">
-                  <span
-                    style={{
-                      width: `${all.length ? (done / all.length) * 100 : 0}%`,
-                    }}
-                  />
-                </span>
-                <small>
-                  {done} / {all.length}
-                </small>
-              </button>
+                <summary>
+                  <h2>{levelNames[level][0]}</h2>
+                  <span className="level-summary">
+                    <span>{levelNames[level][1]}</span>
+                    <small>
+                      {units} {units === 1 ? "unit" : "units"} · {all.length}{" "}
+                      lessons · {done} finished
+                    </small>
+                  </span>
+                </summary>
+                {own.map((p) =>
+                  p.category === "vocabulary" ? (
+                    // A deck's dozen short sets stay folded; units show their lessons.
+                    <section className="course-unit deck-pack" key={p.id}>
+                      <details>
+                        <summary>
+                          <span className="section-title">
+                            <h2>{p.title}</h2>
+                            <small className="deck-count">
+                              {p.lessons.length} sets ·{" "}
+                              {p.lessons.reduce(
+                                (n, x) => n + x.words.length,
+                                0,
+                              )}{" "}
+                              words
+                            </small>
+                          </span>
+                        </summary>
+                        {deckSets(p)}
+                      </details>
+                    </section>
+                  ) : (
+                    <section className="course-unit" key={p.id}>
+                      <div className="section-title">
+                        <h2>{p.title}</h2>
+                        {(() => {
+                          const n = p.lessons.filter((l) =>
+                            completions.some((c) => c.id === l.id),
+                          ).length;
+                          return n > 0 ? (
+                            <small className="unit-status">
+                              {n === p.lessons.length ? <Check /> : null}
+                              {n} / {p.lessons.length} finished
+                            </small>
+                          ) : null;
+                        })()}
+                      </div>
+                      {lessonRows(p)}
+                    </section>
+                  ),
+                )}
+              </details>
             );
           })}
-      </nav>
-      <div className="library-summary">
-        <p>
-          <strong>{packs.length}</strong> content packs ·{" "}
-          <strong>{lessons.length}</strong> lessons · {completions.length}{" "}
-          finished
+        <p className="content-note">
+          These N5–N1 courses and decks are AI-assisted drafts awaiting
+          native-speaker review. Finishing lessons does not establish
+          proficiency; continue reading and listening to real Japanese alongside
+          the course.
         </p>
-        <a href="#fieldwork" className="text-button">
-          Beyond the course
-          <ArrowRight />
-        </a>
       </div>
-      <label htmlFor="course-filter">Show lessons</label>
-      <select
-        id="course-filter"
-        className="library-filter"
-        value={filter}
-        onChange={(e) => setFilter(e.target.value)}
-      >
-        <option value="all">All lessons</option>
-        <option value="kana">Kana & sound</option>
-        <option value="phrase">Words & conversations</option>
-        <option value="unfinished">Not finished yet</option>
-        <option value="n5">N5 course</option>
-        <option value="n4">N4 course</option>
-        <option value="n3">N3 course</option>
-        <option value="n2">N2 course</option>
-        <option value="n1">N1 course</option>
-        <option value="keigo">Keigo at work</option>
-      </select>
-      {levels
-        .filter(
-          (level) =>
-            packs.some((p) => levelOf(p.id) === level) &&
-            (!levels.includes(filter) || filter === level),
-        )
-        .map((level) => {
-          const own = packs.filter((p) => levelOf(p.id) === level);
-          const all = own.flatMap((p) => p.lessons);
-          const done = all.filter((l) =>
-            completions.some((c) => c.id === l.id),
-          ).length;
-          const units = own.filter((p) => p.category !== "vocabulary").length;
-          return (
-            <details
-              className="course-level"
-              id={`level-${level}`}
-              key={`${level}-${filter}`}
-              open={isOpen(level)}
-              onToggle={(e) => {
-                const open = e.currentTarget.open;
-                setToggled((t) =>
-                  t[level] === open ? t : { ...t, [level]: open },
-                );
-              }}
-            >
-              <summary>
-                <h2>{levelNames[level][0]}</h2>
-                <span className="level-summary">
-                  <span>{levelNames[level][1]}</span>
-                  <small>
-                    {units} {level === "foundation" ? "packs" : "units"} ·{" "}
-                    {all.length} lessons · {done} finished
-                  </small>
-                </span>
-              </summary>
-              {own.map((p) =>
-                p.category === "vocabulary" ? (
-                  // A deck's dozen short sets stay folded; units show their lessons.
-                  <section className="course-unit deck-pack" key={p.id}>
-                    <details>
-                      <summary>
-                        <span className="section-title">
-                          <h2>{p.title}</h2>
-                          <small className="deck-count">
-                            {p.lessons.length} sets ·{" "}
-                            {p.lessons.reduce((n, x) => n + x.words.length, 0)}{" "}
-                            words
-                          </small>
-                        </span>
-                      </summary>
-                      {deckSets(p)}
-                    </details>
-                  </section>
-                ) : (
-                  <section className="course-unit" key={p.id}>
-                    <div className="section-title">
-                      <h2>{p.title}</h2>
-                      {(() => {
-                        const n = p.lessons.filter((l) =>
-                          completions.some((c) => c.id === l.id),
-                        ).length;
-                        return n > 0 ? (
-                          <small className="unit-status">
-                            {n === p.lessons.length ? <Check /> : null}
-                            {n} / {p.lessons.length} finished
-                          </small>
-                        ) : null;
-                      })()}
-                    </div>
-                    {lessonRows(p)}
-                  </section>
-                ),
-              )}
-            </details>
-          );
-        })}
-      <p className="content-note">
-        These N5–N1 courses and decks are AI-assisted drafts awaiting
-        native-speaker review. Finishing lessons does not establish proficiency;
-        continue reading and listening to real Japanese alongside the course.
-      </p>
-    </>
+    </div>
   );
 }
 export function Fieldwork() {
@@ -321,7 +352,7 @@ export function Fieldwork() {
           study. These records document practice; they do not certify fluency.
         </p>
       </div>
-      <div className="fieldwork-layout">
+      <div className="two-leaves">
         <form
           onSubmit={async (e) => {
             e.preventDefault();

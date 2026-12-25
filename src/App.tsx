@@ -406,7 +406,7 @@ export default function App() {
           You’re offline. Your saved lessons and progress are right here.
         </div>
       )}
-      {desk && <Machine />}
+      {desk && <Machine night={p.theme === "dark"} />}
       {finished && !sheet && route === "today" && (
         <FinishedPage
           key={finished.title}
@@ -472,7 +472,8 @@ export default function App() {
         <main
           id="main-content"
           className={`app-main ${examFocus ? "exam-focus" : ""}`}
-          data-page={route.split("/")[0]}
+          data-page={route.split(/[/?]/)[0]}
+          key={route.split(/[/?]/)[0]}
         >
           {contentError ? (
             <div className="notice-note" role="alert">

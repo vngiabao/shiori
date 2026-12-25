@@ -138,7 +138,7 @@ export function SyncPanel({ entry = false }: { entry?: boolean }) {
                 Progress sync combines this device’s learning history with your
                 account. Audio, recordings and video files stay on this device.
               </p>
-              <div>
+              <div className="actions">
                 <Button
                   disabled={busy || status.phase === "syncing"}
                   onClick={() =>
@@ -159,7 +159,7 @@ export function SyncPanel({ entry = false }: { entry?: boolean }) {
                   Keep on this device
                 </Button>
               </div>
-              <label>
+              <label className="setting-check">
                 <input
                   type="checkbox"
                   checked={settings?.includeText ?? false}
@@ -167,9 +167,11 @@ export function SyncPanel({ entry = false }: { entry?: boolean }) {
                   onChange={(e) =>
                     void action(() => setPersonalText(e.target.checked))
                   }
-                />{" "}
-                Also sync personal text: saved passages, translations, subtitle
-                lines and study notes
+                />
+                <span>
+                  Also sync personal text: saved passages, translations,
+                  subtitle lines and study notes
+                </span>
               </label>
               <p className="muted">
                 Off by default. Turning this off stops future text transfers; it
