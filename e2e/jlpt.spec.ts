@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
+import { enter, shot } from "./desk";
 const usesSourceFixtures = !process.env.APP_URL || new URL(process.env.APP_URL).port === "5174";
 const questions = JSON.parse(
   fs.readFileSync(
@@ -89,12 +90,7 @@ test("expanded N4 checkpoints rotate and preserve the selected questions through
 });
 
 async function onboard(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await page
-    .getByRole("heading", { name: "Your next letter is ready." })
-    .waitFor();
+  await enter(page);
   await page.goto("/#jlpt/N5");
   await page.getByRole("heading", { name: "JLPT study room." }).waitFor();
 }
@@ -175,7 +171,7 @@ for (const level of ["N2", "N1"] as const)
           ),
         ).toBe(true);
         await page.screenshot({
-          path: "output/n1-bank-reading-375.png",
+          path: shot("output/n1-bank-reading-375.png"),
           fullPage: true,
         });
       }
@@ -371,12 +367,12 @@ for (const width of [320, 375, 768, 1024, 1440])
         ).toHaveAttribute("aria-current", "page");
         if ([375, 1440].includes(width) && level === "N5")
           await page.screenshot({
-            path: `.impeccable/review/jlpt-${level}-${theme}-${width}.png`,
+            path: shot(`.impeccable/review/jlpt-${level}-${theme}-${width}.png`),
             fullPage: true,
           });
         if (width === 1440 && theme === "light" && level === "N1")
           await page.screenshot({
-            path: ".impeccable/review/jlpt-N1-light-1440.png",
+            path: shot(".impeccable/review/jlpt-N1-light-1440.png"),
             fullPage: true,
           });
       }
@@ -407,7 +403,7 @@ test("JLPT exam question and result views have accessible mobile states", async 
     ).violations,
   ).toEqual([]);
   await page.screenshot({
-    path: ".impeccable/review/jlpt-exam-375.png",
+    path: shot(".impeccable/review/jlpt-exam-375.png"),
     fullPage: true,
   });
   for (let i = 0; i < 5; i++)
@@ -422,7 +418,7 @@ test("JLPT exam question and result views have accessible mobile states", async 
     ).violations,
   ).toEqual([]);
   await page.screenshot({
-    path: ".impeccable/review/jlpt-result-375.png",
+    path: shot(".impeccable/review/jlpt-result-375.png"),
     fullPage: true,
   });
 });

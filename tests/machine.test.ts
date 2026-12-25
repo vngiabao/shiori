@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   camera,
+  isLow,
   KEY_X,
   keyFor,
   PAPER_LEFT,
@@ -21,6 +22,9 @@ const sizes: [number, number][] = [
   [1920, 1000],
   [2560, 1300],
   [1280, 480],
+  [1920, 650],
+  [740, 530],
+  [667, 375],
 ];
 const poses: Pose[] = ["arrive", "kana", "work", "page", "day"];
 
@@ -54,6 +58,27 @@ describe("the camera", () => {
         stage.x + stage.width * ((PAPER_LEFT + PAPER_RIGHT) / 2) * stage.scale;
       expect(Math.abs(middle - W / 2)).toBeLessThan(W * 0.02);
     }
+  });
+});
+
+describe("short windows", () => {
+  it("never leave a question less paper than it needs", () => {
+    for (let W = 320; W <= 2600; W += 40)
+      for (let H = 360; H <= 1400; H += 20) {
+        const { sheet, low } = camera("kana", W, H);
+        expect(low).toBe(isLow(W, H));
+        if (!low) expect(sheet.height - sheet.print).toBeGreaterThan(100);
+      }
+  });
+  it("keep the painted keys at every supported window size", () => {
+    for (const [W, H] of [
+      [1366, 650],
+      [1920, 880],
+      [2560, 1180],
+      [390, 844],
+      [375, 667],
+    ])
+      expect(isLow(W, H)).toBe(false);
   });
 });
 

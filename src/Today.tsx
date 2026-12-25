@@ -346,6 +346,9 @@ function RestOfToday({
                   month: "long",
                   day: "numeric",
                 })}
+                {". "}
+                {days.size ? "Welcome back" : "Welcome"}
+                {profile.name === "friend" ? "" : `, ${profile.name}`}.
               </p>
             </div>
             <a className="tw-link" href="#today">
@@ -397,14 +400,19 @@ function RestOfToday({
                         onClick={() =>
                           item.route === "read"
                             ? start(next, mode)
-                            : go(item.route)
+                            : item.route === "listen"
+                              ? start(next, "listening")
+                              : go(item.route)
                         }
                       >
                         <span>
                           <b>{errand[item.route][0]}</b>
                           <small>{errand[item.route][1]}</small>
                         </span>
-                        {item.minutes} min
+                        {(item.route === "read" || item.route === "listen") &&
+                        item.minutes < next.minutes
+                          ? `${item.minutes} of ${next.minutes} min`
+                          : `${item.minutes} min`}
                       </button>
                     </li>
                   ))}

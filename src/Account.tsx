@@ -4,14 +4,9 @@ import { authConfigured } from "./auth";
 // This module is part of the app shell; the worker remains active between routes.
 const stopSyncWorker = authConfigured ? startSync() : undefined;
 if (import.meta.hot) import.meta.hot.dispose(() => stopSyncWorker?.());
-import { useState, useEffect, useRef, useSyncExternalStore } from "react";
-import {
-  flashPose,
-  setPlayful,
-  playfulOn,
-  usePoke,
-  useWatcher,
-} from "./playful";
+import { useState, useEffect, useSyncExternalStore } from "react";
+import { setPlayful, playfulOn } from "./playful";
+import { useDeskState } from "./machine/store";
 import { answerSoundsOn, correctSound, setAnswerSounds } from "./sfx";
 import {
   ArrowRight,
@@ -21,16 +16,16 @@ import {
   Moon,
   Check,
 } from "@phosphor-icons/react";
-import { Brand, Button, Mascot, PageHeading } from "./components";
+import { Button, Mascot, PageHeading, type Pose } from "./components";
 import { db, importBackup } from "./db";
 import { downloadBackup } from "./backup";
 import { brand } from "./brand";
 import { evidence, wordStatus } from "./learning";
-import { stopAudio, configureVoice } from "./audio";
+import { stopAudio, configureVoice, speakReaction } from "./audio";
 import { ReactionLine } from "./Violetto";
 import { Reminder, postCopy } from "./DailyPost";
 import { defaultGoal, goalChoices } from "./post";
-import { lessons, words, stages } from "./content";
+import { courseCatalog, lessons, words, stages } from "./content";
 import { postalProgress } from "./rewards";
 import type {
   Attempt,
@@ -41,10 +36,18 @@ import type {
   MediaAttempt,
 } from "./types";
 export function Welcome() {
-  const mascotRef = useRef<HTMLSpanElement>(null);
-  const [typingName, setTypingName] = useState(false);
-  useWatcher(mascotRef, 1, true);
-  usePoke(mascotRef);
+  const [drawing, setDrawing] = useState<Pose>("welcome");
+  useDeskState({
+    pose: "page",
+    keys: null,
+    resting: [],
+    drawing,
+    line: null,
+    held: false,
+    greet: () => {
+      speakReaction("welcome", true).catch(() => undefined);
+    },
+  });
   const syncStatus = useSyncExternalStore(
     subscribeSync,
     getSyncStatus,
@@ -84,105 +87,105 @@ export function Welcome() {
   }
   return (
     <div className="welcome">
-      <main className="welcome-entry-layout">
+      <header className="tw-bar">
+        <span className="tw-brand">{brand.name.toLowerCase()}</span>
+        <span className="welcome-motto">A quieter way into Japanese.</span>
+      </header>
+      <main id="main-content">
         <section
-          className="welcome-showcase pg-cloth"
-          aria-label="Meet Violetto"
-        >
-          <div className="welcome-bubble">
-            <ReactionLine kind="welcome" compact />
-          </div>
-          <Mascot
-            ref={mascotRef}
-            size={300}
-            pose={typingName ? "write" : "welcome"}
-          />
-        </section>
-        <section
-          className="welcome-form pg-sheet"
+          className="tw-sheet is-page"
           onPointerOver={(e) => {
             // She points toward whichever way in you are considering.
-            if (
-              (e.target as Element).closest("button") &&
-              mascotRef.current &&
-              !typingName
-            )
-              flashPose(mascotRef.current, "point", 1300);
+            if (step === 0)
+              setDrawing(
+                (e.target as Element).closest("button") ? "point" : "welcome",
+              );
           }}
         >
-          <Brand />
           {step === 0 ? (
-            <>
+            <div className="tw-task welcome-first">
               <h1>
-                Every word,
-                <br />a little closer.
+                Every word, <br />a little closer.
               </h1>
-              <p>
-                Read your first kana. Hear the words take shape. With Violetto,
-                work towards the stories and songs you want to understand.
-              </p>
-              {syncStatus.account ? (
-                <>
-                  <p>Signed in as {syncStatus.account.email}</p>
-                  <Button onClick={() => setStep(1)}>
-                    Continue to study
-                    <ArrowRight />
-                  </Button>
-                  <small>
-                    Choose your learning path next. Your current sync choice is
-                    kept. You can change it later in Settings.
-                  </small>
-                  <details>
-                    <summary>Cloud sync options</summary>
+              <div className="welcome-words">
+                <p>
+                  Read your first kana. Hear the words take shape. With
+                  Violetto, work towards the stories and songs you want to
+                  understand.
+                </p>
+                <ReactionLine kind="welcome" />
+              </div>
+              <div className="welcome-ways">
+                {syncStatus.account ? (
+                  <>
+                    <p>Signed in as {syncStatus.account.email}</p>
+                    <Button onClick={() => setStep(1)}>
+                      Continue to study
+                      <ArrowRight />
+                    </Button>
+                    <small>
+                      Choose your learning path next. Your current sync choice
+                      is kept. You can change it later in Settings.
+                    </small>
+                    <details>
+                      <summary>Cloud sync options</summary>
+                      <SyncPanel entry />
+                    </details>
+                  </>
+                ) : (
+                  <>
                     <SyncPanel entry />
-                  </details>
-                </>
-              ) : (
-                <>
-                  <SyncPanel entry />
-                  <div className="welcome-divider">
-                    <span>or</span>
-                  </div>
-                  <Button secondary onClick={() => setStep(1)}>
-                    Start without an account
-                    <ArrowRight />
-                  </Button>
-                  <small>
-                    Guest progress stays in this browser. With cloud sync, you
-                    choose whether to add this device’s history to your account.
-                  </small>
-                </>
-              )}
-            </>
+                    <div className="welcome-divider">
+                      <span>or</span>
+                    </div>
+                    <Button secondary onClick={() => setStep(1)}>
+                      Start without an account
+                      <ArrowRight />
+                    </Button>
+                    <small>
+                      Guest progress stays in this browser. With cloud sync, you
+                      choose whether to add this device’s history to your
+                      account.
+                    </small>
+                  </>
+                )}
+              </div>
+            </div>
           ) : (
             <form
+              className="tw-task welcome-start"
               onSubmit={(e) => {
                 e.preventDefault();
                 begin();
               }}
             >
-              <h2>Make yourself at home.</h2>
-              <label htmlFor="name">What should Violetto call you?</label>
-              <input
-                id="name"
-                value={name}
-                maxLength={40}
-                autoComplete="given-name"
-                onChange={(e) => setName(e.target.value)}
-                onFocus={() => setTypingName(true)}
-                onBlur={() => {
-                  setTypingName(false);
+              <h1>Make yourself at home.</h1>
+              <div>
+                <label htmlFor="name">What should Violetto call you?</label>
+                <input
+                  id="name"
+                  value={name}
+                  maxLength={40}
+                  autoComplete="given-name"
+                  onChange={(e) => setName(e.target.value)}
+                  onFocus={() => setDrawing("write")}
                   // A name to address you by: she bows.
-                  if (name.trim())
-                    window.setTimeout(
-                      () =>
-                        mascotRef.current &&
-                        flashPose(mascotRef.current, "bow", 1800),
-                      0,
-                    );
-                }}
-                placeholder="Your name (optional)"
-              />
+                  onBlur={() => setDrawing(name.trim() ? "bow" : "welcome")}
+                  placeholder="Your name (optional)"
+                />
+                <label htmlFor="minutes">A little time each day</label>
+                <select
+                  id="minutes"
+                  value={minutes}
+                  onChange={(e) => setMinutes(Number(e.target.value))}
+                >
+                  {[10, 20, 30, 45, 60].map((n) => (
+                    <option key={n} value={n}>
+                      {n} minutes
+                    </option>
+                  ))}
+                </select>
+              </div>
               <fieldset>
                 <legend>How would you like to begin?</legend>
                 {(
@@ -222,34 +225,20 @@ export function Welcome() {
                   </label>
                 ))}
               </fieldset>
-              <label htmlFor="minutes">A little time each day</label>
-              <select
-                id="minutes"
-                value={minutes}
-                onChange={(e) => setMinutes(Number(e.target.value))}
-              >
-                {[10, 20, 30, 45, 60].map((n) => (
-                  <option key={n} value={n}>
-                    {n} minutes
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" disabled={busy}>
-                Open my first letter
-                <ArrowRight />
-              </Button>
-              <small>
-                You can change your path and study time whenever you like.
-              </small>
-              {error && <p role="alert">{error}</p>}
+              <div className="welcome-open">
+                <Button type="submit" disabled={busy}>
+                  Open my first letter
+                  <ArrowRight />
+                </Button>
+                <small>
+                  You can change your path and study time whenever you like.
+                </small>
+                {error && <p role="alert">{error}</p>}
+              </div>
             </form>
           )}
         </section>
       </main>
-      <footer>
-        <span>{brand.name} · 栞</span>
-        <span>A quieter way into Japanese.</span>
-      </footer>
     </div>
   );
 }
@@ -476,9 +465,8 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
                 <span>
                   Playful touches
                   <small>
-                    A paper crane, postmarks where you click, typewriter keys
-                    and the seasons on Today. Off when your device reduces
-                    motion.
+                    A paper crane, postmarks where you click and typewriter keys
+                    that answer. Off when your device reduces motion.
                   </small>
                 </span>
               </label>
@@ -647,8 +635,8 @@ export function Progress({
             </tbody>
           </table>
           <small>
-            Answer history is not a fluency score. Speaking practice and reading
-            recall do not demonstrate pronunciation accuracy.
+            This counts answers. It can’t hear your pronunciation or measure
+            fluency.
           </small>
           <h2>Kana</h2>
           {kanaStates.map((s) => (
@@ -666,8 +654,8 @@ export function Progress({
             </div>
           ))}
           <small>
-            Secure means at least 3 unaided successes and FSRS stability of 7+
-            days, not permanent mastery.
+            Secure: right 3 times on your own, and still remembered after a
+            week.
           </small>
           <h2>Media</h2>
           <div className="ledger-row">
@@ -682,9 +670,7 @@ export function Progress({
             <span>Without transcript</span>
             <strong>{media.filter((m) => !m.transcript).length}</strong>
           </div>
-          <small>
-            Self-reported encounters, not comprehension or JLPT predictions.
-          </small>
+          <small>Only what you logged yourself.</small>
         </div>
         <div className="binding" aria-hidden="true">
           {Array.from({ length: 6 }, (_, i) => (
@@ -724,8 +710,8 @@ export function Progress({
           </a>
           <h2>The route ahead</h2>
           <p>
-            JLPT mapping pending. Later stages are the course roadmap; the
-            foundation is available now.
+            Lessons are ready from kana to N1. No teacher has checked their JLPT
+            match yet, so a finished stage isn’t proof of a level.
           </p>
           <ol className="journey-list">
             {stages.map(([title, detail, level], i) => (
@@ -735,7 +721,9 @@ export function Progress({
                   <strong>{title}</strong>
                   <span>{detail}</span>
                   <small>
-                    {i === 0 ? "Available now" : `${level} · planned`}
+                    {stageLessons(level)
+                      ? `${level} · ${stageLessons(level)} lessons ready`
+                      : level}
                   </small>
                 </span>
               </li>
@@ -746,6 +734,17 @@ export function Progress({
     </>
   );
 }
+
+/** Lessons written for a stage; a stage between two levels has none of its own. */
+const stageLessons = (level: string) => {
+  const id =
+    level === "Foundation"
+      ? "foundation"
+      : /^(N[1-5]) alignment$/.exec(level)?.[1].toLowerCase();
+  return courseCatalog
+    .filter((p) => (/^(n[1-5]|keigo)-/.exec(p.id)?.[1] ?? "foundation") === id)
+    .reduce((n, p) => n + p.lessons.length, 0);
+};
 
 /** Opt-in download of every lesson clip, so study works with no connection. */
 function OfflineAudio() {

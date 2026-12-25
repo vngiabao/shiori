@@ -245,8 +245,8 @@
     stroke: var(--ink);
   }
   .stroke-number {
-    font: 600 7px var(--font-ui, sans-serif);
-    fill: var(--ribbon);
+    font: 600 8px var(--font-ui, sans-serif);
+    fill: var(--tw-soft);
   }
   .stroke-demo figcaption {
     display: flex;
@@ -451,19 +451,6 @@
     color: var(--ink-2);
   }
 
-  /* ───────── Palette pass: every hue has one job, on every page ─────────
-   Prussian blue carries structure and actions. Ribbon red marks a page's
-   title and the numbered steps. Violet means "Violetto" and "you are here".
-   Emerald means done or correct. Gold stays on postmarks and the seal. */
-  body {
-    background: linear-gradient(
-        180deg,
-        color-mix(in srgb, var(--violet-wash) 55%, var(--paper)) 0,
-        var(--paper) 480px
-      )
-      fixed;
-  }
-
   /* ───────── Installed on iPhone: content below the status bar and notch ─────────
    The status bar is translucent, so a navy strip sits behind it on every
    screen (light text stays readable) and the page starts beneath it.
@@ -473,7 +460,7 @@
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
-  body::before {
+  html::before {
     content: "";
     position: fixed;
     z-index: 1000;
@@ -497,9 +484,9 @@
     width: 58px;
     height: 58px;
     margin: -29px 0 0 -29px;
-    border: 3px double var(--ribbon);
+    border: 3px double var(--tw-blue);
     border-radius: 50%;
-    color: var(--ribbon);
+    color: var(--tw-blue);
     font: 600 24px/1 var(--font-japanese);
     mix-blend-mode: multiply;
     will-change: transform, opacity;
@@ -522,6 +509,9 @@
   }
   .paper-crane.shown {
     opacity: 1;
+  }
+  .paper-crane.shown.shy {
+    opacity: 0;
   }
   .paper-crane .crane-paper {
     fill: var(--card);
@@ -563,7 +553,7 @@
     position: absolute;
     top: -6px;
     left: 30px;
-    font: italic 600 13px var(--font-ui);
+    font: 600 14px var(--font-ui);
     color: var(--violet);
     opacity: 0;
   }
@@ -584,28 +574,10 @@
     }
   }
 
-  /* The season drifting across Today's opening. */
-  .season-layer {
-    position: absolute;
-    inset: -40px -20px 0;
-    z-index: 0;
-    overflow: hidden;
-    pointer-events: none;
-  }
-  .season-bit {
-    position: absolute;
-    top: 0;
-    left: 0;
-    width: 14px;
-    height: 14px;
-    opacity: 0.7;
-  }
-
   /* The letter's wax seal, broken as it opens. */
 
   @media (prefers-reduced-motion: reduce) {
     .paper-crane,
-    .season-layer,
     .stamp-layer {
       display: none;
     }

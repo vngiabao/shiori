@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { enter, shot } from "./desk";
 const manifest = JSON.parse(
   readFileSync("src/generated/audio.json", "utf8"),
 ) as Record<string, string>;
@@ -18,12 +19,7 @@ test("rain and candy buttons choose distinct native recordings", async ({
       return Promise.resolve();
     };
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await page
-    .getByRole("heading", { name: "Your next letter is ready." })
-    .waitFor();
+  await enter(page);
   await page.goto("/#listen");
   const pair = page.locator(".pitch-pair");
   for (const [index, text] of ["雨", "飴"].entries()) {
@@ -61,7 +57,7 @@ test("rain and candy buttons choose distinct native recordings", async ({
     expect(row.seconds).toBeLessThan(1);
   }
   await page.screenshot({
-    path: "output/pitch-contrast-desktop.png",
+    path: shot("output/pitch-contrast-desktop.png"),
     fullPage: true,
   });
 });

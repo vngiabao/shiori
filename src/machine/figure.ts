@@ -30,11 +30,11 @@ const cells: Record<Pose, [left: number, right: number, foot: number]> = {
   point: [0.165, 0.9, 0.954],
 };
 /** Places a cell so her feet are on the line and her middle on the mark. */
-export function figureBox(pose: Pose, height: number) {
+export function figureBox(pose: Pose, height: number, middle = 0) {
   const size = height / 0.945;
   const [left, right, foot] = cells[pose];
   return {
-    left: -size * ((left + right) / 2),
+    left: middle - size * ((left + right) / 2),
     bottom: -size * (1 - foot),
   };
 }

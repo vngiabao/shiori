@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import type { Locator } from "@playwright/test";
+import { enter, options, leave, meetAll, shot } from "./desk";
 // Decks fold to one line in the library; open the deck, then its first set.
 async function openDeckRead(unit: Locator) {
   const summary = unit.locator("details > summary").first();
@@ -20,12 +21,7 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
   page,
 }) => {
   test.setTimeout(90000);
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await enter(page);
   await page.goto("/#library");
   await page.getByLabel("Show lessons").selectOption("n5");
   const deck = page.locator(".course-unit").filter({
@@ -93,19 +89,18 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
       ).toEqual([]);
       if ([375, 1440].includes(width))
         await page.screenshot({
-          path: `.impeccable/review/deck-example-${theme}-${width}.png`,
+          path: shot(`.impeccable/review/deck-example-${theme}-${width}.png`),
           fullPage: true,
         });
     }
   }
-  await page.getByRole("button", { name: "I’ve met these" }).click();
-  await page.getByRole("button", { name: "I’ve met these" }).click();
+  await meetAll(page);
   await expect(
     page.getByRole("heading", { name: "New words", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator(".word-example")).toHaveCount(0);
-  await expect(page.locator(".answer-option")).toHaveCount(4);
-  await page.getByRole("button", { name: "Leave lesson" }).click();
+  await expect(options(page)).toHaveCount(4);
+  await leave(page);
   await page.goto("/#library");
   await page.getByLabel("Show lessons").selectOption("n4");
   await openDeckRead(
@@ -141,7 +136,7 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
         .analyze()
     ).violations,
   ).toEqual([]);
-  await page.getByRole("button", { name: "Leave lesson" }).click();
+  await leave(page);
   for (const [number, sentence, meaning] of [
     [
       1,
@@ -238,11 +233,10 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     ).toBe(true);
-    await page.getByRole("button", { name: "I’ve met these" }).click();
-    await page.getByRole("button", { name: "I’ve met these" }).click();
+    await meetAll(page);
     await expect(page.locator(".word-example")).toHaveCount(0);
-    await expect(page.locator(".answer-option")).toHaveCount(4);
-    await page.getByRole("button", { name: "Leave lesson" }).click();
+    await expect(options(page)).toHaveCount(4);
+    await leave(page);
   }
 });
 
@@ -251,11 +245,7 @@ for (const level of ["n2", "n1"]) {
     page,
   }) => {
     test.setTimeout(90000);
-    await page.goto("/");
-    await page
-      .getByRole("button", { name: "Start without an account" })
-      .click();
-    await page.getByRole("button", { name: "Open my first letter" }).click();
+    await enter(page);
     const decks = fs
       .readdirSync("content/packs")
       .filter((name) => new RegExp(`^${level}-vocab-\\d+\\.json$`).test(name))
@@ -327,15 +317,14 @@ for (const level of ["n2", "n1"]) {
           ).violations,
         ).toEqual([]);
         await page.screenshot({
-          path: `.impeccable/review/${pack.id}-example-${theme}-${[320, 375, 1440][index]}.png`,
+          path: shot(`.impeccable/review/${pack.id}-example-${theme}-${[320, 375, 1440][index]}.png`),
           fullPage: true,
         });
       }
-      await page.getByRole("button", { name: "I’ve met these" }).click();
-      await page.getByRole("button", { name: "I’ve met these" }).click();
+      await meetAll(page);
       await expect(page.locator(".word-example")).toHaveCount(0);
-      await expect(page.locator(".answer-option")).toHaveCount(4);
-      await page.getByRole("button", { name: "Leave lesson" }).click();
+      await expect(options(page)).toHaveCount(4);
+      await leave(page);
     }
   });
 }

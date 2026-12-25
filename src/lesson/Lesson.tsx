@@ -37,7 +37,7 @@ import { dialogueTake, playDialogue, playDialogueLine } from "../dialogueAudio";
 import { kanaKind } from "../kana";
 import { KanaAid } from "../KanaAid";
 import { romajiVisible } from "../learning";
-import type { Mark, Pose } from "../machine/geometry";
+import { isLow, type Mark, type Pose } from "../machine/geometry";
 import { still, strike, talking, useDeskState } from "../machine/store";
 import { reactionFor, type Reaction } from "../persona";
 import { lessonOpen, setSoundOff, useSoundOff } from "../quiet";
@@ -92,9 +92,12 @@ export function Lesson({
   const [s, setState] = useState<PageState>(page.state);
   const patch = (next: Partial<PageState>) =>
     setState((now) => ({ ...now, ...next }));
-  const quiet = useSoundOff();
+  const soundOff = useSoundOff();
+  const quiet = soundOff || Boolean(s.silent);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  /** The recording failed: a listening question can't be answered unheard. */
+  const [unheard, setUnheard] = useState(false);
   const [speaking, setSpeaking] = useState(-1);
   const saving = useRef(false);
   const settledAt = useRef(0);
@@ -147,11 +150,22 @@ export function Lesson({
 
   useEffect(() => lessonOpen(), []);
   useEffect(() => savePage({ ...page, state: s }), [page, s]);
+  // A conversation read with sound off was read, even if sound comes back.
+  const readScene = quiet
+    ? step.kind === "scene"
+      ? step.dialogue.id
+      : q?.scene?.id
+    : undefined;
+  useEffect(() => {
+    if (readScene && !s.peeked.includes(readScene))
+      patch({ peeked: [...s.peeked, readScene] });
+  }, [readScene]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Sound ── */
   const hear = useCallback(async () => {
     if (!q?.hear && step.kind !== "scene") return;
     setError("");
+    setUnheard(false);
     try {
       if (step.kind === "scene") {
         await playDialogue(step.dialogue, (n) => {
@@ -180,6 +194,7 @@ export function Lesson({
     } catch (e) {
       talking(false);
       setSpeaking(-1);
+      if ((e as Error).name !== "AbortError") setUnheard(true);
       if ((e as Error).name !== "AbortError")
         setError(
           step.kind === "scene"
@@ -194,6 +209,7 @@ export function Lesson({
     stopLines();
     setSpeaking(-1);
     setError("");
+    setUnheard(false);
     if (!quiet && s.verdict === null && s.tries === 0) {
       const listens =
         step.kind === "scene" ||
@@ -231,8 +247,10 @@ export function Lesson({
   }
 
   /* ── Answering ── */
+  const deaf =
+    unheard && !quiet && !s.help && !peeked && q?.skill === "listening";
   function choose(n: number) {
-    if (!q || busy || done || s.out.includes(n)) return;
+    if (!q || busy || done || deaf || s.out.includes(n)) return;
     keySound();
     strike();
     if (q.onKeys) return void check(n);
@@ -246,15 +264,16 @@ export function Lesson({
     heading.current?.focus({ preventScroll: true });
   }
   const ready =
-    step.kind === "scene"
-      ? s.heard || s.read
+    !deaf &&
+    (step.kind === "scene"
+      ? quiet || s.heard || s.read
       : !q
         ? true
         : q.tiles.length
           ? s.picked.length === q.tiles.length
           : q.typed !== undefined
             ? Boolean(s.typed.trim())
-            : s.choice !== null;
+            : s.choice !== null);
 
   async function check(picked = s.choice) {
     if (!q || saving.current || done) return;
@@ -488,7 +507,7 @@ export function Lesson({
             out: s.out,
             lift: s.help && !done ? q.answer : null,
             hit: done ? q.answer : null,
-            live: !done && !busy,
+            live: !done && !busy && !deaf,
             press: choose,
           }
         : null,
@@ -607,14 +626,17 @@ export function Lesson({
         </button>
         <button
           className="tw-sound"
-          aria-pressed={quiet}
+          aria-pressed={soundOff}
           aria-label="Sound off: read instead of listening"
           onClick={() => {
             stopAudio();
-            setSoundOff(!quiet);
+            // What was already read can't become a listening question.
+            if (soundOff && step.kind === "scene") patch({ read: true });
+            else if (soundOff && q && !done) patch({ silent: true });
+            setSoundOff(!soundOff);
           }}
         >
-          {quiet ? "Sound off" : "Sound on"}
+          {soundOff ? "Sound off" : "Sound on"}
         </button>
         <span className="tw-lesson-title">{page.title}</span>
         <Ruler at={s.i + (done ? 1 : 0)} of={steps.length} />
@@ -743,15 +765,16 @@ export function Lesson({
                   ))}
                 </div>
               )}
-              {done &&
-                step.kind === "exercise" &&
-                step.lastForScene &&
-                q.scene && (
-                  <details className="tw-transcript">
-                    <summary>Read what was said</summary>
-                    <SaidLines dialogue={q.scene} ruby meaning />
-                  </details>
-                )}
+              {/* Its room is kept from the start, so an answer moves nothing. */}
+              {step.kind === "exercise" && step.lastForScene && q.scene && (
+                <details
+                  className="tw-transcript"
+                  style={done ? undefined : { visibility: "hidden" }}
+                >
+                  <summary>Read what was said</summary>
+                  {done && <SaidLines dialogue={q.scene} ruby meaning />}
+                </details>
+              )}
             </>
           ) : null}
           {error && (
@@ -1278,13 +1301,12 @@ function useWindowHeight() {
   return height;
 }
 function useLow() {
-  const query = "(max-height: 519px)";
-  const [low, setLow] = useState(() => matchMedia(query).matches);
+  const read = () => isLow(window.innerWidth, window.innerHeight);
+  const [low, setLow] = useState(read);
   useEffect(() => {
-    const m = matchMedia(query);
-    const on = () => setLow(m.matches);
-    m.addEventListener("change", on);
-    return () => m.removeEventListener("change", on);
+    const on = () => setLow(read());
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
   }, []);
   return low;
 }

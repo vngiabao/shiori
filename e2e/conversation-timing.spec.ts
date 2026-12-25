@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { enter, openLesson, meetAll, advance, title, go, leave } from "./desk";
 const pack = JSON.parse(readFileSync("content/packs/n2-u08.json", "utf8"));
 const dialogue = pack.dialogues[0];
 
@@ -18,23 +19,12 @@ test("real production dialogue recordings overlap on the audio clock and leaving
       state.stops++; stop.call(this, at);
     };
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(page.getByRole("heading", { name: "Your next letter is ready." })).toBeVisible();
-  await page.goto("/#library");
-  await page.getByLabel("Show lessons").selectOption("n2");
-  await page.locator(".course-lessons > div").filter({ hasText: pack.lessons[0].title }).getByRole("button", { name: "Read", exact: true }).click();
-  await expect(page.getByRole("button", { name: "I’ve met these" })).toBeVisible();
-  const counter = page.locator(".lesson-top > span").last();
-  for (let i = 0; i < 20; i++) {
-    const meet = page.getByRole("button", { name: "I’ve met these" });
-    if (!(await meet.count())) break;
-    const before = await counter.textContent();
-    await meet.click(); await expect(counter).not.toHaveText(before!);
-  }
-  await page.getByRole("button", { name: "Hear it in context" }).click();
-  await expect(page.getByRole("heading", { name: "Listen to the conversation." })).toBeVisible();
+  await enter(page);
+  await openLesson(page, "n2", pack.lessons[0].title);
+  await meetAll(page);
+  await expect(title(page)).toHaveText("Notice how this works.");
+  await advance(page);
+  await expect(title(page)).toHaveText("Listen first. No words yet.");
   // No replay click: the first production mount must start by itself.
   await expect.poll(() => page.evaluate(() => (window as any).timingEvidence.starts.length)).toBe(dialogue.lines.length);
   const scheduled = await page.evaluate(() => (window as any).timingEvidence.starts as { start: number; duration: number; rate: number }[]);
@@ -42,8 +32,10 @@ test("real production dialogue recordings overlap on the audio clock and leaving
     expect(scheduled[i + 1].start - scheduled[i].start).toBeCloseTo(scheduled[i].duration + (dialogue.lines[i].gapAfterMs ?? 380) / 1000, 4);
   expect(dialogue.lines.some((line: any) => line.gapAfterMs < 0)).toBe(true);
   expect(scheduled.every(line => line.rate === 1)).toBe(true);
-  await expect(page.getByRole("button", { name: "Answer questions" })).toBeDisabled();
-  await page.getByRole("button", { name: "Leave lesson" }).click();
+  // Nothing can be answered until the conversation has been heard to its end.
+  await expect(go(page)).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Answer questions" })).toHaveCount(0);
+  await leave(page);
   await expect.poll(() => page.evaluate(() => (window as any).timingEvidence.stops)).toBe(dialogue.lines.length);
   const completed = await page.evaluate(() => new Promise<number>((resolve, reject) => {
     const request = indexedDB.open("shiori-japanese-v1");

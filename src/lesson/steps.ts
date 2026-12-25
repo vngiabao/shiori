@@ -224,6 +224,12 @@ export function buildReviewSteps(
           ? { kind: "kana", word, skill: m.skill, keys: reviewKeys(word) }
           : { kind: "check", word, skill: m.skill },
       );
+    else if (m.skill === "politeness") {
+      const ex = exercises.find(
+        (x) => x.skill === "politeness" && x.words.includes(m.itemId),
+      );
+      if (ex) steps.push({ kind: "exercise", ex, lastForScene: true });
+    } else steps.push(...buildWordSteps([m.itemId], m.skill));
   }
   return steps;
 }

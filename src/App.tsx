@@ -21,7 +21,11 @@ import {
   Gear,
   ArrowRight,
   X,
+  Compass,
   EnvelopeSimple,
+  PenNib,
+  Stamp,
+  Waveform,
   GraduationCap,
 } from "@phosphor-icons/react";
 import { db } from "./db";
@@ -44,7 +48,15 @@ const JlptRoom = lazy(() =>
   import("./Jlpt").then((m) => ({ default: m.JlptRoom })),
 );
 const Watch = lazy(() => import("./Watch").then((m) => ({ default: m.Watch })));
-const routeFallback = <p role="status">Opening…</p>;
+const routeFallback = <Opening>Opening…</Opening>;
+function Opening({ children }: { children: string }) {
+  return (
+    <div className="opening pg-sheet">
+      <Mascot pose="read" size={150} />
+      <p role="status">{children}</p>
+    </div>
+  );
+}
 import { FinishedPage } from "./lesson/FinishedPage";
 import { Lesson as LessonSheet, type Finished } from "./lesson/Lesson";
 import {
@@ -101,12 +113,12 @@ const current = (route: string, id: string) =>
     : undefined;
 const extraNav = [
   ["letters", "Letters", EnvelopeSimple],
-  ["fieldwork", "Beyond the course", EnvelopeSimple],
+  ["fieldwork", "Beyond the course", Compass],
   ["dictionary", "Dictionary", MagnifyingGlass],
   ["settings", "Settings", Gear],
-  ["companion", "Violetto", EnvelopeSimple],
-  ["postmarks", "Postmark collection", EnvelopeSimple],
-  ["voice", "Violetto's voice", Headphones],
+  ["companion", "Violetto", PenNib],
+  ["postmarks", "Postmark collection", Stamp],
+  ["voice", "Violetto's voice", Waveform],
 ] as const;
 export default function App() {
   useSyncExternalStore(subscribeContent, contentRevision, contentRevision);
@@ -338,7 +350,6 @@ export default function App() {
   function leave() {
     setSheet(null);
     stopAudio();
-    if (route !== "today") go("today");
   }
   if (!state)
     return (
@@ -347,7 +358,15 @@ export default function App() {
         <p>Opening your desk…</p>
       </div>
     );
-  if (!state.profile) return <Welcome />;
+  // The same machine from the first page on: when the form is done, the camera
+  // draws back from the sheet to Today.
+  if (!state.profile)
+    return (
+      <>
+        <Machine key="machine" night={false} figure="Violetto" />
+        <Welcome key="welcome" />
+      </>
+    );
   const p = state.profile;
   const desk = Boolean(sheet) || route === "today" || route === "rest";
   const props = { memories: state.memories, attempts: state.attempts, start };
@@ -406,7 +425,7 @@ export default function App() {
           You’re offline. Your saved lessons and progress are right here.
         </div>
       )}
-      {desk && <Machine night={p.theme === "dark"} />}
+      {desk && <Machine key="machine" night={p.theme === "dark"} />}
       {finished && !sheet && route === "today" && (
         <FinishedPage
           key={finished.title}
@@ -476,7 +495,7 @@ export default function App() {
           key={route.split(/[/?]/)[0]}
         >
           {contentError ? (
-            <div className="notice-note" role="alert">
+            <div className="shelf-opening pg-sheet" role="alert">
               <p>{contentError}</p>
               <Button secondary onClick={() => location.reload()}>
                 Reload Shiori
@@ -484,7 +503,7 @@ export default function App() {
             </div>
           ) : null}
           {(readyKey !== requiredKey && !contentError) || contentBusy ? (
-            <p role="status">Opening your lessons…</p>
+            <Opening>Opening your lessons…</Opening>
           ) : route === "read" ? (
             <Read {...props} openLetter={(id) => go("letter/" + id)} />
           ) : route === "letters" ? (
@@ -561,8 +580,17 @@ export default function App() {
             <Companion />
           ) : (
             <>
-              <PageHeading title="This page could not be found." />
-              <Button onClick={() => go("today")}>Back to Today</Button>
+              <PageHeading title="This page isn’t here." />
+              <div className="lost">
+                <Mascot pose="glance" size={210} />
+                <div>
+                  <p>
+                    The address may have changed. Your progress is safe, and
+                    your letter is still on Today.
+                  </p>
+                  <Button onClick={() => go("today")}>Back to Today</Button>
+                </div>
+              </div>
             </>
           )}
         </main>
@@ -589,6 +617,9 @@ export default function App() {
             <button
               aria-expanded={more}
               aria-controls="study-navigation"
+              data-here={
+                mobileTabs.some((id) => current(route, id)) ? undefined : ""
+              }
               onClick={toggleMore}
             >
               More

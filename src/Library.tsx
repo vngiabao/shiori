@@ -348,8 +348,8 @@ export function Fieldwork() {
         <h2>The practice that travels with you.</h2>
         <p>
           {sessions.length} encounters logged ·{" "}
-          {sessions.reduce((s, x) => s + x.minutes, 0)} minutes of self-reported
-          study. These records document practice; they do not certify fluency.
+          {sessions.reduce((s, x) => s + x.minutes, 0)} minutes you noted
+          yourself.
         </p>
       </div>
       <div className="two-leaves">

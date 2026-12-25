@@ -1,17 +1,9 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { arrived, enter, shot } from "./desk";
 
 // Intercept actual module requests; production offline behaviour has its own worker test.
 test.use({ serviceWorkers: "block" });
-
-async function enter(page: import("@playwright/test").Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-}
 
 test("a first learner loads no advanced levels; opening N1 loads its prerequisites", async ({
   page,
@@ -84,14 +76,12 @@ test("a failed course download keeps the library and navigation usable", async (
       ).violations,
     ).toEqual([]);
     await page.screenshot({
-      path: `output/course-loading-error-${width}.png`,
+      path: shot(`output/course-loading-error-${width}.png`),
       fullPage: false,
     });
   }
   await page.goto("/#today");
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await arrived(page);
   await expect(page.getByRole("alert")).toHaveCount(0);
 });
 
@@ -147,17 +137,13 @@ test("leaving during a download cannot open the old lesson later", async ({
     .click();
   await started;
   await page.goto("/#today");
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await arrived(page);
   release();
   await page.waitForResponse(/level-n1\.ts|course-n1-/);
   await expect(
     page.getByRole("button", { name: "Leave lesson", exact: true }),
   ).toHaveCount(0);
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await arrived(page);
 });
 
 test("returning advanced progress loads its words without changing the saved record", async ({
@@ -188,9 +174,7 @@ test("returning advanced progress loads its words without changing the saved rec
   const requests: string[] = [];
   page.on("request", (r) => requests.push(r.url()));
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await arrived(page);
   expect(requests.some((url) => /level-n3\.ts|course-n3-/.test(url))).toBe(
     true,
   );
@@ -218,4 +202,24 @@ test("returning advanced progress loads its words without changing the saved rec
     saved.id,
   );
   expect(record).toEqual(saved);
+});
+
+test("the kanji reference opens before the course levels have arrived", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await enter(page);
+  // Levels crawl in: the reference must not wait for them, or break on them.
+  await page.route(/level-n[1-5]\.ts|course-n[1-5]-/, async (route) => {
+    await new Promise((ok) => setTimeout(ok, 1500));
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto("/#read");
+  await page.getByRole("button", { name: /^Kanji/ }).click();
+  await expect(page.locator(".kanji-list details").first()).toBeVisible();
+  await page.locator(".kanji-list summary").first().click();
+  await page.waitForTimeout(2500);
+  await expect(page.locator(".kanji-list details").first()).toBeVisible();
+  expect(errors).toEqual([]);
 });

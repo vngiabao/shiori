@@ -1,46 +1,49 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-async function onboard(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Bao");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-}
+import { asked, enter, begin, meetLetters, answerVowel, advance, finishedPage, tally, saved, shot } from "./desk";
+const onboard = (page: Page) => enter(page, "Bao");
 test("guest onboarding, a complete lesson, local persistence and review evidence", async ({
   page,
 }) => {
   await onboard(page);
-  await page.getByRole("button", { name: "Begin lesson", exact: true }).click();
-  for (const [i, correct] of ["a", "i", "u", "e", "o"].entries()) {
-    await page.getByRole("button", { name: "Ready to try" }).click();
-    if (i === 0)
-      await page.getByRole("button", { name: "Show romaji" }).click();
-    if (i % 2)
-      await page.getByRole("button", { name: "Play Japanese" }).click();
-    await page
-      .locator(".answer-option")
-      .filter({
-        hasText: new RegExp(`^[1-4]${i % 2 ? "あいうえお"[i] : correct}$`),
-      })
-      .click();
-    await page
-      .getByRole("button", { name: "Check answer", exact: true })
-      .click();
-    await page
-      .getByRole("button", {
-        name: "Continue",
-        exact: true,
-      })
-      .click();
+  await begin(page);
+  await meetLetters(page);
+  const order: Awaited<ReturnType<typeof answerVowel>>[] = [];
+  for (let i = 0; i < 5; i++) {
+    order.push(await answerVowel(page, { help: i === 0 }));
+    await advance(page);
   }
+  // Every vowel comes back once, by eye and by ear in turn.
+  expect(new Set(order.map((q) => q.glyph)).size).toBe(5);
+  expect(order.map((q) => q.skill)).toEqual([
+    "reading",
+    "listening",
+    "reading",
+    "listening",
+    "reading",
+  ]);
   await expect(
-    page.getByRole("heading", { name: "A little closer." }),
+    finishedPage(page).getByRole("heading", { name: "You wrote this page." }),
   ).toBeVisible();
-  await expect(page.getByText("4 unaided answers")).toBeVisible();
-  await expect(page.getByText("1 with support")).toBeVisible();
+  await expect(tally(page)).toHaveText("4 on your own, 1 with help. ");
+  const answers = (await saved(page))
+    .filter((a) => a.correct !== null)
+    .sort((a, b) => a.at - b.at);
+  expect(
+    answers.map(({ itemId, skill, correct, support }) => ({
+      itemId,
+      skill,
+      correct,
+      support,
+    })),
+  ).toEqual(
+    order.map(({ itemId, skill }, i) => ({
+      itemId,
+      skill,
+      correct: true,
+      support: i ? "none" : "romaji",
+    })),
+  );
   await page.goto("/#postmarks");
   await expect(page.locator(".postal-number")).toHaveText("1");
   await expect(
@@ -49,11 +52,19 @@ test("guest onboarding, a complete lesson, local persistence and review evidence
   await page.reload();
   await page.goto("/#progress");
   await expect(
-    page.getByRole("heading", { name: "1 lesson finished." }),
+    page
+      .locator("#main-content")
+      .getByText("1 lesson finished.", { exact: true }),
   ).toBeVisible();
-  await expect(
-    page.getByText("2 / 2 unaided answers correct").first(),
-  ).toBeVisible();
+  // Unaided and supported answers stay apart, skill by skill.
+  const skill = (name: string) =>
+    page
+      .getByRole("row")
+      .filter({ has: page.getByRole("rowheader", { name, exact: true }) })
+      .getByRole("cell");
+  // Five first meetings and the one helped answer count as supported.
+  await expect(skill("Reading")).toHaveText(["2 / 2", "6"]);
+  await expect(skill("Listening")).toHaveText(["2 / 2", "0"]);
 });
 test("letters record supported reading and roleplay advances through valid answers", async ({
   page,
@@ -83,10 +94,18 @@ test("settings persist, dictionary works and backup exports", async ({
 }) => {
   await onboard(page);
   await page.goto("/#dictionary");
-  await page.getByRole("textbox", { name: "Search dictionary" }).fill("tegami");
-  await page.locator(".dictionary-list>button").click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search dictionary" }).fill("tegami");
+  const entry = page.locator("#main-content").getByRole("button", { name: /手紙/ });
+  await expect(entry).toHaveCount(1);
+  await entry.click();
+  // Beside the list where there is room, over it in a dialog where there isn't.
+  await expect(page.getByRole("complementary")).toContainText("手紙");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 375, height: 900 });
+  await expect(page.getByRole("dialog")).toContainText("手紙");
   await page.getByRole("button", { name: "Close dialog" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.goto("/#settings");
   await page.getByRole("button", { name: "Night post" }).click();
   await expect(page.locator(".settings-status")).toHaveText("Settings saved.");
@@ -102,6 +121,7 @@ for (const width of [1440, 768, 375, 320, 414])
     await onboard(page);
     for (const route of [
       "today",
+      "rest",
       "read",
       "letters",
       "listen",
@@ -117,7 +137,7 @@ for (const width of [1440, 768, 375, 320, 414])
       "postmarks",
     ]) {
       await page.goto("/#" + route);
-      await page.locator(".app-main").waitFor();
+      await page.locator("#main-content h1").first().waitFor();
       await page.evaluate(() => document.fonts.ready);
       const violations = (
         await new AxeBuilder({ page })
@@ -170,13 +190,9 @@ test("voice audition choice persists and spoken reactions and tapped words respe
       .getByRole("button", { name: "Selected for reactions" }),
   ).toBeVisible();
   await page.goto("/#today");
-  await page.getByRole("button", { name: "Begin lesson", exact: true }).click();
-  await page.getByRole("button", { name: "Ready to try" }).click();
-  await page
-    .locator(".answer-option")
-    .filter({ hasText: /^[1-4]a$/ })
-    .click();
-  await page.getByRole("button", { name: "Check answer", exact: true }).click();
+  await begin(page);
+  await meetLetters(page);
+  await answerVowel(page);
   await expect
     .poll(() =>
       page.evaluate(() =>
@@ -219,6 +235,47 @@ test("voice audition choice persists and spoken reactions and tapped words respe
     .toContain("/audio/");
 });
 
+test("a sound that never played is not unaided listening evidence", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    HTMLMediaElement.prototype.play = () =>
+      Promise.reject(new DOMException("No sound here.", "NotSupportedError"));
+  });
+  await onboard(page);
+  await begin(page);
+  await meetLetters(page);
+  await answerVowel(page);
+  await advance(page);
+  const q = await asked(page);
+  expect(q.skill).toBe("listening");
+  await expect(
+    page.getByText("The recording could not play.", { exact: false }),
+  ).toBeVisible();
+  // The keys wait for the sound, or the answer is kept out of the evidence.
+  await page.keyboard.press("1");
+  await page.waitForTimeout(500);
+  expect(
+    (await saved(page)).filter(
+      (a) =>
+        a.skill === "listening" && a.correct !== null && a.support === "none",
+    ),
+  ).toEqual([]);
+});
+
+test("a word’s meaning in a letter is a named region that can be closed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 1000 });
+  await onboard(page);
+  await page.goto("/#letter/letter-1");
+  await page.locator(".gloss-token").first().click();
+  const meaning = page.getByRole("region", { name: "Selected word meaning" });
+  await expect(meaning).toBeInViewport();
+  await page.getByRole("button", { name: "Close meaning" }).click();
+  await expect(meaning).toHaveCount(0);
+});
+
 test("phone teaching tools, keyboard reading areas and supported completion stay honest", async ({
   page,
 }) => {
@@ -240,12 +297,15 @@ test("phone teaching tools, keyboard reading areas and supported completion stay
   );
   await page.goto("/#letter/letter-1");
   await page.locator(".gloss-token").first().click();
+  // The meaning opens where the reader is looking, not below the letter.
   await expect(
-    page.getByRole("region", { name: "Selected word meaning" }),
+    page
+      .getByText("hello", { exact: true })
+      .filter({ visible: true })
+      .first(),
   ).toBeInViewport();
-  await page.getByRole("button", { name: "Close meaning" }).click();
   await page.goto("/#today");
-  await page.getByRole("button", { name: "Begin lesson", exact: true }).click();
+  await begin(page);
   await expect(page.locator(".stroke-sheet svg")).toBeVisible();
   // The first meeting draws the kana once; wait for the pen to lift.
   await expect(page.getByRole("button", { name: "Writing…" })).toHaveCount(0, {
@@ -256,31 +316,19 @@ test("phone teaching tools, keyboard reading areas and supported completion stay
     .locator("svg")
     .boundingBox();
   expect(icon!.width).toBeLessThan(40);
-  // Kana lessons alternate: read the glyph and pick its sound, then hear the sound and pick its glyph.
-  const glyphs = ["あ", "い", "う", "え", "お"];
-  for (const [i, correct] of ["a", "i", "u", "e", "o"].entries()) {
-    await page.getByRole("button", { name: "Ready to try" }).click();
-    await page.getByRole("button", { name: "Show romaji" }).click();
-    await page
-      .locator(".answer-option")
-      .filter({ hasText: new RegExp(`^[1-4]${i % 2 ? glyphs[i] : correct}$`) })
-      .click();
-    await page
-      .getByRole("button", { name: "Check answer", exact: true })
-      .click();
-    await page
-      .getByRole("button", {
-        name: "Continue",
-        exact: true,
-      })
-      .click();
+  // The letters come back by eye and by ear in turn, every one with help.
+  await meetLetters(page);
+  for (let i = 0; i < 5; i++) {
+    await answerVowel(page, { help: true });
+    await advance(page);
   }
-  await expect(page.getByText("0 unaided answers")).toBeVisible();
-  await expect(page.getByText("5 with support")).toBeVisible();
-  await expect(page.getByText("You practised this goal:")).toBeVisible();
+  await expect(tally(page)).toHaveText("0 on your own, 5 with help. ");
+  await expect(
+    finishedPage(page).getByText("The aim:").first(),
+  ).toBeVisible();
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.screenshot({
-    path: ".impeccable/review/completion-supported-375.png",
+    path: shot(".impeccable/review/completion-supported-375.png"),
     fullPage: true,
   });
   await page.goto("/#settings");

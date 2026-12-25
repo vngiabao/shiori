@@ -1,19 +1,14 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { enter, shot } from "./desk";
 test("reading practice, text cloze and saved drafts work in the existing Read area", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Reader");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await enter(page, "Reader");
   await page.goto("/#read");
   await page.getByRole("button", { name: "Reading path" }).click();
   await page.screenshot({
-    path: "output/reading-path-desktop.png",
+    path: shot("output/reading-path-desktop.png"),
     fullPage: true,
   });
   await page.getByRole("button", { name: "Practise sentences" }).click();
@@ -25,7 +20,7 @@ test("reading practice, text cloze and saved drafts work in the existing Read ar
         page.locator(".reading-choices button").first(),
       ).toHaveAttribute("aria-pressed", "true");
       await page.screenshot({
-        path: "output/reading-selected.png",
+        path: shot("output/reading-selected.png"),
         fullPage: true,
       });
     }
@@ -85,7 +80,7 @@ test("reading practice, text cloze and saved drafts work in the existing Read ar
   ).toHaveValue("{猫|ねこ}がいます。");
   await page.setViewportSize({ width: 375, height: 812 });
   await page.screenshot({
-    path: "output/text-desk-mobile.png",
+    path: shot("output/text-desk-mobile.png"),
     fullPage: true,
   });
   expect(
@@ -97,7 +92,7 @@ test("reading practice, text cloze and saved drafts work in the existing Read ar
   await page.getByRole("button", { name: "Reading path" }).click();
   await page.evaluate(() => (document.documentElement.dataset.theme = "dark"));
   await page.screenshot({
-    path: "output/reading-path-mobile-dark.png",
+    path: shot("output/reading-path-mobile-dark.png"),
     fullPage: true,
   });
 });

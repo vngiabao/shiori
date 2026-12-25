@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
+import { enter } from "./desk";
 
 const srt = [
   "1\n00:00:00,000 --> 00:00:00,400\nおはようございます。",
@@ -10,13 +11,7 @@ const srt = [
 test("Watch steps from Japanese subtitles to peeks and keeps saved lines", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Bao");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await enter(page, "Bao");
   await page.goto("/#media");
   await page.getByLabel("Video or audio").setInputFiles({
     name: "episode-01.wav",

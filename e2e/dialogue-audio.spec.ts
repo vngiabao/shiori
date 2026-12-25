@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { enter, guest, openNames, meetAll } from "./desk";
 const takes = JSON.parse(
   readFileSync("src/generated/dialogue-voices.json", "utf8"),
 ) as Record<string, { url: string; seconds: number }[]>;
@@ -29,11 +30,7 @@ test("every course character has an audition that serves and decodes", async ({
     return failures;
   }, cast);
   expect(failures).toEqual([]);
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await guest(page);
   await page.goto("/#voice");
   await page.getByLabel("Choose a character").selectOption("Kenta");
   const section = page.getByRole("region", { name: "Course cast auditions" });
@@ -89,35 +86,13 @@ test("lesson scenes and Watch samples select the speaker-specific clips", async 
       return Promise.resolve();
     };
   });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-  await page.goto("/#library");
-  await page
-    .locator("div")
-    .filter({
-      has: page.getByRole("heading", {
-        name: "A name, a beginning",
-        exact: true,
-      }),
-    })
-    .filter({ has: page.getByRole("button", { name: "Read" }) })
-    .last()
-    .getByRole("button", { name: "Read" })
-    .click();
+  await enter(page);
+  await openNames(page);
   await expect(page.getByRole("heading", { name: "New words" })).toBeVisible();
   await page.evaluate(() => {
     (window as any).scenePlayed = [];
   });
-  const counter = page.locator(".lesson-top > span").last();
-  while (await page.getByRole("button", { name: "I’ve met these" }).count()) {
-    const before = await counter.textContent();
-    await page.getByRole("button", { name: "I’ve met these" }).click();
-    await expect(counter).not.toHaveText(before!);
-  }
+  await meetAll(page);
   await expect(
     page.getByRole("button", { name: "Answer questions" }),
   ).toBeEnabled();

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
+import { enter, openLesson, walkTo, answerRight, verdict, advance, shot } from "./desk";
 
 test("N2 comparison keeps both authors visible, records supported work and advances all four keys", async ({
   page,
@@ -18,49 +19,9 @@ test("N2 comparison keeps both authors visible, records supported work and advan
     };
   });
   await page.setViewportSize({ width: 375, height: 1000 });
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-  await page.goto("/#library");
-  await page.getByLabel("Show lessons").selectOption("n2");
-  await page
-    .locator(".course-lessons > div")
-    .filter({ hasText: "Compare the shared purpose and different order" })
-    .getByRole("button", { name: "Read", exact: true })
-    .click();
-  const counter = page.locator(".lesson-top > span").last();
-  let reached = false;
-  for (let guard = 0; guard < 60; guard++) {
-    if (
-      await page
-        .getByRole("heading", { name: comparisons[0].prompt, exact: true })
-        .count()
-    ) {
-      reached = true;
-      break;
-    }
-    const before = await counter.textContent();
-    const meet = page.getByRole("button", { name: "I’ve met these" });
-    const grammar = page.getByRole("button", { name: "Hear it in context" });
-    const scene = page.getByRole("button", { name: "Answer questions" });
-    if (await meet.count()) await meet.click();
-    else if (await grammar.count()) await grammar.click();
-    else if (await scene.count()) await scene.click();
-    else {
-      const tiles = page.locator(".order-pool .order-tile:enabled");
-      if (await tiles.count())
-        while (await tiles.count()) await tiles.first().click();
-      else await page.locator(".lesson-main .answer-option").first().click();
-      await page.getByRole("button", { name: /Check answer/ }).click();
-      await expect(page.locator(".verdict-bar")).toBeVisible();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
-    }
-    await expect(counter).not.toHaveText(before!);
-  }
-  expect(reached).toBe(true);
+  await enter(page);
+  await openLesson(page, "n2", "Compare the shared purpose and different order");
+  await walkTo(page, comparisons[0].prompt);
   for (const [index, ex] of comparisons.entries()) {
     await expect(
       page.getByRole("heading", { name: ex.prompt, exact: true }),
@@ -96,35 +57,17 @@ test("N2 comparison keeps both authors visible, records supported work and advan
         ),
       ).toBe(true);
       await page.screenshot({
-        path: "output/n2-u13-paired-375.png",
+        path: shot("output/n2-u13-paired-375.png"),
         fullPage: true,
       });
     }
-    await page.locator(".lesson-main .answer-option").nth(ex.answer).click();
-    await page.getByRole("button", { name: /Check answer/ }).click();
-    await expect(page.locator(".verdict-bar")).toContainText("Right.");
-    await expect(page.locator(".verdict-bar")).toContainText(ex.explain);
-    const before = await counter.textContent();
-    await page.getByRole("button", { name: "Continue", exact: true }).click();
-    await expect(counter).not.toHaveText(before!);
-    if (index + 1 < comparisons.length) {
-      for (let guard = 0; guard < 10; guard++) {
-        if (
-          await page
-            .getByRole("heading", {
-              name: comparisons[index + 1].prompt,
-              exact: true,
-            })
-            .count()
-        )
-          break;
-        await page.locator(".lesson-main .answer-option").first().click();
-        await page.getByRole("button", { name: /Check answer/ }).click();
-        await page
-          .getByRole("button", { name: "Continue", exact: true })
-          .click();
-      }
-    }
+    await answerRight(page, ex);
+    // The furigana was shown, so the answer is right and says it was helped.
+    await expect(verdict(page)).toContainText("Right, with help.");
+    await expect(verdict(page)).toContainText(ex.explain);
+    await advance(page);
+    if (index + 1 < comparisons.length)
+      await walkTo(page, comparisons[index + 1].prompt, 10);
   }
   const attempts = await page.evaluate(
     async (ids: string[]) => {

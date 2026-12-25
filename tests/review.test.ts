@@ -29,6 +29,13 @@ describe("Mixed review", () => {
     const [step] = buildReviewSteps([due("tree", "listening")]);
     expect(step).toMatchObject({ kind: "check", skill: "listening" });
   });
+  it("never drops due work: every skill has a question of its own", () => {
+    for (const skill of ["typing", "reading-aloud", "recall"] as Skill[])
+      for (const id of ["morning", "tree"]) {
+        const [step] = buildReviewSteps([due(id, skill)]);
+        expect(step, `${id} ${skill}`).toBeTruthy();
+      }
+  });
   it("ignores memories that are not due yet", () => {
     const later = { ...due("morning", "reading"), due: Date.now() + 86400000 };
     expect(buildReviewSteps([later])).toEqual([]);

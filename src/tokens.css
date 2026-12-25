@@ -38,6 +38,7 @@
   --tw-shadow-wax: #39151a70;
   --tw-wax: #6d1420;
   --tw-waxlight: #d9707a88;
+  --tw-veil-wall: #1f365680;
   --tw-veil: #091629a8;
   --tw-sheen: #ffffff16;
   --tw-hairline: #fbf1df66;
@@ -47,6 +48,7 @@
   --tw-ui: "Source Sans 3", "Shippori Mincho", sans-serif;
 }
 :root[data-theme="dark"] {
+  --tw-veil-wall: #0a142600;
   --tw-ink: #fbefd8;
   --tw-soft: #d1dbe5;
   --tw-pencil: #bbc9d9;

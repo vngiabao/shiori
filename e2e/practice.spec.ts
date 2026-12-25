@@ -1,15 +1,15 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { readFileSync } from "node:fs";
+import { enter, openNames, options, meetAll, title, finishedPage, line, tiles, answerRight, answerAny, verdict, advance, saved, plain } from "./desk";
 
-async function onboard(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Bao");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-}
+const onboard = (page: Page) => enter(page, "Bao");
+const scene = (
+  JSON.parse(readFileSync("content/packs/first-post.json", "utf8")).dialogues as {
+    id: string;
+    lines: { line: string }[];
+  }[]
+).find((d) => d.id === "d-names")!;
 // Wait for entrances to finish so contrast is measured on settled colours.
 const axe = async (page: Page) =>
   (await page.evaluate(() =>
@@ -26,35 +26,19 @@ for (const width of [1440, 375]) {
     test.setTimeout(150000);
     await page.setViewportSize({ width, height: width < 600 ? 812 : 900 });
     await onboard(page);
-    await page.goto("/#library");
-    await page
-      .locator("div")
-      .filter({
-        has: page.getByRole("heading", {
-          name: "A name, a beginning",
-          exact: true,
-        }),
-      })
-      .filter({ has: page.getByRole("button", { name: "Read" }) })
-      .last()
-      .getByRole("button", { name: "Read" })
-      .click();
+    await openNames(page);
     // Words are met as a list first; nothing is quizzed on the same screen.
     await expect(
       page.getByRole("heading", { name: "New words" }),
     ).toBeVisible();
-    await expect(page.locator(".answer-option")).toHaveCount(0);
-    const counter = page.locator(".lesson-top > span").last();
-    while (await page.getByRole("button", { name: "I’ve met these" }).count()) {
-      const before = await counter.textContent();
-      await page.getByRole("button", { name: "I’ve met these" }).click();
-      await expect(counter).not.toHaveText(before!);
-    }
+    await expect(options(page)).toHaveCount(0);
+    await meetAll(page);
     // The scene is heard before its text is shown.
-    await expect(
-      page.getByRole("heading", { name: "Listen to the conversation." }),
-    ).toBeVisible();
-    await expect(page.locator(".scene-lines .masked")).toHaveCount(5);
+    await expect(title(page)).toHaveText("Listen first. No words yet.");
+    const cast = page.getByRole("list", { name: "Speakers" });
+    await expect(cast.getByRole("listitem")).toHaveCount(scene.lines.length);
+    for (const said of scene.lines)
+      await expect(page.locator(".tw-task")).not.toContainText(plain(said.line));
     expect(await axe(page)).toEqual([]);
     await page
       .getByRole("button", { name: "Answer questions" })
@@ -62,46 +46,30 @@ for (const width of [1440, 375]) {
     let sawGap = false;
     let sawOrder = false;
     for (let guard = 0; guard < 30; guard++) {
-      if (await page.locator(".completion").count()) break;
-      if (await page.locator(".cloze-line").count()) sawGap = true;
-      const tiles = page.locator(".order-pool .order-tile");
-      if (await tiles.count()) {
+      if (await finishedPage(page).count()) break;
+      if (await line(page).locator(".tw-gap").count()) sawGap = true;
+      if (await tiles(page).count()) {
         sawOrder = true;
         // Build 私は日本語の学生です from the shuffled tiles.
-        for (const t of ["私", "は", "日本語", "の", "学生", "です"])
-          await tiles
-            .filter({ hasText: new RegExp(`^${t}`) })
-            .first()
-            .click();
-      } else await page.locator(".lesson-main .answer-option").first().click();
-      await page.getByRole("button", { name: /Check answer/ }).click();
-      await expect(page.locator(".verdict-bar")).toBeVisible();
-      if (
-        sawOrder &&
-        guard < 30 &&
-        (await page.locator(".order-answer").count())
-      )
-        await expect(page.locator(".verdict-bar")).toContainText("Right.");
+        await answerRight(page, {
+          type: "order",
+          tiles: ["私", "は", "日本語", "の", "学生", "です"],
+        });
+        await expect(verdict(page)).toContainText("Right.");
+      } else await answerAny(page);
       if (guard === 2) expect(await axe(page)).toEqual([]);
       expect(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
         ),
       ).toBe(true);
-      const step = await counter.textContent();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
-      await expect
-        .poll(
-          async () =>
-            (await page.locator(".completion").count()) > 0 ||
-            (await counter.textContent()) !== step,
-        )
-        .toBe(true);
+      await advance(page);
     }
     expect(sawGap && sawOrder).toBe(true);
     await expect(
-      page.getByRole("heading", { name: "Lesson delivered." }),
+      finishedPage(page).getByRole("heading", { name: "You wrote this page." }),
     ).toBeVisible();
+    expect(await saved(page, "completions")).toHaveLength(1);
   });
 }
 

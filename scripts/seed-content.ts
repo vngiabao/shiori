@@ -277,7 +277,7 @@ hg.forEach((rs, i) =>
       "Small kana, bigger sounds",
     ][i],
     description: [
-      "あ・い・う・え・お — your first five hiragana",
+      "あ・い・う・え・お - your first five hiragana",
       "か・さ families, one sound at a time",
       "た・な families and the sounds chi and tsu",
       "は・ま families, and fu with gentle breath",

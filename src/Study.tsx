@@ -1,19 +1,26 @@
 import { ReadingPath, TextDesk } from "./ReadingPath";
 import { reactAfterChime, verdictSound } from "./sfx";
 import { openLetter } from "./playful";
-import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, Check, Microphone, Stop } from "@phosphor-icons/react";
+import {
+  Fragment,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { ArrowRight, Check, Microphone, Stop, X } from "@phosphor-icons/react";
 import {
   letters,
   lessons,
   wordMap,
   words,
   roleplays,
-  grammar,
-  readings,
   kanji,
   loadKanjiReference,
   loadAllCourse,
+  levelOf,
+  packs,
 } from "./content";
 import {
   AudioButton,
@@ -113,20 +120,25 @@ export function Read({
                         ? "手紙"
                         : t === "Reading path"
                           ? "読む練習"
-                          : "ことば"}
+                          : t === "Texts"
+                            ? "読み物"
+                            : "机"}
               </span>
             </button>
           ))}
         </div>
       </header>
       {shelfLoading && (
-        <p className="muted" role="status">
+        <p className="shelf-opening pg-sheet" role="status">
           Opening the rest of the course…
         </p>
       )}
       {tab === "Texts" ? (
-        <div className="grammar-list pg-sheet">
-          {readings.map((r) => (
+        <ByLevel
+          className="grammar-list pg-sheet"
+          from={(p) => p.readings ?? []}
+        >
+          {(r) => (
             <details key={r.id}>
               <summary>{r.title}</summary>
               <ReadingPreview reading={r} />
@@ -137,8 +149,8 @@ export function Read({
                 Open its lesson <ArrowRight />
               </Button>
             </details>
-          ))}
-        </div>
+          )}
+        </ByLevel>
       ) : tab === "Reading path" ? (
         <div className="pg-sheet">
           <ReadingPath />
@@ -350,7 +362,7 @@ function WordCard({ word }: { word: Word }) {
       {audioError && <p role="status">{audioError}</p>}
       {[...word.text].length === 1 && <Stroke char={word.text} />}
       <p className="muted">
-        JLPT mapping pending. Editorial content is an AI-assisted draft.
+        AI-assisted draft. A teacher hasn’t checked it yet.
       </p>
     </div>
   );
@@ -528,9 +540,21 @@ export function Reader({
                 。
               </p>
               {gloss && selected.at.startsWith(`${i}-`) && (
-                <div className="inline-gloss" lang="en">
+                <section
+                  className="inline-gloss"
+                  lang="en"
+                  aria-label="Selected word meaning"
+                  aria-live="polite"
+                >
                   <Gloss word={gloss} />
-                </div>
+                  <button
+                    className="text-button"
+                    aria-label="Close meaning"
+                    onClick={() => setSelected(null)}
+                  >
+                    <X />
+                  </button>
+                </section>
               )}
             </Fragment>
           ))}
@@ -596,15 +620,11 @@ export function Reader({
         </div>
         <p>
           {ratio >= 0.95
-            ? "At least 95% of these words have unaided reading evidence."
-            : `${Math.round(ratio * 100)}% of this letter has unaided word evidence so far. Use the glosses, or meet its words first.`}
+            ? "You have read nearly all of these words on your own."
+            : ratio === 0
+              ? "Every word here is new to you. Touch any of them."
+              : `You have read ${Math.round(ratio * 100)}% of these words on your own. Touch the rest.`}
         </p>
-        {ratio < 0.95 && (
-          <p>
-            Guided reading. This is not yet a 95%-known independent text for
-            you.
-          </p>
-        )}
         <div className="gloss-panel" aria-live="polite">
           {gloss ? (
             <Gloss word={gloss} />
@@ -622,17 +642,69 @@ export function Reader({
             localStorage.setItem("shiori-reply-" + id, e.target.value);
           }}
         />
-        <small>
-          Draft saved on this device. Free writing is not automatically graded.
-        </small>
+        <small>Saved on this device. Nobody marks it.</small>
         <p className="content-note">
-          AI-assisted draft · awaiting language review
+          AI-assisted draft. A teacher hasn’t checked it yet.
         </p>
       </aside>
     </div>
   );
 }
 /** A word from the letter: how it reads, what it means, how it sounds. */
+/** A long reference list under its levels, with a way to jump between them. */
+function ByLevel<T>({
+  from,
+  className,
+  children,
+}: {
+  from: (pack: (typeof packs)[number]) => T[];
+  className: string;
+  children: (item: T) => ReactNode;
+}) {
+  const id = useId();
+  const groups = new Map<string, T[]>();
+  for (const pack of packs) {
+    const items = from(pack);
+    if (!items.length) continue;
+    const level = levelOf(pack.id);
+    groups.set(level, [...(groups.get(level) ?? []), ...items]);
+  }
+  const name = (level: string) =>
+    level === "foundation"
+      ? "Kana"
+      : level === "keigo"
+        ? "Keigo"
+        : level.toUpperCase();
+  return (
+    <div className={className}>
+      {groups.size > 1 && (
+        <div className="level-jump" role="group" aria-label="Jump to a level">
+          {[...groups.keys()].map((level) => (
+            <button
+              key={level}
+              className="text-button"
+              onClick={() => {
+                const h = document.getElementById(id + level);
+                h?.scrollIntoView();
+                h?.focus({ preventScroll: true });
+              }}
+            >
+              {name(level)}
+            </button>
+          ))}
+        </div>
+      )}
+      {[...groups].map(([level, items]) => (
+        <section key={level}>
+          <h3 id={id + level} tabIndex={-1} className="level-name">
+            {name(level)} <small>{items.length}</small>
+          </h3>
+          {items.map(children)}
+        </section>
+      ))}
+    </div>
+  );
+}
 function Gloss({ word }: { word: Word }) {
   return (
     <div className="definition" key={word.id}>
@@ -875,8 +947,8 @@ export function Practice({
         ))}
       </div>
       <h2>Notice how Japanese works.</h2>
-      <div className="grammar-list">
-        {grammar.map((g) => (
+      <ByLevel className="grammar-list" from={(p) => p.grammar}>
+        {(g) => (
           <details key={g.id}>
             <summary>{g.title}</summary>
             <p>{g.explanation}</p>
@@ -901,8 +973,8 @@ export function Practice({
             ))}
             {g.mistake && <p className="notice-note">{g.mistake}</p>}
           </details>
-        ))}
-      </div>
+        )}
+      </ByLevel>
       <Politeness />
     </>
   );
@@ -1065,7 +1137,7 @@ function Conversation({ id, back }: { id: string; back: () => void }) {
         <div className="partner-line">
           <h2>{r.partner}</h2>
           <p lang="ja">{t.line}</p>
-          <p className="muted">{t.kana}</p>
+          {t.kana !== t.line && <p className="muted">{t.kana}</p>}
           <AudioButton text={t.line} />
         </div>
         <form
@@ -1130,7 +1202,7 @@ function Conversation({ id, back }: { id: string; back: () => void }) {
               <AudioButton text={t.example} label="Hear the example" />
               <span className="muted" lang="en">
                 {" "}
-                · {t.exampleMeaning ?? t.task} · supported practice
+                {t.exampleMeaning ?? t.task} (counts as helped)
               </span>
             </p>
             {t.alternatives?.map((a) => (

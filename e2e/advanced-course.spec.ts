@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
+import { guest, openLesson, meetAll, advance, title as heading, context, leave, shot } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 
@@ -398,23 +399,11 @@ for (const unit of [
       queueMicrotask(() => this.onended?.call(this, new Event("ended")));
     };
   });
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(page.getByRole("heading", { name: "Your next letter is ready." })).toBeVisible();
+  await guest(page);
   for (const [title, scene, allowed, absent] of unit.lessons) {
-    await page.goto("/#library");
-    await page.getByLabel("Show lessons").selectOption(unit.id.slice(0, 2));
-    await page.locator(".course-lessons > div").filter({ hasText: title }).getByRole("button", { name: "Read", exact: true }).click();
-    await expect(page.getByRole("button", { name: "I’ve met these" })).toBeVisible();
-    const counter = page.locator(".lesson-top > span").last();
-    for (let step = 0; step < 16; step++) {
-      const meet = page.getByRole("button", { name: "I’ve met these" });
-      if (!(await meet.count())) break;
-      const before = await counter.textContent();
-      await meet.click();
-      await expect(counter).not.toHaveText(before!);
-    }
-    await expect(page.getByRole("heading", { name: "Notice how this works." })).toBeVisible();
+    await openLesson(page, unit.id.slice(0, 2), title);
+    await meetAll(page);
+    await expect(heading(page)).toHaveText("Notice how this works.");
     await expect(page.getByText(allowed, { exact: true })).toBeVisible();
     await expect(page.getByText(absent, { exact: true })).toHaveCount(0);
     const pack = JSON.parse(readFileSync(`content/packs/${unit.id}.json`, "utf8"));
@@ -423,17 +412,17 @@ for (const unit of [
       g.formation && (!g.lessons || g.lessons.includes(lesson.id)))) {
       await expect(page.getByText(note.explanation, { exact: true })).toBeVisible();
     }
-    await page.getByRole("button", { name: "Hear it in context" }).click();
-    await expect(page.getByRole("heading", { name: "Listen to the conversation." })).toBeVisible();
+    await advance(page);
+    await expect(heading(page)).toHaveText("Listen first. No words yet.");
     const dialogue = pack.dialogues.find((d: any) => d.id === scene);
-    await expect(page.locator(".lesson-main .task-context").first()).toContainText(dialogue.scene);
-    await page.getByRole("button", { name: "Play again", exact: true }).click();
+    await expect(context(page)).toContainText(dialogue.scene);
+    await page.getByRole("button", { name: "Play it again", exact: true }).click();
     // Playback retains a 380 ms inter-line pause even with mocked media.
     // Longer scenes must finish without weakening the exact mapping check.
     const playbackTimeout = Math.max(10000, takes[scene].length * 500 + 2000);
     await expect.poll(() => page.evaluate(() => (window as any).played), { timeout: playbackTimeout }).toEqual(expect.arrayContaining(takes[scene].map((t: { url: string }) => t.url)));
     await expect(page.getByRole("button", { name: "Answer questions", exact: true })).toBeEnabled({ timeout: playbackTimeout });
-    await page.getByRole("button", { name: "Leave lesson", exact: true }).click();
+    await leave(page);
   }
   for (const [width, theme] of [[1440, "light"], [375, "light"], [1440, "dark"], [375, "dark"]] as const) {
     await page.setViewportSize({ width, height: 1000 });
@@ -475,13 +464,13 @@ for (const unit of [
     expect((await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa"]).analyze()).violations).toEqual([]);
     await page.locator("h1").click();
     const suffix = readingTitle !== unit.reading ? "-second" : "";
-    await page.screenshot({ path: `output/${unit.id}-reading${suffix}-${theme}-${width}.png`, fullPage: true });
+    await page.screenshot({ path: shot(`output/${unit.id}-reading${suffix}-${theme}-${width}.png`), fullPage: true });
     if (unit.id === "n2-u14" || unit.id === "n2-u15" || unit.id === "n2-u16" || unit.id.startsWith("n1-u")) {
       await region.locator("h2").scrollIntoViewIfNeeded();
       const box = await region.boundingBox();
       expect(box).not.toBeNull();
       await page.screenshot({
-        path: `output/${unit.id}-reading${suffix}-detail-${theme}-${width}.png`,
+        path: shot(`output/${unit.id}-reading${suffix}-detail-${theme}-${width}.png`),
         clip: { x: box!.x, y: Math.max(0, box!.y), width: box!.width,
           height: Math.min(box!.height, 1000 - Math.max(0, box!.y)) },
       });

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { arrived, shot } from "./desk";
 
 for (const choice of ["undecided", "enabled", "paused"] as const) {
   test(`signed-in welcome enters study and preserves ${choice} sync consent`, async ({
@@ -91,12 +92,12 @@ for (const choice of ["undecided", "enabled", "paused"] as const) {
         }
       });
       await page.screenshot({
-        path: "output/signed-in-welcome-desktop.png",
+        path: shot("output/signed-in-welcome-desktop.png"),
         fullPage: true,
       });
       await page.setViewportSize({ width: 375, height: 812 });
       await page.screenshot({
-        path: "output/signed-in-welcome-mobile.png",
+        path: shot("output/signed-in-welcome-mobile.png"),
         fullPage: true,
       });
       expect(
@@ -112,9 +113,7 @@ for (const choice of ["undecided", "enabled", "paused"] as const) {
     await page
       .getByRole("button", { name: "Open my first letter", exact: true })
       .click();
-    await expect(
-      page.getByRole("heading", { name: "Your next letter is ready." }),
-    ).toBeVisible();
+    await arrived(page);
     await page.goto("/#settings");
     await expect(
       page.getByText("Signed in as reader@example.test", { exact: true }),

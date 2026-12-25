@@ -241,8 +241,8 @@ export function ReadingPath() {
       </div>
       <p className="muted">
         Sentence checks use a separate 16-item bank and prefer unseen questions.
-        Repeats are identified in your summary. Content is an AI-assisted draft
-        awaiting native review.
+        Your summary shows any repeats. AI-assisted draft: a teacher hasn’t
+        checked it yet.
       </p>
     </section>
   );

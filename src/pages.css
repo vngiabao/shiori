@@ -23,11 +23,15 @@ html:not([data-desk]) body::before {
   position: fixed;
   inset: 0;
   z-index: -1;
-  background: var(--tw-wall) url("/machine/machine.webp") left top /
-    max(425vw, 540vh) auto no-repeat;
+  background:
+    linear-gradient(var(--tw-veil-wall), var(--tw-veil-wall)),
+    var(--tw-wall) url("/machine/machine.webp") left top / max(425vw, 540vh)
+      auto no-repeat;
 }
 [data-theme="dark"]:not([data-desk]) body::before {
-  background-image: url("/machine/night/machine.webp");
+  background-image:
+    linear-gradient(var(--tw-veil-wall), var(--tw-veil-wall)),
+    url("/machine/night/machine.webp");
 }
 
 /* ── Type and controls ── */
@@ -72,8 +76,12 @@ dialog,
     font: 500 max(20px, 1em) / 1.7 var(--tw-head);
     letter-spacing: 0;
   }
+  ruby {
+    ruby-align: center;
+  }
   rt {
     font: 500 max(14px, 0.5em) / 1 var(--tw-head);
+    letter-spacing: -0.04em;
     color: inherit;
   }
   button,
@@ -349,14 +357,8 @@ dialog,
   background: var(--tw-enamel) var(--grain) center / 1000px auto;
   background-blend-mode: soft-light;
   color: var(--tw-cream);
-  border-radius: 10px;
-  box-shadow:
-    inset 0 0 0 3px var(--tw-sock),
-    inset 0 0 0 5px var(--tw-capshade),
-    inset 0 0 0 6px var(--tw-brass),
-    inset 0 0 0 10px var(--tw-night),
-    inset 0 0 0 11px var(--tw-capshade),
-    0 7px 12px var(--tw-shadow);
+  border-radius: 10px 10px 0 0;
+  border-bottom: 3px solid var(--tw-brass);
 }
 .page-heading .mascot {
   margin-block: -8px -14px;
@@ -371,12 +373,13 @@ dialog,
 .app-footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   justify-content: space-between;
   gap: 4px 24px;
   width: min(92%, 1560px);
   margin: 0 auto;
   padding: 0 0 28px;
-  color: var(--tw-ink);
+  color: var(--tw-cream);
   font-size: 16px;
 }
 .app-footer a {
@@ -558,6 +561,7 @@ details[open] > summary::after {
   margin: 0;
 }
 .index-top select {
+  max-width: 420px;
   width: min(100%, 16em);
   margin: 0;
 }
@@ -1080,6 +1084,36 @@ details[open] > summary::after {
 .tutor h2 {
   font-size: clamp(24px, 1.45vw, 36px);
 }
+.inline-gloss {
+  position: relative;
+}
+.inline-gloss > .text-button {
+  position: absolute;
+  top: 4px;
+  right: 12px;
+  text-decoration: none;
+}
+/* A page still coming in: its sheet is already on the desk. */
+.opening {
+  min-height: 46vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  text-align: center;
+}
+.app-main[data-page]:has(> .opening) {
+  width: min(92%, 1560px);
+}
+.app-main:has(> .opening) + .app-footer {
+  visibility: hidden;
+}
+.lost {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px clamp(24px, 4vw, 80px);
+}
 .gloss-panel {
   margin-top: 14px;
   padding-block: 10px;
@@ -1395,9 +1429,10 @@ details[open] > summary::after {
   color: var(--tw-keyink);
   background: var(--tw-cream);
 }
-.file-button {
+.app-main .file-button {
   position: relative;
-  margin: 0 !important;
+  display: inline-flex;
+  margin: 0;
 }
 .file-button input {
   position: absolute;
@@ -1677,8 +1712,8 @@ details[open] > summary::after {
   font: 700 clamp(42px, 3.2vw, 72px) / 1 var(--tw-head);
   transform: rotate(-7deg);
 }
-.postal-mission > span:nth-child(3) {
-  margin-left: auto;
+.postal-mission > span:nth-child(2) {
+  flex: 1;
 }
 .mission-mark {
   display: grid !important;
@@ -1816,59 +1851,56 @@ main.completion:not(.app-main) {
 [data-theme="dark"] .brand-logo-inverse {
   display: block !important;
 }
-.welcome {
+/* The first page is already in the machine. */
+.welcome-motto {
+  margin-left: auto;
+  font-size: 16px;
+}
+.welcome .tw-sheet .tw-task {
   display: grid;
-  place-content: center;
-  justify-items: center;
-  min-height: 100dvh;
-  padding: var(--edge) 4%;
+  align-content: safe center;
+  gap: 18px clamp(36px, 5vw, 110px);
 }
-.welcome-entry-layout {
-  display: grid;
-  grid-template-columns: 0.85fr 1fr;
-  width: min(92vw, 1240px);
-  animation: pg-feed 0.2s var(--tw-out);
+.welcome .welcome-first,
+.welcome .welcome-start {
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
 }
-.welcome-showcase {
-  display: grid;
-  align-content: start;
-  justify-items: center;
-  gap: 18px;
-  padding-top: clamp(34px, 9vh, 120px);
-  border-radius: 10px 0 0 10px;
+.welcome .tw-task > h1,
+.welcome-open {
+  grid-column: 1 / -1;
 }
-.welcome-bubble {
-  width: 100%;
-  font-size: 1.08em;
+.welcome-first > h1 br {
+  display: none;
 }
-.welcome-form {
-  display: grid;
-  align-content: center;
-  padding: clamp(28px, 3.4vw, 80px);
+.welcome .tw-sheet .welcome-first h1 {
+  margin-bottom: clamp(4px, 1.4vh, 26px);
+  font-size: clamp(38px, min(3.4vw, 8.4vh), 96px);
 }
-.welcome-form h1 {
-  margin: 14px 0 6px;
-  font-size: clamp(38px, 3.2vw, 66px);
+.welcome-words > p {
+  margin-bottom: 22px;
+  font-size: clamp(18px, 1.3vw, 28px);
 }
-.welcome-form .brand {
-  width: max-content;
-}
-.welcome-form :is(.button, .sync-panel) {
+.welcome :is(.button, .sync-panel) {
   width: 100%;
 }
-.welcome-form .button {
+.welcome .button {
   margin-block: 10px;
 }
-.welcome-form form > * + :is(label, fieldset) {
+.welcome-start > div > * + label {
   margin-top: 20px;
 }
-.welcome-form form h2 {
-  margin-top: 14px;
-}
-.welcome footer {
+.welcome-open {
   display: flex;
-  gap: 18px;
-  padding-block: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 22px;
+}
+.welcome .tw-sheet .welcome-open .button {
+  width: auto;
+  background: var(--tw-blue);
+  color: var(--tw-on-blue, var(--tw-cream));
+  font-weight: 600;
 }
 .welcome-divider {
   display: flex;
@@ -2024,6 +2056,10 @@ dialog::backdrop {
   .pg-sheet summary:hover,
   .more-panel > a:hover {
     background: var(--tw-pressed);
+    /* The lit row reaches past its words without moving them. */
+    box-shadow:
+      -12px 0 0 var(--tw-pressed),
+      12px 0 0 var(--tw-pressed);
   }
   .pg-cloth .button.secondary:not(:disabled):hover,
   .directory button:hover,
@@ -2454,32 +2490,20 @@ dialog::backdrop {
   }
 }
 @media (max-width: 760px) {
-  .welcome {
-    padding: 10px;
-  }
-  .welcome-entry-layout {
+  .welcome .tw-sheet .tw-task {
     display: block;
   }
-  .welcome-showcase {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    padding: 18px 16px 14px 20px;
-    border-radius: 8px;
+  .welcome-first > h1 br {
+    display: inline;
   }
-  .welcome-showcase {
-    align-content: center;
-  }
-  .welcome-showcase .mascot {
-    zoom: 0.36;
-  }
-  .welcome-bubble {
-    font-size: 17px;
-  }
-  .welcome-form {
-    padding: 20px;
-  }
-  .welcome-form h1 {
+  .welcome .tw-sheet .welcome-first h1 {
     font-size: 34px;
+  }
+  .welcome-start > * + * {
+    margin-top: 18px;
+  }
+  .welcome .tw-sheet .welcome-open .button {
+    width: 100%;
   }
   .companion-intro {
     display: block;
@@ -2511,5 +2535,30 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .app-main .kana-grid button {
     transform: none !important;
+  }
+}
+
+.pitch-pair .audio-button {
+  padding-left: 0;
+}
+.shelf-opening {
+  margin-block: 12px;
+  padding-block: 12px;
+}
+
+.level-jump {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 26px;
+}
+.level-name {
+  scroll-margin-top: 84px;
+  margin: 26px 0 8px;
+  outline: none;
+  small {
+    display: inline;
+    margin-left: 6px;
+    color: var(--tw-soft);
+    font: 400 16px var(--tw-ui);
   }
 }

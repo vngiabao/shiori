@@ -39,6 +39,16 @@ export type Layout = {
 const clamp = (n: number, low: number, high: number) =>
   Math.min(high, Math.max(low, n));
 
+const widthOf = (W: number, H: number) =>
+  W < 761 ? W * 2.34 : Math.max(W, H * 1.7778);
+/** Paper left above the roller when the whole keyboard is in view. */
+const paperRoom = (W: number, H: number) =>
+  H - widthOf(W, H) * 0.5625 * (1 - ROLL) - (W < 761 ? 54 : 64) - 8;
+/** Windows too short for a question above the painted keys. The lesson and the
+ *  camera ask the same thing, so they can't disagree. */
+export const isLow = (W: number, H: number) =>
+  H < 520 || paperRoom(W, H) < (W < 761 ? 226 : 200);
+
 export function camera(
   pose: Pose,
   W: number,
@@ -48,10 +58,10 @@ export function camera(
   held = false,
 ): Layout {
   const phone = W < 761;
-  const low = H < 520;
+  const low = isLow(W, H);
   const bar = phone ? 54 : 64;
   const tabs = 66 + safe;
-  const width = phone ? W * 2.34 : Math.max(W, H * 1.7778);
+  const width = widthOf(W, H);
   const height = width * 0.5625;
   const near = pose === "work" || pose === "page" || pose === "day" || low;
   let roll = H - height * (1 - ROLL);
@@ -61,7 +71,12 @@ export function camera(
   // Long pages: the machine drops until only the roller's edge shows.
   if (pose === "page") roll = H - (phone ? 30 + safe : 58);
   if (pose === "day" && phone) roll = H - tabs - 18;
-  if (near && low) roll = H - 56;
+  if (near && low)
+    roll =
+      H -
+      (phone && !held && (pose === "arrive" || pose === "day")
+        ? tabs + 18
+        : 56);
   // Close enough to read, and always tall enough to reach the bar.
   const scale =
     near && !phone ? Math.max(1.5, (roll - bar) / (height * ROLL)) : 1;
@@ -87,10 +102,11 @@ export function camera(
   );
   const top = bar + (near ? (phone ? 8 : 14) : 6);
   const kana = pose === "kana";
+  const room = paperRoom(W, H);
   const print = kana
     ? phone
       ? 112
-      : H < 760
+      : H < 760 || room < 264
         ? 88
         : 150
     : phone
@@ -101,7 +117,7 @@ export function camera(
   const type = kana
     ? phone
       ? 96
-      : H < 760
+      : H < 760 || room < 264
         ? 84
         : 136
     : phone
@@ -126,7 +142,8 @@ export function camera(
       y: roll + 10,
     };
   else {
-    const size = height * (H < 720 ? 0.2 : 0.24);
+    // Smaller on a short wall, so her words keep clear of her hair.
+    const size = height * (H < 720 ? 0.165 : 0.24);
     figure = {
       height: size,
       x: Math.min(x + width * 0.877, W - size * 0.36 - 26),
@@ -226,7 +243,7 @@ export function keyFor(letter: string): Part {
 /** How finished ink is recorded on the page. */
 export type Mark = "" | "pencil" | "fix" | "open";
 export const markWord: Record<Mark, string> = {
-  "": "",
+  "": "on your own",
   pencil: "with help",
   fix: "corrected",
   open: "for review",

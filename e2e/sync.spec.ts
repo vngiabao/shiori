@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { enter, shot } from "./desk";
 test("mocked cloud consent, text opt-in and account controls preserve the settings design", async ({
   page,
 }) => {
@@ -22,13 +23,7 @@ test("mocked cloud consent, text opt-in and account controls preserve the settin
  `,
     }),
   );
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Reader");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await enter(page, "Reader");
   await page.goto("/#settings");
   await page.getByLabel("Email address").fill("reader@example.test");
   await page.getByRole("button", { name: "Send sign-in email" }).click();
@@ -46,7 +41,7 @@ test("mocked cloud consent, text opt-in and account controls preserve the settin
   ).toBe(0);
   await page
     .locator(".sync-panel")
-    .screenshot({ path: "output/sync-consent-desktop.png" });
+    .screenshot({ path: shot("output/sync-consent-desktop.png") });
   await page.getByRole("button", { name: "Keep on this device" }).click();
   await expect(page.getByText("Kept on this device. Nothing will be uploaded until you enable sync.", {exact:true})).toBeVisible();
   await page.reload();
@@ -77,7 +72,7 @@ test("mocked cloud consent, text opt-in and account controls preserve the settin
   await page.setViewportSize({ width: 375, height: 812 });
   await page.locator(".sync-panel").scrollIntoViewIfNeeded();
   await page.screenshot({
-    path: "output/sync-settings-mobile.png",
+    path: shot("output/sync-settings-mobile.png"),
     fullPage: true,
   });
   expect(

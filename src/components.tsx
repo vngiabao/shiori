@@ -214,6 +214,31 @@ export function AudioButton({
     </span>
   );
 }
+/** Readings sit over kanji only: 飲みます is の over 飲, then みます plain. */
+function overKanji(text: string, reading: string) {
+  let end = 0;
+  while (
+    end < text.length - 1 &&
+    end < reading.length - 1 &&
+    /[\u3040-\u30ff]/.test(text.at(-1 - end)!) &&
+    text.at(-1 - end) === reading.at(-1 - end)
+  )
+    end++;
+  let start = 0;
+  while (
+    start < text.length - end - 1 &&
+    start < reading.length - end - 1 &&
+    /[\u3040-\u30ff]/.test(text[start]) &&
+    text[start] === reading[start]
+  )
+    start++;
+  return {
+    before: text.slice(0, start),
+    kanji: text.slice(start, text.length - end),
+    over: reading.slice(start, reading.length - end),
+    after: end ? text.slice(-end) : "",
+  };
+}
 export function Japanese({
   word,
   furigana = true,
@@ -225,16 +250,21 @@ export function Japanese({
 }) {
   return (
     <span lang="ja" className={`japanese ${className}`}>
-      {word.parts.map((p, i) =>
-        furigana && p.reading ? (
-          <ruby key={i}>
-            {p.text}
-            <rt>{p.reading}</rt>
-          </ruby>
-        ) : (
-          <span key={i}>{p.text}</span>
-        ),
-      )}
+      {word.parts.map((p, i) => {
+        if (!furigana || !p.reading || !/[\u3400-\u9fff々]/.test(p.text))
+          return <span key={i}>{p.text}</span>;
+        const { before, kanji, over, after } = overKanji(p.text, p.reading);
+        return (
+          <span key={i}>
+            {before}
+            <ruby>
+              {kanji}
+              <rt>{over}</rt>
+            </ruby>
+            {after}
+          </span>
+        );
+      })}
     </span>
   );
 }
@@ -470,7 +500,7 @@ export function Stroke({
             starts.map(([x, y], i) => (
               <text
                 key={i}
-                x={x - 4}
+                x={x - 4.5}
                 y={y - 3}
                 className="stroke-number"
                 aria-hidden="true"

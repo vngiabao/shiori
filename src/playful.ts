@@ -1,7 +1,7 @@
 /* Playful touches: the small, smart behaviours that make Shiori feel alive.
    A paper crane follows the pointer, clicks on empty paper leave a postmark,
    answer boxes sound like Violetto's typewriter, she watches the pointer and
-   reacts when poked, and Today follows the clock and the season.
+   reacts when poked.
 
    Everything is decoration over the real interface: fixed overlays with
    pointer-events none, transforms and opacity only. Skipped entirely when
@@ -32,13 +32,17 @@ const still = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = () => window.matchMedia("(pointer: fine)").matches;
 const active = () => playfulOn() && !still();
-const inLesson = () => Boolean(document.querySelector(".focus-shell"));
+const inLesson = () => Boolean(document.querySelector(".tw-lesson"));
 
 /* ───────── Postmark stamps on empty paper ───────── */
 const marks = ["済", "〒", "栞", "届", "便"];
 let markIndex = 0;
 const interactive =
   "button, a, input, textarea, select, label, summary, details, video, audio, [role='button'], [role='dialog'], [contenteditable], .answer-option, .gloss-token, .mascot, .kana-grid, .letter-body, .tabs";
+
+const readable =
+  interactive +
+  ", p, li, h1, h2, h3, h4, dt, dd, td, th, small, strong, [lang]";
 
 function stamp(x: number, y: number) {
   const layer = document.createElement("div");
@@ -108,6 +112,7 @@ function startCrane() {
     facing = 1,
     restSince = performance.now(),
     raf = 0;
+  let looked = 0;
   let running = false;
   const wake = () => {
     if (!running) {
@@ -149,6 +154,12 @@ function startCrane() {
     if (Math.abs(dx) > 6) facing = dx < 0 ? -1 : 1;
     const flying = far > 5;
     if (flying) restSince = now;
+    // Resting over words or a control, it folds away until the pointer moves.
+    if (now - looked > 200) {
+      looked = now;
+      const under = flying ? null : document.elementFromPoint(px, py);
+      crane.classList.toggle("shy", Boolean(under?.closest(readable)));
+    }
     const resting = now - restSince;
     crane.classList.toggle("flying", flying);
     crane.classList.toggle("perched", !flying && resting < 6000);
@@ -317,94 +328,6 @@ export function usePoke(ref: RefObject<HTMLElement | null>) {
     el.addEventListener("click", poke);
     el.style.cursor = "pointer";
     return () => el.removeEventListener("click", poke);
-  }, [ref]);
-}
-
-/* ───────── Today: the clock and the season ───────── */
-export function daypart(hour = new Date().getHours()) {
-  return hour < 5
-    ? "night"
-    : hour < 10
-      ? "dawn"
-      : hour < 17
-        ? "day"
-        : hour < 20
-          ? "dusk"
-          : "night";
-}
-const maple =
-  '<svg viewBox="0 0 24 24" width="100%" height="100%"><path fill="currentColor" d="M12 1.5l1.7 4.4 3.5-1.7-1 3.9 4.1-.6-2.5 3.1 3.1 1.6-3.9 1.2 1.2 2.7-3.5-.8-.9 3.4H12.8V22h-1.6v-3.3H9.4l-.9-3.4-3.5.8 1.2-2.7-3.9-1.2 3.1-1.6-2.5-3.1 4.1.6-1-3.9 3.5 1.7z"/></svg>';
-
-/** A few slow particles for the season drift across Today's opening. */
-export function useSeason(ref: RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const host = ref.current;
-    if (!host || !active()) return;
-    const month = new Date().getMonth() + 1;
-    const season =
-      month >= 3 && month <= 5
-        ? "spring"
-        : month <= 8 && month >= 6
-          ? "summer"
-          : month >= 9 && month <= 11
-            ? "autumn"
-            : "winter";
-    const layer = document.createElement("div");
-    layer.className = `season-layer season-${season}`;
-    layer.setAttribute("aria-hidden", "true");
-    host.appendChild(layer);
-    const count = season === "summer" ? 9 : 7;
-    const tweens: gsap.core.Tween[] = [];
-    for (let i = 0; i < count; i++) {
-      const p = document.createElement("span");
-      p.className = "season-bit";
-      if (season === "autumn") p.innerHTML = maple;
-      layer.appendChild(p);
-      const w = host.clientWidth,
-        h = host.clientHeight;
-      if (season === "summer") {
-        gsap.set(p, {
-          x: gsap.utils.random(0, w),
-          y: gsap.utils.random(h * 0.2, h),
-          opacity: 0,
-        });
-        tweens.push(
-          gsap.to(p, {
-            x: "+=" + gsap.utils.random(-60, 60),
-            y: "-=" + gsap.utils.random(20, 70),
-            opacity: gsap.utils.random(0.5, 0.95),
-            duration: gsap.utils.random(2.5, 4.5),
-            yoyo: true,
-            repeat: -1,
-            ease: "sine.inOut",
-            delay: gsap.utils.random(0, 3),
-          }),
-        );
-        continue;
-      }
-      const startX = gsap.utils.random(-0.1, 0.9) * w;
-      gsap.set(p, {
-        x: startX,
-        y: -30,
-        rotation: gsap.utils.random(0, 360),
-        scale: gsap.utils.random(0.7, 1.15),
-      });
-      tweens.push(
-        gsap.to(p, {
-          y: h + 30,
-          x: startX + gsap.utils.random(60, 220),
-          rotation: "+=" + gsap.utils.random(120, 360),
-          duration: gsap.utils.random(11, 18),
-          repeat: -1,
-          ease: "none",
-          delay: gsap.utils.random(0, 10),
-        }),
-      );
-    }
-    return () => {
-      tweens.forEach((t) => t.kill());
-      layer.remove();
-    };
   }, [ref]);
 }
 

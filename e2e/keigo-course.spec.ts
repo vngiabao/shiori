@@ -1,10 +1,10 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
+import { guest, openLesson, meetAll, advance, title, context, finishedPage, answerRight, answerAny, verdict, saved, plain, shot } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 const manifest = JSON.parse(readFileSync("src/generated/audio.json", "utf8"));
-const plain = (s: string) => s.replace(/\{([^|{}]+)\|[^{}]+\}/g, "$1");
 
 for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05", "keigo-u06", "keigo-u07", "keigo-u08", "keigo-u09", "keigo-u10", "keigo-u11", "keigo-u12"]) {
   const pack = JSON.parse(readFileSync(`content/packs/${id}.json`, "utf8"));
@@ -36,23 +36,12 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
       }
       await ctx.close(); return errors;
     }, lines)).toEqual([]);
-    await page.getByRole("button", { name: "Start without an account" }).click();
-    await page.getByRole("button", { name: "Open my first letter" }).click();
-    await expect(page.getByRole("heading", { name: "Your next letter is ready." })).toBeVisible();
-    await page.goto("/#library");
-    await page.getByLabel("Show lessons").selectOption("keigo");
-    await page.locator(".course-lessons > div").filter({ hasText: pack.lessons[0].title })
-      .getByRole("button", { name: "Read", exact: true }).click();
-    const counter = page.locator(".lesson-top > span").last();
-    await expect(page.getByRole("button", { name: "I’ve met these" })).toBeVisible();
-    while (await page.getByRole("button", { name: "I’ve met these" }).count()) {
-      const before = await counter.textContent();
-      await page.getByRole("button", { name: "I’ve met these" }).click();
-      await expect(counter).not.toHaveText(before!);
-    }
-    await expect(page.getByRole("heading", { name: "Notice how this works." })).toBeVisible();
+    await guest(page);
+    await openLesson(page, "keigo", pack.lessons[0].title);
+    await meetAll(page);
+    await expect(title(page)).toHaveText("Notice how this works.");
     for (const note of pack.grammar) {
-      const section = page.locator("section.reading-stage").filter({ has: page.getByRole("heading", { name: note.title, exact: true }) });
+      const section = page.locator("section.tw-note").filter({ has: page.getByRole("heading", { name: note.title, exact: true }) });
       await expect(section.getByText(note.explanation, { exact: true })).toBeVisible();
       const buttons = section.getByRole("button");
       expect(await buttons.count()).toBe(note.examples.length);
@@ -62,55 +51,44 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
           .toContain(manifest[plain(note.examples[i].ja)]);
       }
     }
-    await page.getByRole("button", { name: "Hear it in context" }).click();
+    await advance(page);
     const ordered = [...pack.dialogues.flatMap((d: any) => pack.exercises.filter((x: any) => x.dialogue === d.id)),
       ...pack.exercises.filter((x: any) => !x.dialogue)];
     let sceneIndex = 0, exerciseIndex = 0;
     for (let guard = 0; guard < 45; guard++) {
-      if (await page.locator(".completion").count()) break;
-      const heading = await page.locator(".lesson-main h1").textContent();
-      if (heading === "Listen to the conversation.") {
+      if (await finishedPage(page).count()) break;
+      const heading = await title(page).textContent();
+      if (heading === "Listen first. No words yet.") {
         const d = pack.dialogues[sceneIndex++];
-        await expect(page.locator(".lesson-main .task-context").first()).toContainText(d.scene);
-        await page.getByRole("button", { name: "Play again", exact: true }).click();
+        await expect(context(page)).toContainText(d.scene);
+        await page.getByRole("button", { name: "Play it again", exact: true }).click();
         await expect.poll(() => page.evaluate(() => (window as any).played), { timeout: 14000 })
           .toEqual(expect.arrayContaining(takes[d.id].map((a: any) => a.url)));
-        await page.getByRole("button", { name: "Answer questions", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Answer questions", exact: true })).toBeEnabled({ timeout: 14000 });
+        await advance(page);
         continue;
       }
-      const check = heading === "What did you hear?" || heading === "What does it mean?";
+      const check = heading === "What did you hear?" || heading === "What does it mean?" || heading === "Find the Japanese.";
       const ex = check ? null : ordered[exerciseIndex++];
       if (ex) {
         if (["dialogue", "choice", "register", "speaker", "compare"].includes(ex.type))
-          await expect(page.locator(".lesson-main h1")).toHaveText(ex.prompt);
-        if (ex.type === "order") {
-          for (const tile of ex.tiles) {
-            const options = page.locator(".order-pool .order-tile:not(:disabled)");
-            const texts = await options.evaluateAll(nodes => nodes.map(el => {
-              const copy = el.cloneNode(true) as HTMLElement; copy.querySelectorAll("rt").forEach(r => r.remove()); return copy.textContent;
-            }));
-            const index = texts.indexOf(plain(tile)); expect(index).toBeGreaterThanOrEqual(0);
-            await options.nth(index).click();
-          }
-        } else await page.locator(".lesson-main .answer-option").nth(ex.answer).click();
-      } else await page.locator(".lesson-main .answer-option").first().click();
-      await page.getByRole("button", { name: /Check answer/ }).click();
-      await expect(page.locator(".verdict-bar")).toBeVisible();
-      if (ex) {
-        await expect(page.locator(".verdict-bar")).toContainText("Right.");
+          await expect(title(page)).toHaveText(ex.prompt);
+        await answerRight(page, ex);
+        await expect(verdict(page)).toContainText("Right.");
         const full = ex.type === "cloze" ? ex.line.replace("＿＿", ex.options[ex.answer])
           : ex.type === "order" ? ex.tiles.join("") : ex.type === "reply" ? ex.line : null;
         if (full) {
-          await page.locator(".verdict-bar").getByRole("button", { name: "Hear it", exact: true }).click();
+          // A reply is answered to a line, so the line is what can be heard again.
+          await page.evaluate(() => { (window as any).played = []; });
+          await page.getByRole("button", { name: ex.type === "reply" ? "Hear it again" : "Hear it", exact: true }).click();
           await expect.poll(() => page.evaluate(() => (window as any).played)).toContain(manifest[plain(full)]);
         }
-      }
-      const before = await counter.textContent();
-      await page.getByRole("button", { name: "Continue", exact: true }).click();
-      await expect.poll(async () => !!(await page.locator(".completion").count()) || await counter.textContent() !== before).toBe(true);
+      } else await answerAny(page);
+      await advance(page);
     }
     expect(sceneIndex).toBe(2); expect(exerciseIndex).toBe(pack.exercises.length);
-    await expect(page.getByRole("heading", { name: "Lesson delivered." })).toBeVisible();
+    await expect(finishedPage(page).getByRole("heading", { name: "You wrote this page." })).toBeVisible();
+    expect(await saved<{ id: string }>(page, "completions")).toMatchObject([{ id: pack.lessons[0].id }]);
     await expect(page.getByRole("alert")).toHaveCount(0);
     expect(failures).toEqual([]);
     for (const [width, theme] of [[1440, "light"], [375, "light"], [1440, "dark"], [375, "dark"]] as const) {
@@ -132,9 +110,9 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
       await region.scrollIntoViewIfNeeded();
       await page.evaluate(() => (document.activeElement as HTMLElement)?.blur());
       await region.evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + window.scrollY - 110));
-      await page.screenshot({ path: `output/${id}-reading-viewport-${theme}-${width}.png` });
-      await page.screenshot({ path: `output/${id}-reading-detail-${theme}-${width}.png`, fullPage: true });
-      await region.screenshot({ path: `output/${id}-document-${theme}-${width}.png` });
+      await page.screenshot({ path: shot(`output/${id}-reading-viewport-${theme}-${width}.png`) });
+      await page.screenshot({ path: shot(`output/${id}-reading-detail-${theme}-${width}.png`), fullPage: true });
+      await region.screenshot({ path: shot(`output/${id}-document-${theme}-${width}.png`) });
     }
   });
 }

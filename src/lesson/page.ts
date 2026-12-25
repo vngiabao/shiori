@@ -18,6 +18,8 @@ export type PageState = {
   verdict: boolean | null;
   heard: boolean;
   read: boolean;
+  /** Asked with sound off: it stays a reading question to its end. */
+  silent?: boolean;
   /** Conversations read before they were heard: their questions are helped. */
   peeked: string[];
   lines: Line[];
@@ -43,6 +45,7 @@ export const fresh = {
   verdict: null,
   heard: false,
   read: false,
+  silent: false,
 } satisfies Partial<PageState>;
 
 const KEY = "shiori.pages";

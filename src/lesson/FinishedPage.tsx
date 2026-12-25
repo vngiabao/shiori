@@ -2,10 +2,11 @@
    sealed in its envelope. Nothing waits on it: every button works at once, and
    any key or press during the fold finishes it. */
 import { gsap } from "gsap";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { stopAudio } from "../audio";
 import { Furigana } from "../components";
 import {
+  isLow,
   markWord,
   PAPER_LEFT,
   PAPER_RIGHT,
@@ -64,7 +65,8 @@ export function FinishedPage({
   const env = useRef<HTMLDivElement>(null);
   const arriving = useRef<gsap.core.Timeline | null>(null);
   const closed = useRef(false);
-  const [fit, setFit] = useState({ room: 6, size: 24 });
+  const sealing = useRef<() => void>(() => undefined);
+  const [fit, setFit] = useState({ room: 6, size: 24, row: 40 });
 
   // As many lines as the page holds at a size that reads.
   useLayoutEffect(() => {
@@ -72,18 +74,16 @@ export function FinishedPage({
       const list = root.current?.querySelector("ul");
       if (!list || closed.current) return;
       const least = window.innerWidth < 761 ? 30 : 36;
-      const room = Math.max(3, Math.floor(list.clientHeight / least));
+      const room = Math.max(1, Math.floor(list.clientHeight / least));
       const shown = linesThatFit(done.lines, room).map((i) => done.lines[i]);
-      const longest = Math.max(
-        4,
-        ...shown.map((l) => plain(l.ink).length + (l.mark ? 5 : 0)),
-      );
+      const longest = Math.max(4, ...shown.map((l) => plain(l.ink).length + 5));
       const size = Math.min(
         33,
         list.clientHeight / Math.max(shown.length, 5) / 1.62,
         list.clientWidth / longest,
       );
-      setFit({ room, size: Math.max(window.innerWidth < 761 ? 18 : 20, size) });
+      const readable = Math.max(window.innerWidth < 761 ? 18 : 20, size);
+      setFit({ room, size: readable, row: Math.max(least, readable * 1.62) });
     };
     measure();
     window.addEventListener("resize", measure);
@@ -102,7 +102,7 @@ export function FinishedPage({
     if (still() || !stage || !page.current) return;
     const W = window.innerWidth;
     const H = window.innerHeight;
-    const low = H < 520;
+    const low = isLow(W, H);
     const phone = W < 761;
     const box = page.current.getBoundingClientRect();
     const tall = stage.offsetHeight;
@@ -142,6 +142,8 @@ export function FinishedPage({
     };
   }, []);
 
+  useLayoutEffect(() => () => sealing.current(), []);
+
   function file() {
     if (closed.current) return;
     closed.current = true;
@@ -173,12 +175,9 @@ export function FinishedPage({
     const p = pg.getBoundingClientRect();
     const e = en.getBoundingClientRect();
     const k = (e.width * 0.88) / p.width;
+    // Any key or press finishes the fold and still does what it was for.
     const skip = (event: Event) => {
-      if (event instanceof KeyboardEvent) {
-        if (event.repeat) return;
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      if (event instanceof KeyboardEvent && event.repeat) return;
       t.progress(1);
     };
     const off = () => {
@@ -186,6 +185,10 @@ export function FinishedPage({
       window.removeEventListener("pointerdown", skip, true);
     };
     const t = gsap.timeline({ onComplete: off });
+    sealing.current = () => {
+      off();
+      t.kill();
+    };
     t.to(part(".is-low"), {
       rotateX: 178,
       scaleY: 0.93,
@@ -261,10 +264,7 @@ export function FinishedPage({
         duration: S(0.12),
         ease: "tw-out",
       })
-      .add(() => {
-        stampSound();
-        onClose("sealed");
-      })
+      .add(() => stampSound())
       .fromTo(
         part(".tw-wax"),
         { scale: still() ? 1 : 1.35, opacity: 0 },
@@ -291,6 +291,8 @@ export function FinishedPage({
       window.addEventListener("keydown", skip, true);
       window.addEventListener("pointerdown", skip, true);
     });
+    // The desk is ready at once; the folding is only something to watch.
+    onClose("sealed");
   }
 
   const shown = linesThatFit(done.lines, fit.room);
@@ -308,15 +310,17 @@ export function FinishedPage({
             {done.title}.{" "}
             {done.review
               ? "Each answer sets when that word comes back."
-              : `You practised: ${done.canDo.replace(/[.。]$/, "")}.`}
+              : `The aim: ${done.canDo[0].toLowerCase()}${done.canDo.slice(1).replace(/[.。]$/, "")}.`}
           </p>
-          <ul style={{ fontSize: fit.size }}>
+          <ul
+            style={
+              { fontSize: fit.size, "--row": `${fit.row}px` } as CSSProperties
+            }
+          >
             {shown.map((i) => (
               <li key={i} className={`is-${done.lines[i].mark || "ink"}`}>
                 <Furigana text={plain(done.lines[i].ink)} />
-                {done.lines[i].mark && (
-                  <small>{markWord[done.lines[i].mark]}</small>
-                )}
+                <small>{markWord[done.lines[i].mark]}</small>
               </li>
             ))}
           </ul>

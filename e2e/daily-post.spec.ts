@@ -1,10 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
+import { arrived, enter, count } from "./desk";
 
 async function onboard(page: Page) {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
+  await enter(page);
+  await theRest(page);
+}
+/** The week, the reminder and the ledger sit one sheet below the headline. */
+async function theRest(page: Page) {
+  await page.goto("/#rest");
   await expect(page.locator(".week-post")).toBeVisible();
 }
 
@@ -81,7 +85,7 @@ test("a new learner sets a daily reminder their own calendar delivers", async ({
     page.getByRole("button", { name: "Study for two minutes" }),
   ).toHaveCount(0);
 
-  const reminder = page.locator(".today-post .post-reminder");
+  const reminder = page.locator("#main-content .post-reminder");
   await expect(
     reminder.getByRole("heading", {
       name: "When should Violetto write to you each day?",
@@ -116,11 +120,11 @@ test("a new learner sets a daily reminder their own calendar delivers", async ({
   expect(ics).toContain("RRULE:FREQ=DAILY");
   expect(ics).toContain("BEGIN:VALARM");
 
-  await expect(page.locator(".today-post .post-reminder.is-set")).toContainText(
+  await expect(page.locator("#main-content .post-reminder.is-set")).toContainText(
     "Your calendar reminds you at 7:45 AM each day.",
   );
   await page.reload();
-  await expect(page.locator(".today-post .post-reminder.is-set")).toContainText(
+  await expect(page.locator("#main-content .post-reminder.is-set")).toContainText(
     "7:45 AM",
   );
 
@@ -133,7 +137,7 @@ test("a new learner sets a daily reminder their own calendar delivers", async ({
     page.locator(".settings-layout .post-reminder.is-set"),
   ).toContainText("7:45 AM");
   await page.getByLabel("Weekly study goal").selectOption("5");
-  await page.goto("/#today");
+  await theRest(page);
   await expect(page.locator(".week-post select")).toHaveValue("5");
 });
 
@@ -153,7 +157,7 @@ test("study days earn the month's stamp and count toward the week", async ({
   expect(stamps.ok()).toBe(true);
   // Five memories exist, so busy days have a two-minute way in.
   await page.getByRole("button", { name: "Study for two minutes" }).click();
-  await expect(page.getByText("Mixed review")).toBeVisible();
+  await expect(page.locator(".tw-lesson-title")).toHaveText("Mixed review");
 });
 
 test("coming back after days away starts small, without a backlog", async ({
@@ -162,21 +166,26 @@ test("coming back after days away starts small, without a backlog", async ({
   await onboard(page);
   await seed(page, [5, 6]);
   await expect(
-    page.getByRole("heading", { name: "Your desk is as you left it." }),
-  ).toBeVisible();
-  await expect(page.locator(".today-heading")).toContainText(
+    page.getByRole("button", { name: "Study for two minutes" }),
+  ).toHaveCount(0);
+  await page.goto("/#today");
+  await arrived(page, "Your desk is as you left it.");
+  await expect(page.locator(".tw-arrive")).toContainText(
     "After 5 days away, begin with five familiar words.",
   );
-  await expect(page.locator(".violetto-panel .mascot")).toHaveAttribute(
+  await expect(page.locator(".tw-violetto .mascot")).toHaveAttribute(
     "data-pose",
     "wave",
   );
   await expect(
     page.getByRole("button", { name: "Study for two minutes" }),
   ).toHaveCount(0);
+  // The five words are the one button; the next lesson waits a sheet below.
+  await expect(page.locator(".tw-arrive .tw-go")).toHaveCount(1);
   await expect(
-    page.getByRole("button", { name: "Begin lesson", exact: true }),
-  ).toHaveClass(/secondary/);
+    page.getByRole("button", { name: "Begin typing", exact: true }),
+  ).toHaveCount(0);
   await page.getByRole("button", { name: "Begin with five words" }).click();
-  await expect(page.getByText("Mixed review")).toBeVisible();
+  await expect(page.locator(".tw-lesson-title")).toHaveText("Mixed review");
+  await expect(count(page)).toHaveText("1 of 5");
 });

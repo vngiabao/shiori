@@ -63,6 +63,10 @@ html[data-desk] body {
 :is(.tw-sheet, .tw-result, .tw-words) rt {
   color: var(--tw-soft);
   font: 500 max(0.5em, 14px) / 1 var(--tw-head);
+  letter-spacing: -0.04em;
+}
+:is(.tw-sheet, .tw-result, .tw-words) ruby {
+  ruby-align: center;
 }
 :is(.tw-sheet, .tw-result, .tw-stage, .tw-bar, .tw-tabs) button {
   font: inherit;
@@ -297,7 +301,6 @@ html[data-desk] body {
   z-index: 4;
   left: 0;
   top: 0;
-  width: 0;
   padding: 0;
   border: 0;
   background: none;
@@ -314,7 +317,7 @@ html[data-desk] body {
 }
 .tw-figure-shadow {
   position: absolute;
-  left: -34px;
+  left: calc(50% - 34px);
   width: 76px;
   bottom: -2%;
   height: 7%;
@@ -351,6 +354,21 @@ html[data-desk] body {
   font-size: 18px;
   line-height: 1.6;
 }
+/* On arrival her line waits for the camera, so it never crosses the paper. */
+[data-pose="arrive"] .tw-words:not(.on-paper) {
+  animation: tw-said-in 0.2s 0.32s var(--tw-out) backwards;
+}
+@keyframes tw-said-in {
+  from {
+    opacity: 0;
+  }
+}
+.tw-romaji {
+  font-size: 0.94em;
+}
+.tw-words.is-brief .tw-romaji {
+  display: none;
+}
 .tw-words.on-paper {
   color: var(--tw-soft);
 }
@@ -364,6 +382,11 @@ html[data-desk] body {
   background: var(--tw-lit);
   color: var(--tw-ink);
   box-shadow: 0 5px 16px var(--tw-shadow);
+}
+
+/* By lamplight she stands in the same light as the machine. */
+[data-theme="dark"] .tw-figure {
+  filter: brightness(0.88) saturate(0.94);
 }
 
 /* ── The bar and the tabs ── */
@@ -503,7 +526,7 @@ html[data-desk] body {
   text-align: center;
   text-decoration: none;
 }
-.tw-tabs [aria-current] {
+.tw-tabs :is([aria-current], [data-here]) {
   font-weight: 600;
   box-shadow: inset 0 3px 0 var(--tw-brass);
 }
@@ -919,17 +942,19 @@ html[data-desk] body {
   align-items: center;
   gap: clamp(28px, 5vw, 90px);
 }
-.tw-kana .stroke {
-  margin: 0;
+/* The new letter is the picture on this page: as big as the sheet allows. */
+.tw-kana :is(.stroke-demo, .stroke-sheet) {
+  width: clamp(190px, min(46vh, var(--tw-width) * 0.36), 620px) !important;
 }
-.tw-kana .stroke svg {
-  width: min(38vh, 380px);
-  height: auto;
+.tw-kana .stroke-sheet {
+  height: auto !important;
+  aspect-ratio: 1;
 }
 .tw-kana-facts {
+  flex: 1;
   display: grid;
-  gap: 16px;
-  max-width: 440px;
+  gap: clamp(14px, 2.2vh, 30px);
+  font-size: clamp(20px, 1.3vw, 30px);
 }
 .tw-kana-facts .tw-sound-out {
   justify-self: start;
@@ -1225,8 +1250,8 @@ html[data-desk] body {
   font-size: 17px;
 }
 [data-state="done"] .tw-path-mark {
-  border: 1.5px solid var(--tw-red);
-  color: var(--tw-red);
+  border: 1.5px solid var(--tw-good);
+  color: var(--tw-good);
   font-family: var(--tw-head);
 }
 [data-state="next"] .tw-path-mark {
@@ -1427,12 +1452,14 @@ html[data-desk] body {
 .tw-page ul {
   flex: 1;
   min-height: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-evenly;
   overflow: hidden;
+  background: repeating-linear-gradient(
+    transparent 0 calc(var(--row) - 1px),
+    var(--tw-line) calc(var(--row) - 1px) var(--row)
+  );
 }
 .tw-page li {
+  height: var(--row);
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -1798,7 +1825,7 @@ html[data-desk] body {
   }
 }
 /* Very short or zoomed windows: the sheet scrolls, the button stays. */
-@media (max-height: 519px) {
+[data-low] {
   .tw-sheet:not(.is-day) {
     overflow-y: auto;
   }
@@ -1826,10 +1853,20 @@ html[data-desk] body {
   .tw-options {
     grid-template-columns: 1fr 1fr;
   }
+  .tw-kana {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+  @media (max-width: 760px) {
+    /* She stands on the roller at the right: the button ends before her. */
+    .tw-foot {
+      padding-right: 92px;
+    }
+  }
   .tw-words {
     display: none;
   }
-  [data-held] .tw-violetto {
+  &[data-held] .tw-violetto {
     visibility: hidden !important;
   }
   .tw-arrive {

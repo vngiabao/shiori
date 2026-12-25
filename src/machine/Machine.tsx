@@ -51,7 +51,13 @@ function useWindow() {
   return size;
 }
 
-export function Machine({ night }: { night: boolean }) {
+export function Machine({
+  night,
+  figure: figureName = "Hear Violetto",
+}: {
+  night: boolean;
+  figure?: string;
+}) {
   // Every part is painted twice, by daylight and by lamplight.
   const art = (name: string) => `/machine/${night ? "night/" : ""}${name}.webp`;
   const desk = useDesk();
@@ -271,8 +277,8 @@ export function Machine({ night }: { night: boolean }) {
       <button
         ref={figure}
         className="tw-violetto"
-        aria-label="Hear Violetto"
-        style={{ height: fh }}
+        aria-label={figureName}
+        style={{ height: fh, width: fh * 0.62, marginLeft: fh * -0.31 }}
         inert={!seen || desk.held}
         onClick={() => {
           stopAudio();
@@ -280,7 +286,10 @@ export function Machine({ night }: { night: boolean }) {
         }}
       >
         <span className="tw-figure-shadow" />
-        <span className="tw-figure" style={figureBox(desk.drawing, fh)}>
+        <span
+          className="tw-figure"
+          style={figureBox(desk.drawing, fh, fh * 0.31)}
+        >
           <Mascot ref={drawing} pose={desk.drawing} size={fh / 0.945} />
         </span>
       </button>
@@ -302,12 +311,18 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
   const head = at.figure ? at.figure.y - at.figure.height : H;
   useLayoutEffect(() => {
     const el = box.current;
-    if (!el || wall?.top === undefined) return;
-    el.classList.remove("is-tight");
-    el.classList.toggle(
-      "is-tight",
-      el.getBoundingClientRect().bottom > head - 6,
-    );
+    if (!el || !wall) return;
+    // A long line is set smaller, then lets go of its romaji: the readings
+    // over the kanji stay.
+    const over = () => {
+      const box = el.getBoundingClientRect();
+      return wall.top === undefined
+        ? box.top < at.bar + 10
+        : box.bottom > head - 6;
+    };
+    el.classList.remove("is-tight", "is-brief");
+    if (over()) el.classList.add("is-tight");
+    if (over()) el.classList.add("is-brief");
   });
   useEffect(() => {
     if (wall) return;
@@ -338,6 +353,7 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
       aria-live="polite"
     >
       <Furigana text={line.ruby} phrases />
+      <p className="tw-romaji">{line.romaji}</p>
       <p>{line.meaning}</p>
     </div>
   );

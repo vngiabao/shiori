@@ -1,18 +1,14 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import fs from "node:fs";
+import { enter, shot } from "./desk";
 const manifest = JSON.parse(
   fs.readFileSync("src/generated/audio.json", "utf8"),
 ) as Record<string, string>;
 test("replacement kana audio decodes, changes clips, and voice sheet fits both sizes", async ({
   page,
 }) => {
-  await page.goto("/");
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByRole("button", { name: "Open my first letter" }).click();
-  await page
-    .getByRole("heading", { name: "Your next letter is ready." })
-    .waitFor();
+  await enter(page);
   await page.goto("/#voice");
   for (const width of [1440, 375]) {
     await page.setViewportSize({ width, height: 900 });
@@ -33,7 +29,7 @@ test("replacement kana audio decodes, changes clips, and voice sheet fits both s
       ),
     ).toBe(true);
     await page.screenshot({
-      path: `.impeccable/review/voice-repair-${width}.png`,
+      path: shot(`.impeccable/review/voice-repair-${width}.png`),
       fullPage: true,
     });
   }

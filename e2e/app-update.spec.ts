@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from "node:fs";
 import path from "node:path";
 import type { AddressInfo } from "node:net";
 import AxeBuilder from "@axe-core/playwright";
+import { arrived, enter, begin, leave, saved, shot } from "./desk";
 
 // Serve the built app and its real Workbox worker, changing only a release
 // comment to simulate a second deployment. No mocked registration or database.
@@ -16,7 +17,7 @@ test.beforeEach(() => {
   legacyWorker = false;
 });
 test.beforeAll(async () => {
-  const root = path.resolve("dist");
+  const root = path.resolve(process.env.APP_DIST ?? "dist");
   server = createServer((request, response) => {
     const name = new URL(request.url!, "http://localhost").pathname;
     const file = path.resolve(
@@ -61,12 +62,7 @@ test("an installed update waits until study ends and explicit refresh preserves 
   page,
 }) => {
   test.setTimeout(120000);
-  await page.goto(origin);
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page
-    .getByLabel("What should Violetto call you?")
-    .fill("Returning Reader");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
+  await enter(page, "Returning Reader", origin);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -79,7 +75,7 @@ test("an installed update waits until study ends and explicit refresh preserves 
     await cache.put(url, response);
     (window as any).updateDocumentMarker = "original document";
   }, audio);
-  await page.getByRole("button", { name: "Begin lesson", exact: true }).click();
+  await begin(page);
   revision++;
   await page.evaluate(async () => {
     await (await navigator.serviceWorker.getRegistration())!.update();
@@ -93,11 +89,11 @@ test("an installed update waits until study ends and explicit refresh preserves 
   await expect(
     page.getByRole("button", { name: "Update Shiori", exact: true }),
   ).toBeHidden();
-  await page.getByRole("button", { name: "Leave lesson", exact: true }).click();
+  await leave(page);
   await expect(
     page.getByRole("button", { name: "Update Shiori", exact: true }),
   ).toBeVisible();
-  await page.screenshot({ path: "output/shiori-update-desktop.png" });
+  await page.screenshot({ path: shot("output/shiori-update-desktop.png") });
   await page.setViewportSize({ width: 375, height: 900 });
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
@@ -109,7 +105,7 @@ test("an installed update waits until study ends and explicit refresh preserves 
         .analyze()
     ).violations,
   ).toEqual([]);
-  await page.screenshot({ path: "output/shiori-update-mobile.png" });
+  await page.screenshot({ path: shot("output/shiori-update-mobile.png") });
   await page
     .getByRole("button", { name: "Update Shiori", exact: true })
     .click();
@@ -118,10 +114,10 @@ test("an installed update waits until study ends and explicit refresh preserves 
   await page.waitForFunction(
     () => (window as any).updateDocumentMarker === undefined,
   );
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
-  await expect(page.getByText(/Welcome, Returning Reader/)).toBeVisible();
+  await arrived(page);
+  expect((await saved<{ name: string }>(page, "profiles"))[0].name).toBe(
+    "Returning Reader",
+  );
   expect(
     await page.evaluate(() => (window as any).updateDocumentMarker),
   ).toBeUndefined();
@@ -137,9 +133,7 @@ test("an installed update waits until study ends and explicit refresh preserves 
   ).toBe(true);
   await page.context().setOffline(true);
   await page.reload();
-  await expect(
-    page.getByRole("heading", { name: "Your next letter is ready." }),
-  ).toBeVisible();
+  await arrived(page);
   const duration = await page.evaluate(async (url) => {
     const audio = new AudioContext();
     const buffer = await audio.decodeAudioData(
@@ -155,15 +149,12 @@ test("a legacy installed worker adopts the update without reloading an active le
   page,
 }) => {
   legacyWorker = true;
-  await page.goto(origin);
-  await page.getByRole("button", { name: "Start without an account" }).click();
-  await page.getByLabel("What should Violetto call you?").fill("Legacy Reader");
-  await page.getByRole("button", { name: "Open my first letter" }).click();
+  await enter(page, "Legacy Reader", origin);
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
   await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
-  await page.getByRole("button", { name: "Begin lesson", exact: true }).click();
+  await begin(page);
   await page.evaluate(() => {
     (window as any).legacyDocumentMarker = "study continues";
     navigator.serviceWorker.addEventListener("controllerchange", () => {
@@ -186,9 +177,12 @@ test("a legacy installed worker adopts the update without reloading an active le
   await expect(
     page.getByRole("button", { name: "Update Shiori", exact: true }),
   ).toBeHidden();
-  await page.getByRole("button", { name: "Leave lesson", exact: true }).click();
+  await leave(page);
   await page.reload();
-  await expect(page.getByText(/Welcome, Legacy Reader/)).toBeVisible();
+  await arrived(page);
+  expect((await saved<{ name: string }>(page, "profiles"))[0].name).toBe(
+    "Legacy Reader",
+  );
   expect(
     await page.evaluate(() => (window as any).legacyDocumentMarker),
   ).toBeUndefined();
