@@ -27,6 +27,20 @@
   --tw-sheet: var(--tw-paper);
   --tw-sock: #17213a;
   --tw-desk: #1a2236;
+  /* What a painted key is made of, the same by lamplight. */
+  --tw-key: #f5dfc0;
+  --tw-keylight: #fbedd6;
+  --tw-keyink: #16263f;
+  /* Shadows and shades: navy for paper, brown for brass, red for wax. */
+  --tw-shadow: #0c1c3150;
+  --tw-shadow-deep: #0914226b;
+  --tw-shadow-brass: #57391140;
+  --tw-shadow-wax: #39151a70;
+  --tw-wax: #6d1420;
+  --tw-waxlight: #d9707a88;
+  --tw-veil: #091629a8;
+  --tw-sheen: #ffffff16;
+  --tw-hairline: #fbf1df66;
   --tw-out: cubic-bezier(0.23, 1, 0.32, 1);
   --tw-move: cubic-bezier(0.77, 0, 0.175, 1);
   --tw-head: "Shippori Mincho", "Noto Serif JP", serif;
@@ -89,5 +103,5 @@
   --radius-panel: 8px;
   --radius-control: 6px;
   --ease: var(--tw-out);
-  --shadow: 0 8px 17px #09142245;
+  --shadow: 0 8px 17px var(--tw-shadow);
 }

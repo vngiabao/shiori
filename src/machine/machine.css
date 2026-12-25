@@ -1,4 +1,5 @@
-/* The typewriter desk: the machine, the sheet and everything written on it.
+/* Design system: DESIGN.md and DESIGN-APPROVED.md.
+   The typewriter desk: the machine, the sheet and everything written on it.
    Sizes that follow the painting come from Machine.tsx as --tw-* variables. */
 #tw-safe {
   position: fixed;
@@ -362,7 +363,7 @@ html[data-desk] body {
   border-radius: 6px;
   background: var(--tw-lit);
   color: var(--tw-ink);
-  box-shadow: 0 5px 16px #0c1f3355;
+  box-shadow: 0 5px 16px var(--tw-shadow);
 }
 
 /* ── The bar and the tabs ── */
@@ -427,7 +428,7 @@ html[data-desk] body {
 .tw-bar .tw-sound {
   min-width: 100px;
   margin-left: 6px;
-  border: 1px solid #fbf1df66;
+  border: 1px solid var(--tw-hairline);
 }
 .tw-bar .tw-sound[aria-pressed="true"] {
   background: var(--tw-cream);
@@ -1266,7 +1267,7 @@ html[data-desk] body {
   place-items: center;
   translate: -50% -50%;
   background: url("/machine/seal.webp") center / 100%;
-  color: #6d1420;
+  color: var(--tw-wax);
   font: 700 14px/1 var(--tw-head);
 }
 /* The week and the reminder sit straight on the paper, not in boxes. */
@@ -1323,6 +1324,9 @@ html[data-desk] body {
   font: 700 22px/1.35 var(--tw-head);
 }
 .tw-day-foot,
+.tw-backup p {
+  max-width: 72ch;
+}
 .tw-backup {
   margin-top: 30px;
   color: var(--tw-soft);
@@ -1359,7 +1363,8 @@ html[data-desk] body {
   height: calc(100% - 4.8vh);
   perspective: 1600px;
   pointer-events: auto;
-  filter: drop-shadow(0 1px 0 #b8986a) drop-shadow(0 14px 20px #0c1f3359);
+  filter: drop-shadow(0 1px 0 var(--tw-line))
+    drop-shadow(0 14px 20px var(--tw-shadow));
 }
 .tw-third {
   position: absolute;
@@ -1458,7 +1463,7 @@ html[data-desk] body {
   bottom: 4vh;
   width: min(28vw, 560px);
   aspect-ratio: 1211/968;
-  filter: drop-shadow(0 12px 16px #0c1f3355);
+  filter: drop-shadow(0 12px 16px var(--tw-shadow));
 }
 .tw-envelope > img {
   position: absolute;
@@ -1478,8 +1483,8 @@ html[data-desk] body {
 .tw-result .tw-wax {
   width: 20%;
   font-size: clamp(18px, 2vw, 38px);
-  filter: drop-shadow(0 3px 3px #3b101577);
-  text-shadow: 0 1px 0 #d9707a88;
+  filter: drop-shadow(0 3px 3px var(--tw-shadow-wax));
+  text-shadow: 0 1px 0 var(--tw-waxlight);
   opacity: 0;
 }
 
@@ -1491,7 +1496,7 @@ html[data-desk] body {
     text-decoration-thickness: 2px;
   }
   .tw-bar :is(a, button):not([aria-pressed="true"]):hover {
-    background: #ffffff14;
+    background: var(--tw-sheen);
   }
   .tw-sheet .tw-option:not(:disabled):hover {
     background: var(--tw-hover);

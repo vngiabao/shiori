@@ -26,7 +26,14 @@ export let lessons = packs.flatMap((p) => p.lessons);
 export let letters = packs.flatMap((p) => p.letters);
 export let roleplays = packs.flatMap((p) => p.roleplays);
 export let grammar = packs.flatMap((p) => p.grammar);
-export let kanji = [...packs.flatMap((p) => p.kanji), ...extraKanji];
+// The reference can arrive before the levels it points into, so a kanji lists
+// only the words already on the desk; the rest join as their level loads.
+const allKanji = (): Pack["kanji"] =>
+  [...packs.flatMap((p) => p.kanji), ...extraKanji].map((k) => ({
+    ...k,
+    words: k.words.filter((id) => wordMap[id]),
+  }));
+export let kanji = allKanji();
 export let dialogues = packs.flatMap((p) => p.dialogues ?? []);
 export let readings = packs.flatMap((p) => p.readings ?? []);
 export let exercises = packs.flatMap((p) => p.exercises ?? []);
@@ -63,7 +70,7 @@ function rebuildContent() {
   letters = packs.flatMap((p) => p.letters);
   roleplays = packs.flatMap((p) => p.roleplays);
   grammar = packs.flatMap((p) => p.grammar);
-  kanji = [...packs.flatMap((p) => p.kanji), ...extraKanji];
+  kanji = allKanji();
   dialogues = packs.flatMap((p) => p.dialogues ?? []);
   readings = packs.flatMap((p) => p.readings ?? []);
   exercises = packs.flatMap((p) => p.exercises ?? []);

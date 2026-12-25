@@ -1,4 +1,4 @@
-/* Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · app pages, not a landing page.
+/* Design system: DESIGN.md and DESIGN-APPROVED.md · Hallmark · pre-emit critique: P5 H4 E4 S5 R4 V5 · app pages, not a landing page.
    When the sheet leaves the roller: every page that isn't Today or a lesson.
    Paper carries ink, navy enamel holds the tools, brass marks where they meet.
    Direction: docs/design-concepts/2026-12-24-shiori-world/pages/DIRECTION.md */
@@ -275,7 +275,7 @@ dialog,
     inset 0 0 0 1px var(--tw-line),
     0 3px 0 -1px var(--tw-paper),
     0 5px 0 -1px var(--tw-capshade),
-    0 10px 17px #09142245;
+    0 10px 17px var(--tw-shadow);
 }
 .pg-cloth {
   background: var(--tw-enamel) var(--grain) center / 1000px auto;
@@ -288,7 +288,7 @@ dialog,
     inset 0 0 0 6px var(--tw-brass),
     inset 0 0 0 10px var(--tw-night),
     inset 0 0 0 11px var(--tw-capshade),
-    0 7px 12px #09142250;
+    0 7px 12px var(--tw-shadow);
 }
 [data-theme="dark"] :is(.pg-sheet, .kana-grid button) {
   background-blend-mode: soft-light;
@@ -334,7 +334,7 @@ dialog,
     inset 0 0 0 1px var(--tw-line),
     0 3px 0 -1px var(--tw-paper),
     0 5px 0 -1px var(--tw-capshade),
-    0 10px 17px #09142245;
+    0 10px 17px var(--tw-shadow);
 }
 [data-theme="dark"] .app-main:not(.exam-focus) {
   background-blend-mode: soft-light;
@@ -356,7 +356,7 @@ dialog,
     inset 0 0 0 6px var(--tw-brass),
     inset 0 0 0 10px var(--tw-night),
     inset 0 0 0 11px var(--tw-capshade),
-    0 7px 12px #09142250;
+    0 7px 12px var(--tw-shadow);
 }
 .page-heading .mascot {
   margin-block: -8px -14px;
@@ -411,7 +411,7 @@ dialog,
   padding: 10px 12px 10px 20px;
   border: 1px solid var(--tw-brass);
   border-radius: 6px;
-  box-shadow: 0 8px 17px #09142245;
+  box-shadow: 0 8px 17px var(--tw-shadow);
 }
 .app-update-notice p {
   margin: 0;
@@ -424,7 +424,7 @@ dialog,
 }
 .app-update-notice button {
   background: var(--tw-cream);
-  color: #16263f;
+  color: var(--tw-keyink);
   font-weight: 600;
 }
 .skip-link {
@@ -435,7 +435,7 @@ dialog,
   min-height: 48px;
   padding: 0 18px;
   background: var(--tw-cream);
-  color: #16263f;
+  color: var(--tw-keyink);
   font: 600 18px var(--tw-ui);
   border-radius: 5px;
   transform: translateY(-80px);
@@ -538,8 +538,8 @@ details[open] > summary::after {
   color: var(--tw-ink);
   border-radius: 7px 0 0 7px;
   box-shadow:
-    inset 4px 0 var(--tw-brass),
-    0 3px 5px #09142250;
+    inset 0 0 0 1px var(--tw-brass),
+    0 3px 5px var(--tw-shadow);
 }
 .index {
   min-height: calc(100dvh - var(--bar) - var(--edge) * 2);
@@ -679,6 +679,12 @@ details[open] > summary::after {
 }
 
 /* ── Reading: brass-rimmed keys in a navy tray ── */
+.app-main :is(p, li, dd) {
+  max-width: 74ch;
+}
+.app-main :is(li:has(button, a, details, .mascot), .full) {
+  max-width: none;
+}
 .shelves {
   display: flex;
   align-items: center;
@@ -696,6 +702,9 @@ details[open] > summary::after {
   padding: 3px 12px;
   font-size: max(18px, 0.95em);
   text-align: center;
+}
+.app-main .shelves button {
+  white-space: nowrap;
 }
 .shelves [lang="ja"] {
   display: block;
@@ -752,10 +761,10 @@ details[open] > summary::after {
   color: var(--tw-ink);
   box-shadow:
     inset 0 0 0 2px var(--tw-capshade),
-    inset 0 3px 5px #57391140,
+    inset 0 3px 5px var(--tw-shadow-brass),
     0 4px 0 var(--tw-capshade),
     0 8px 0 2px var(--tw-sock),
-    0 10px 7px #09142280;
+    0 10px 7px var(--tw-shadow);
   transition: transform 0.12s var(--tw-out);
 }
 .app-main .kana-grid button:is(:active, [aria-pressed="true"]) {
@@ -940,7 +949,7 @@ details[open] > summary::after {
   position: relative;
   display: block;
   aspect-ratio: 1211 / 968;
-  filter: drop-shadow(0 5px 4px #101c304d);
+  filter: drop-shadow(0 5px 4px var(--tw-shadow));
 }
 .envelope img {
   position: absolute;
@@ -950,16 +959,16 @@ details[open] > summary::after {
 .envelope i {
   position: absolute;
   inset: 25% 3% 4%;
-  background: #f5dfc0 var(--grain) center / cover;
-  box-shadow: 0 0 0 1px #c9ae86;
+  background: var(--tw-key) var(--grain) center / cover;
+  box-shadow: 0 0 0 1px var(--tw-line);
 }
 .envelope .envelope-seal {
   width: 22%;
   inset: 55% auto auto 39%;
-  filter: drop-shadow(0 2px 1px #39151a66);
+  filter: drop-shadow(0 2px 1px var(--tw-shadow-wax));
 }
 [data-theme="dark"] .envelope {
-  filter: brightness(0.76) drop-shadow(0 5px 4px #080f1f66);
+  filter: brightness(0.76) drop-shadow(0 5px 4px var(--tw-shadow));
 }
 .correspondence {
   display: grid;
@@ -1182,8 +1191,8 @@ details[open] > summary::after {
   background: var(--tw-brass);
   box-shadow:
     inset 0 -3px var(--tw-capshade),
-    inset 0 1px #fbedd6,
-    0 3px 3px #12182c70;
+    inset 0 1px var(--tw-keylight),
+    0 3px 3px var(--tw-shadow-deep);
 }
 .book h2:not(:first-child) {
   margin: clamp(26px, 2vw, 50px) 0 10px;
@@ -1363,7 +1372,7 @@ details[open] > summary::after {
   background: var(--tw-brass);
 }
 .app-main .switches-board input[type="checkbox"]:checked::after {
-  background: #16263f;
+  background: var(--tw-keyink);
   transform: translateX(22px);
 }
 .theme-options {
@@ -1383,7 +1392,7 @@ details[open] > summary::after {
   font-weight: 600;
 }
 .theme-options [aria-pressed="true"] {
-  color: #16263f;
+  color: var(--tw-keyink);
   background: var(--tw-cream);
 }
 .file-button {
@@ -1589,7 +1598,7 @@ details[open] > summary::after {
 }
 .app-main .dictionary-list button[aria-pressed="true"] {
   background: var(--tw-pressed);
-  box-shadow: inset 4px 0 var(--tw-blue);
+  box-shadow: inset 0 0 0 1px var(--tw-blue);
 }
 /* A heading in the margin, what it covers beside it. */
 .voice-baseline,
@@ -1886,7 +1895,7 @@ main.completion:not(.app-main) {
 }
 .path-choice.selected {
   background: var(--tw-pressed);
-  box-shadow: inset 4px 0 var(--tw-blue);
+  box-shadow: inset 0 0 0 1px var(--tw-blue);
 }
 .path-choice input {
   position: absolute;
@@ -1919,7 +1928,7 @@ dialog[open] {
   animation: pg-feed 0.2s var(--tw-out);
 }
 dialog::backdrop {
-  background: #091629a8;
+  background: var(--tw-veil);
 }
 .dialog-title {
   display: flex;
@@ -1951,7 +1960,7 @@ dialog::backdrop {
   color: var(--tw-ink);
   font: 400 19px/1.4 var(--tw-ui);
   border: 1px solid var(--tw-capshade);
-  box-shadow: 0 14px 34px #0914226b;
+  box-shadow: 0 14px 34px var(--tw-shadow-deep);
   animation: pg-gloss 0.16s var(--tw-out);
 }
 [data-theme="dark"] .more-panel {
@@ -2020,7 +2029,7 @@ dialog::backdrop {
   .directory button:hover,
   .path-stop[aria-pressed="false"]:hover,
   .shelves button:hover {
-    background: #ffffff16;
+    background: var(--tw-sheen);
   }
   .app-main .kana-grid button[aria-pressed="false"]:hover {
     transform: translateY(2px);
