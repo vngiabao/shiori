@@ -411,3 +411,69 @@ test("phone teaching tools, keyboard reading areas and supported completion stay
     ).violations,
   ).toEqual([]);
 });
+test("a question beside a long text opens at its top, and a new text at its start", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await onboard(page);
+  await page.evaluate(() => {
+    const ids = [
+      "n1-u12-x-replytime",
+      "n1-u12-x-replytime",
+      "n1-u12-x-complete",
+      "n1-u11-x-population",
+    ];
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: false, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          key: "n1-u12-lesson-2:reading",
+          lesson: "n1-u12-lesson-2",
+          title: "Long read",
+          skill: "reading",
+          review: true,
+          steps: ids.map((id) => ["exercise", id, false]),
+          at: Date.now(),
+          state,
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  const text = page.getByRole("region", { name: "The text" });
+  const question = page.locator(".tw-side:not(.is-source)");
+  const count = page.locator(".tw-count");
+  const top = (side: typeof text) => side.evaluate((e) => e.scrollTop);
+  const go = page.locator(".tw-foot .tw-go");
+  const answer = async () => {
+    for (const side of [text, question])
+      await side.evaluate((e) => (e.scrollTop = 400));
+    const judged = page.locator(".tw-option:is(.correct, .missed)");
+    for (let i = 0; i < 4 && (await go.innerText()) === "Check"; i++) {
+      await page.locator(".tw-option:not(:disabled)").last().click();
+      await go.click();
+      await expect(judged.nth(i)).toBeVisible();
+      await expect(go).toHaveText(
+        (await page.locator(".tw-option.correct").count())
+          ? "Continue"
+          : "Check",
+      );
+    }
+    await advance(page);
+  };
+  await expect(count).toHaveText("2 of 4");
+  await answer();
+  await expect(count).toHaveText("3 of 4");
+  expect(await top(question)).toBe(0);
+  expect(await top(text)).toBeGreaterThan(300); // the same text keeps its place
+  await answer();
+  await expect(count).toHaveText("4 of 4");
+  expect(await top(question)).toBe(0);
+  expect(await top(text)).toBe(0);
+});

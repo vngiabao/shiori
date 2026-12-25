@@ -283,6 +283,7 @@ export function useNextChoice(misses: number, closed: boolean) {
       : list.current?.querySelector<HTMLElement>("button:not(:disabled)");
     if (closed) next?.setAttribute("tabindex", "-1");
     next?.focus({ preventScroll: true });
+    if (closed) next?.scrollIntoView({ block: "nearest" });
   }, [misses, closed]);
   return list;
 }

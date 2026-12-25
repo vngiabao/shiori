@@ -758,16 +758,17 @@ html[data-desk] body {
   inherits: false;
   initial-value: 0px;
 }
-/* A long text fades at the bottom until its end has been reached. */
+/* A long text fades at the bottom. The fade is never deeper than what is left
+   to scroll, so a last line that is all there is never dimmed. */
 @supports (animation-timeline: scroll()) {
   .tw-side {
     mask-image: linear-gradient(#000 calc(100% - var(--tw-more)), transparent);
     animation: tw-more linear both;
     animation-timeline: scroll(self y);
+    animation-range: calc(100% - 56px) 100%;
   }
   @keyframes tw-more {
-    0%,
-    88% {
+    from {
       --tw-more: 56px;
     }
   }
@@ -2109,6 +2110,11 @@ html[data-desk] body {
 @media (prefers-reduced-motion: reduce) {
   :is(.tw-stage, .tw-sheet, .tw-bar, .tw-result) * {
     transition-duration: 0s !important;
+  }
+  /* The fade can't follow the scroll here: it stands still, over its own room. */
+  .tw-side {
+    --tw-more: 24px;
+    padding-bottom: 28px;
   }
 }
 

@@ -573,6 +573,8 @@ export function Lesson({
     const far = travelled.current !== pose;
     travelled.current = pose;
     heading.current?.focus({ preventScroll: true });
+    // In a very short window the sheet itself is what scrolls.
+    sheet.current?.scrollTo(0, 0);
     sheet.current?.querySelector(".tw-task")?.scrollTo(0, 0);
     if (still()) return;
     const tween = gsap.fromTo(
@@ -829,6 +831,7 @@ export function Lesson({
       )}
     </>
   );
+  // A question opens at its top. The text keeps its place until it changes.
   const asked = !beside ? (
     <>
       {texts}
@@ -836,13 +839,21 @@ export function Lesson({
     </>
   ) : talk ? (
     <>
-      <div className="tw-side">{ask}</div>
-      <Aside label="The conversation">{talk}</Aside>
+      <div className="tw-side" key={`ask ${s.i}`}>
+        {ask}
+      </div>
+      <Aside label="The conversation" key={q?.scene?.id}>
+        {talk}
+      </Aside>
     </>
   ) : (
     <>
-      <Aside label="The text">{texts}</Aside>
-      <div className="tw-side">{ask}</div>
+      <Aside label="The text" key={q?.readings.map((r) => r.id).join()}>
+        {texts}
+      </Aside>
+      <div className="tw-side" key={`ask ${s.i}`}>
+        {ask}
+      </div>
     </>
   );
 
@@ -1330,14 +1341,26 @@ const length = (d: Dialogue, i: number) => {
     return 1;
   }
 };
-/** The part beside a question. It scrolls on its own when it is long. */
+/** The part beside a question. It scrolls on its own when it is long, and is
+ *  a stop for the keyboard only then. */
 function Aside({ label, children }: { label: string; children: ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = box.current!;
+    const seen = new ResizeObserver(() =>
+      setLong(el.scrollHeight > el.clientHeight + 1),
+    );
+    for (const part of [el, ...el.children]) seen.observe(part);
+    return () => seen.disconnect();
+  }, []);
   return (
     <div
+      ref={box}
       className="tw-side is-source"
       role="region"
       aria-label={label}
-      tabIndex={0}
+      tabIndex={long ? 0 : undefined}
     >
       {children}
     </div>
