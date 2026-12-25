@@ -1054,6 +1054,9 @@ html[data-desk] body {
   color: var(--tw-soft);
   font: 400 17px/1.4 var(--tw-ui);
 }
+.tw-lines small > i {
+  font-style: normal;
+}
 .tw-transcript summary {
   min-height: 44px;
   font-size: 18px;
