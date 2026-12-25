@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { guest, openLesson, meetAll, advance, title, context, finishedPage, answerRight, answerAny, verdict, saved, plain, shot } from "./desk";
+import { guest, openLesson, openText, meetAll, advance, title, context, finishedPage, answerRight, answerAny, verdict, saved, plain, shot } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 const manifest = JSON.parse(readFileSync("src/generated/audio.json", "utf8"));
@@ -101,7 +101,7 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
       await page.getByRole("button", { name: "Texts", exact: false }).click();
       const title = pack.readings[0].title;
       const region = page.getByRole("region", { name: title, exact: true });
-      if (!(await region.isVisible())) await page.getByText(title, { exact: true }).first().click();
+      if (!(await region.isVisible())) await openText(page, "Keigo", title);
       await expect(region).toBeVisible(); await expect(region.locator("ruby")).toHaveCount(0);
       await region.getByRole("button", { name: /furigana/i }).click();
       expect(await region.locator("ruby").count()).toBeGreaterThan(0);

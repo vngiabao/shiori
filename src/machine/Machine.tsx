@@ -306,7 +306,11 @@ export function Machine({
 function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
   const line = useReactionLine(kind);
   const [slip, setSlip] = useState(false);
-  const wall = at.words;
+  /** Her line would touch the headline: it waits until she is pressed. */
+  const [crowded, setCrowded] = useState(false);
+  const [, fontsIn] = useState(false);
+  useEffect(() => void document.fonts.ready.then(() => fontsIn(true)), []);
+  const wall = crowded && slip ? null : at.words;
   const box = useRef<HTMLDivElement>(null);
   const head = at.figure ? at.figure.y - at.figure.height : H;
   useLayoutEffect(() => {
@@ -323,9 +327,15 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
     el.classList.remove("is-tight", "is-brief");
     if (over()) el.classList.add("is-tight");
     if (over()) el.classList.add("is-brief");
+    const title = at.phone && document.querySelector(".tw-arrive h1");
+    setCrowded(
+      Boolean(title) &&
+        el.getBoundingClientRect().bottom >
+          (title as Element).getBoundingClientRect().top - 12,
+    );
   });
   useEffect(() => {
-    if (wall) return;
+    if (at.words && !crowded) return;
     let timer = 0;
     const press = (e: MouseEvent) => {
       if (!(e.target as Element).closest(".tw-violetto")) return setSlip(false);
@@ -338,7 +348,7 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
       clearTimeout(timer);
       document.removeEventListener("click", press);
     };
-  }, [wall]);
+  }, [at.words, crowded]);
   if (!wall && !slip) return null;
   const style: CSSProperties = wall
     ? { left: wall.left, width: wall.width, top: wall.top, bottom: wall.bottom }
@@ -348,7 +358,7 @@ function Words({ kind, at, H }: { kind: Reaction; at: Layout; H: number }) {
   return (
     <div
       ref={box}
-      className={`tw-words${wall ? "" : " is-slip"}${at.tall || at.phone ? " on-paper" : ""}`}
+      className={`tw-words${wall ? "" : " is-slip"}${at.tall || at.phone ? " on-paper" : ""}${wall && crowded ? " is-away" : ""}`}
       style={style}
       aria-live="polite"
     >

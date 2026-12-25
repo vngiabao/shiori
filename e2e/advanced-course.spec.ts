@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { guest, openLesson, meetAll, advance, title as heading, context, leave, shot } from "./desk";
+import { guest, openLesson, meetAll, advance, title as heading, context, leave, openText, shot } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 
@@ -435,7 +435,7 @@ for (const unit of [
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     for (const readingTitle of unit.secondReading ? [unit.reading, unit.secondReading] : [unit.reading]) {
     const region = page.getByRole("region", { name: readingTitle, exact: true });
-    if (!(await region.isVisible())) await page.getByText(readingTitle, { exact: true }).first().click();
+    if (!(await region.isVisible())) await openText(page, unit.id.slice(0, 2).toUpperCase(), readingTitle);
     await expect(region).toBeVisible();
     await expect(region.locator("ruby")).toHaveCount(0);
     if (unit.id === "n3-u15") {

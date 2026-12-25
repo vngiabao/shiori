@@ -467,6 +467,16 @@
   .jlpt-levels a[aria-current] span {
     white-space: nowrap;
   }
+  .jlpt-levels {
+    display: flex;
+  }
+  .jlpt-levels a {
+    flex: 1;
+  }
+  .jlpt-levels a[aria-current] {
+    flex: none;
+    padding-inline: 8px;
+  }
   .jlpt-brief {
     padding: 24px;
   }
@@ -474,6 +484,8 @@
     font-size: 30px;
   }
   .jlpt-brief .button {
+    padding-inline: 12px;
+    white-space: nowrap;
     font-size: 17px;
   }
   .jlpt-teacher img {

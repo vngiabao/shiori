@@ -614,10 +614,13 @@ export function Lesson({
 
   const jp = (text: string) =>
     readings ? <Furigana text={text} /> : <span lang="ja">{plain(text)}</span>;
-  const answerSound = done && !quiet ? q?.sound : undefined;
+  const answerSound = quiet ? undefined : q?.sound;
   const hearAnswer = answerSound && (
     <button
       className="tw-link"
+      // Its place is kept from the start, so nothing moves when it comes.
+      style={{ visibility: done ? undefined : "hidden" }}
+      disabled={!done}
       onClick={() => {
         setError("");
         speak(answerSound).catch((e) => {
@@ -652,7 +655,12 @@ export function Lesson({
       </span>
     );
   const hearButton = q?.hear && (
-    <button className="tw-link" onClick={() => void hear()}>
+    <button
+      className="tw-link"
+      style={{ visibility: onKeys && done ? "hidden" : undefined }}
+      disabled={onKeys && done}
+      onClick={() => void hear()}
+    >
       <SpeakerHigh size={20} aria-hidden="true" />
       {q.hear.label}
     </button>
@@ -736,8 +744,17 @@ export function Lesson({
                   <h1 ref={heading} tabIndex={-1}>
                     {q.heading}
                   </h1>
-                  {!done && hearButton}
-                  {aside(hearAnswer)}
+                  {hearButton ? (
+                    <>
+                      <span className="tw-swap">
+                        {hearButton}
+                        {hearAnswer}
+                      </span>
+                      {helpButton}
+                    </>
+                  ) : (
+                    aside(hearAnswer)
+                  )}
                 </div>
               ) : (
                 <div className="tw-row is-top">
@@ -998,7 +1015,8 @@ function Foot({
         </strong>{" "}
         {q.tip}
         {q.meaning && ` “${q.meaning}”`}
-        {mark === "open" && " It comes back in review."}
+        {mark === "open" &&
+          `${/[.!?。]$/.test(q.tip ?? "") || q.meaning ? "" : "."} It comes back in review.`}
         {mark === "" && s.streak >= 3 && ` ${s.streak} in a row.`}
       </p>
     );

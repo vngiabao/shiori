@@ -374,6 +374,9 @@ html[data-desk] body {
 .tw-words.is-brief .tw-romaji {
   display: none;
 }
+.tw-words.is-away {
+  visibility: hidden;
+}
 .tw-words.on-paper {
   color: var(--tw-soft);
 }
@@ -871,8 +874,9 @@ html[data-desk] body {
   display: block;
   margin: 2px 0 0;
 }
+/* As tall as the button that arrives with the reply. */
 .is-kana .tw-foot {
-  min-height: 50px;
+  min-height: 56px;
 }
 
 /* Listening */
@@ -985,7 +989,7 @@ html[data-desk] body {
 }
 .tw-words-list li {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) auto;
   align-items: center;
   gap: 4px 24px;
   padding: 12px 0;
@@ -1622,6 +1626,9 @@ html[data-desk] body {
   .tw-foot {
     min-height: 64px;
   }
+  .is-kana .tw-foot {
+    min-height: 50px;
+  }
   .tw-go,
   :is(.tw-sheet, .tw-result) .tw-go {
     min-height: 50px;
@@ -1741,6 +1748,9 @@ html[data-desk] body {
     min-height: 132px;
     align-content: end;
   }
+  .is-kana .tw-foot {
+    min-height: 88px;
+  }
   .is-kana .tw-row {
     flex-wrap: wrap;
   }
@@ -1852,7 +1862,7 @@ html[data-desk] body {
     min-height: 46px;
   }
   .tw-foot {
-    min-height: 98px;
+    min-height: 108px;
   }
 }
 /* Very short or zoomed windows: the sheet scrolls, the button stays. */
@@ -1965,5 +1975,18 @@ html[data-desk] body {
 @media (prefers-reduced-motion: reduce) {
   :is(.tw-stage, .tw-sheet, .tw-bar, .tw-result) * {
     transition-duration: 0s !important;
+  }
+}
+
+/* A filled line can take a second row on a phone: its room is there already. */
+@media (max-width: 760px) and (min-height: 741px) {
+  .tw-sheet:not(.is-kana) .tw-print:has(.tw-gap) {
+    min-height: 82px;
+    padding-top: 10px;
+  }
+}
+@media (min-width: 2000px) {
+  .is-kana .tw-foot {
+    min-height: 66px;
   }
 }

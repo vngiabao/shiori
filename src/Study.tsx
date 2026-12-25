@@ -397,7 +397,11 @@ function KanjiShelf({
                       <h3>
                         {level === "keigo" ? "Keigo" : level.toUpperCase()}
                       </h3>
-                      <span>{group.length} kanji</span>
+                      <span>
+                        {group.length} in{" "}
+                        {level === "keigo" ? "keigo" : level.toUpperCase()}{" "}
+                        words
+                      </span>
                     </>
                   }
                 >
@@ -891,10 +895,7 @@ export function Listen({
         </section>
         <section className="pitch-note">
           <h2>A small change in pitch. A different word.</h2>
-          <p>
-            Tokyo Japanese example. Pitch varies by region; this is a listening
-            guide, not a pronunciation score.
-          </p>
+          <p>Tokyo Japanese example. Pitch varies by region.</p>
           <p>
             In this pair, rain drops after あ. Candy has no drop. The lines show
             how these words sound on their own; their starting pitch can change
@@ -1187,10 +1188,7 @@ export function Speak() {
             言葉を、届けましょう。
           </p>
           <h2>Let’s put your words into the world.</h2>
-          <p>
-            Read a situation, say your reply out loud, then type it. These
-            scripted conversations check useful phrases, not pronunciation.
-          </p>
+          <p>Read a situation, say your reply out loud, then type it.</p>
           <div className="conversation-list">
             {roleplays.map((r, i) => (
               <button
@@ -1441,9 +1439,7 @@ export function Recorder() {
         {recording ? "Stop recording" : "Record a phrase"}
       </Button>
       {url && <audio controls src={url} />}
-      <small>
-        Up to 60 seconds. Self-listening only; no pronunciation or pitch score.
-      </small>
+      <small>Up to 60 seconds. Listen back and compare.</small>
       {error && <p role="alert">{error}</p>}
     </section>
   );

@@ -720,10 +720,6 @@ details[open] > summary::after {
   box-shadow: inset 0 -3px var(--tw-brass);
   font-weight: 600;
 }
-.app-main[data-page="read"] > .pg-sheet {
-  width: min(100%, 1560px);
-  margin-inline: auto;
-}
 .tray {
   display: grid;
   grid-template-columns: 1.1fr 1fr;
@@ -857,7 +853,8 @@ details[open] > summary::after {
 }
 .facts {
   display: grid;
-  grid-template-columns: 200px minmax(0, 1fr);
+  /* The drawing and its words sit side by side only when both have room. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5em), 1fr));
   align-items: start;
   gap: 20px clamp(20px, 2vw, 44px);
   margin-block: 14px;
@@ -1649,9 +1646,6 @@ details[open] > summary::after {
 .definition-leaf > * {
   animation: pg-gloss 0.16s var(--tw-out);
 }
-.definition-leaf .facts {
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-}
 .definition-leaf .text-button {
   white-space: nowrap;
 }
@@ -1944,6 +1938,9 @@ main.completion:not(.app-main) {
 .welcome .welcome-start legend {
   padding: 0;
 }
+.welcome-start > div > label:first-child {
+  margin-top: 0;
+}
 .welcome-start > div > * + label {
   margin-top: 20px;
 }
@@ -2105,7 +2102,6 @@ dialog::backdrop {
   .button.secondary:not(:disabled):hover,
   .app-main
     :is(
-      .gloss-token,
       .answer-option:not(:disabled),
       .numbered:is(button),
       .mail-item,
@@ -2118,6 +2114,9 @@ dialog::backdrop {
     box-shadow:
       -12px 0 0 var(--tw-pressed),
       12px 0 0 var(--tw-pressed);
+  }
+  .app-main .gloss-token:hover {
+    background: var(--tw-pressed);
   }
   .pg-cloth .button.secondary:not(:disabled):hover,
   .directory button:hover,
@@ -2605,6 +2604,11 @@ dialog::backdrop {
     padding-inline: 8px;
     white-space: nowrap;
   }
+  /* She stands at the right: words end where the buttons do. */
+  .welcome .tw-sheet :is(.welcome-ways, .welcome-open) small {
+    display: block;
+    max-width: calc(100% - 78px);
+  }
   .welcome .tw-sheet .button.secondary > svg {
     display: none;
   }
@@ -2701,4 +2705,8 @@ dialog::backdrop {
     padding-inline: 10px;
     font-size: 16px;
   }
+}
+
+.app-main > .shelf-opening {
+  margin-bottom: 14px;
 }

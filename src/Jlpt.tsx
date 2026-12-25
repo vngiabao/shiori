@@ -688,7 +688,7 @@ function EntryRequirements({
     >
       <p>
         Confirm these starting skills. Choose a lower level if they feel
-        unfamiliar. This is a self-check, not placement testing.
+        unfamiliar.
       </p>
       {info.prerequisites.map((text, i) => (
         <label key={text}>

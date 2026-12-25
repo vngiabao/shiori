@@ -105,6 +105,8 @@
   .japanese,
   [lang="ja"] {
     font-family: var(--font-japanese);
+    /* A line ends between phrases, never inside a word. */
+    word-break: auto-phrase;
   }
   ruby {
     ruby-position: over;

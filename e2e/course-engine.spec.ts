@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { arrived, enter, openLesson, walkTo, context, base, plain, answerRight, verdict, advance, title, shot } from "./desk";
+import { arrived, enter, openLesson, openText, walkTo, context, base, plain, answerRight, verdict, advance, title, shot } from "./desk";
 
 test("a contextual register task displays its sentence, plays its mapped audio and gives feedback", async ({page}) => {
   test.setTimeout(90000);
@@ -39,7 +39,7 @@ test("N4 grouping, reading support and two-scene lesson work at desktop and mobi
     await arrived(page);
     await page.goto("/#read");
     await page.getByRole("button", {name:"Texts",exact:false}).click();
-    await page.getByText("Café recruitment notice", {exact:true}).first().click();
+    await openText(page, "N4", "Café recruitment notice");
     const region=page.getByRole("region", {name:"Café recruitment notice",exact:true});
     await expect(region).toBeVisible();
     await expect(region.locator("ruby")).toHaveCount(0);

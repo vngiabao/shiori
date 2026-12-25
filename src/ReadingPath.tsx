@@ -202,8 +202,8 @@ export function ReadingPath() {
       <div className="split-intro">
         <h2>Read without romaji.</h2>
         <p>
-          Build accuracy, then ease. These beginner drills support your course;
-          they are not a complete N2 or N1 curriculum.
+          Build accuracy, then ease. Short beginner drills to go with your
+          lessons.
         </p>
       </div>
       <label className="toggle-label">

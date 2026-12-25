@@ -6,8 +6,7 @@ import path from "node:path";
 
 /** Today's headline for someone with a next lesson and nothing due. */
 export const waiting = "Your letter is waiting.";
-export const plain = (s: string) =>
-  s.replace(/\{([^|{}]+)\|[^{}]+\}/g, "$1");
+export const plain = (s: string) => s.replace(/\{([^|{}]+)\|[^{}]+\}/g, "$1");
 
 /* ── Getting in ── */
 export async function arrived(page: Page, title = waiting) {
@@ -20,8 +19,7 @@ export async function arrived(page: Page, title = waiting) {
 /** Through the welcome page as a guest. */
 export async function guest(page: Page, name?: string) {
   await page.getByRole("button", { name: "Start without an account" }).click();
-  if (name)
-    await page.getByLabel("What should Violetto call you?").fill(name);
+  if (name) await page.getByLabel("What should Violetto call you?").fill(name);
   await page.getByRole("button", { name: "Open my first letter" }).click();
   await arrived(page);
 }
@@ -42,6 +40,16 @@ export async function openLesson(page: Page, level: string, title: string) {
     .getByRole("button", { name: "Read", exact: true })
     .click();
   await expect(count(page)).toBeVisible();
+}
+/** A text on the Texts shelf: its level's drawer, then the text. */
+export async function openText(page: Page, level: string, title: string) {
+  const row = page.getByText(title, { exact: true }).first();
+  if (!(await row.count()))
+    await page
+      .locator(".level-drawer > summary")
+      .filter({ has: page.getByText(level, { exact: true }) })
+      .click();
+  await row.click();
 }
 /** "A name, a beginning", found by its heading wherever it is listed. */
 export async function openNames(page: Page) {
@@ -163,9 +171,7 @@ export async function answerRight(
     }
   else
     await options(page)
-      .nth(
-        typeof ex.answer === "boolean" ? (ex.answer ? 0 : 1) : ex.answer!,
-      )
+      .nth(typeof ex.answer === "boolean" ? (ex.answer ? 0 : 1) : ex.answer!)
       .click();
   await checkButton(page).click();
   await expect(verdict(page)).toBeVisible();
@@ -221,8 +227,7 @@ export async function answerVowel(
   { help = false, right = true } = {},
 ) {
   const q = await asked(page);
-  if (help)
-    await page.getByRole("button", { name: /^Show me/ }).click();
+  if (help) await page.getByRole("button", { name: /^Show me/ }).click();
   await key(page, right ? q.right : q.wrong[0]).click();
   if (right)
     await expect(verdict(page).locator("strong")).toHaveText(
