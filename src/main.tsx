@@ -7,6 +7,8 @@ import "@fontsource/source-sans-3/400.css";
 import "@fontsource/source-sans-3/500.css";
 import "@fontsource/source-sans-3/600.css";
 import "@fontsource/noto-serif-jp/400.css";
+import "@fontsource/shippori-mincho/500.css";
+import "@fontsource/shippori-mincho/latin-700.css";
 import "@fontsource/courier-prime/400.css";
 import "./styles.css";
 import "./violet-theme.css";

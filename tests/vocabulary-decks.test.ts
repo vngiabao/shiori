@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import fs from "node:fs";
 import { createHash } from "node:crypto";
 import { packs } from "../src/content";
-import { hasPractice } from "../src/PhraseLesson";
+import { hasPractice } from "../src/lesson/steps";
 import { validatePack } from "../src/packs";
 import lexicon from "../content/sources/jmdict-readings.json";
 import { plain, kanaOf } from "../src/text";

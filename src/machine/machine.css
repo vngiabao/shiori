@@ -1,0 +1,1878 @@
+/* The typewriter desk: the machine, the sheet and everything written on it.
+   Sizes that follow the painting come from Machine.tsx as --tw-* variables. */
+:root {
+  --tw-ink: #172c43;
+  --tw-soft: #3f536a;
+  --tw-pencil: #535e69;
+  --tw-blue: #23507f;
+  --tw-deep: #1a3a5e;
+  --tw-red: #a62c39;
+  --tw-good: #1c6b50;
+  --tw-paper: #f5dfc0;
+  --tw-lit: #fbedd6;
+  --tw-line: #c9ae86;
+  --tw-night: #16263f;
+  --tw-cream: #fbf1df;
+  --tw-wall: #5b6f86;
+  --tw-brass: #d9b272;
+  --tw-capshade: #7b5c30;
+  --tw-idle: #dcc49d;
+  --tw-idleink: #4d4738;
+  --tw-pressed: #fff6e5;
+  --tw-hover: #fffaf0;
+  --tw-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --tw-move: cubic-bezier(0.77, 0, 0.175, 1);
+  --tw-head: "Shippori Mincho", "Noto Serif JP", serif;
+  --tw-ui: "Source Sans 3", "Shippori Mincho", sans-serif;
+}
+#tw-safe {
+  position: fixed;
+  visibility: hidden;
+  width: 0;
+  height: env(safe-area-inset-bottom);
+}
+html[data-desk],
+html[data-desk] body {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--tw-wall);
+}
+
+.tw-today,
+.tw-lesson {
+  height: 100dvh;
+}
+
+/* Shared parts read the app's tokens; on the paper those are ink and paper. */
+.tw-sheet,
+.tw-result,
+.tw-words {
+  --ink: var(--tw-ink);
+  --ink-2: var(--tw-soft);
+  --ink-3: var(--tw-soft);
+  --card: var(--tw-lit);
+  --paper: var(--tw-paper);
+  --rule: var(--tw-line);
+  --accent: var(--tw-blue);
+  --accent-wash: var(--tw-pressed);
+  --on-accent: #fff;
+  --ribbon: var(--tw-red);
+  --good: var(--tw-good);
+  --font-display: var(--tw-head);
+  --font-japanese: var(--tw-head);
+  --radius-control: 6px;
+  color: var(--tw-ink);
+  font: 400 20px/1.45 var(--tw-ui);
+  letter-spacing: 0;
+}
+:is(.tw-sheet, .tw-result, .tw-words) :is(h1, h2, p, ol, ul, li, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: none;
+}
+:is(.tw-sheet, .tw-result) :is(h1, h2) {
+  color: var(--tw-ink);
+  font-family: var(--tw-head);
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+:is(.tw-sheet, .tw-result, .tw-words, .tw-stage) [lang="ja"] {
+  font-family: var(--tw-head);
+  font-weight: 500;
+}
+:is(.tw-sheet, .tw-result, .tw-words) rt {
+  color: var(--tw-soft);
+  font: 500 max(0.5em, 14px) / 1 var(--tw-head);
+}
+:is(.tw-sheet, .tw-result, .tw-stage, .tw-bar, .tw-tabs) button {
+  font: inherit;
+  color: inherit;
+  letter-spacing: 0;
+  text-align: left;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+:is(.tw-sheet, .tw-result) :focus-visible {
+  outline: 3px solid var(--tw-blue);
+  outline-offset: 3px;
+  border-radius: 5px;
+}
+:is(.tw-sheet, .tw-result) h1:focus,
+.tw-task:focus,
+.tw-day:focus {
+  outline: 0;
+}
+
+/* ── The machine ── */
+.tw-stage {
+  position: fixed;
+  z-index: 1;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  user-select: none;
+}
+.tw-stage > * {
+  position: absolute;
+  display: block;
+  max-width: none;
+}
+.tw-plate {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-paper-up {
+  left: 26.5%;
+  width: 46.7%;
+  bottom: 88%;
+  height: 130vh;
+  background: url("/machine/sheet.webp") center bottom / 1200px auto;
+  mask-image: linear-gradient(to top, transparent, #000 48px);
+}
+@media (min-width: 761px) {
+  .tw-stage .tw-paper-up {
+    display: none;
+  }
+}
+.tw-shade {
+  --c: 22, 38, 63;
+  inset: 0;
+  pointer-events: none;
+  clip-path: polygon(
+    0 0,
+    26.5% 0,
+    26.02% 60%,
+    0 60%,
+    0 0,
+    100% 0,
+    100% 60%,
+    73.1% 60%,
+    73.16% 0,
+    100% 0
+  );
+  background: linear-gradient(
+    rgba(var(--c), 0.6) var(--a),
+    rgba(var(--c), 0.5) var(--b),
+    rgba(var(--c), 0.26) calc(var(--b) + (var(--z) - var(--b)) * 0.4),
+    rgba(var(--c), 0.08) calc(var(--b) + (var(--z) - var(--b)) * 0.75),
+    transparent var(--z)
+  );
+}
+.tw-stage .tw-ribbon {
+  top: 59.9%;
+  height: 5.65%;
+  pointer-events: none;
+}
+.tw-ribbon.is-left {
+  left: 20.83%;
+  width: 26.04%;
+}
+.tw-ribbon.is-right {
+  left: 53.65%;
+  width: 23.96%;
+}
+.tw-stage .tw-arm {
+  left: 48.85%;
+  top: 49.6%;
+  width: 2.3%;
+  height: auto;
+  visibility: hidden;
+}
+.tw-press {
+  width: 6.4%;
+  height: 5.2%;
+  margin: -2.9% 0 0 -3.2%;
+  border-radius: 50%;
+  background: radial-gradient(#0b1428cc, #0b142866 60%, transparent 72%);
+  opacity: 0;
+  pointer-events: none;
+}
+.tw-keys {
+  inset: 0;
+  pointer-events: none;
+}
+.tw-key-seat {
+  position: absolute;
+  top: 88.9%;
+  width: 6.6%;
+  height: 6.2%;
+  margin-left: -3.3%;
+}
+.tw-socket {
+  position: absolute;
+  left: 6.8%;
+  top: 21%;
+  width: 86.4%;
+  height: 71%;
+  border-radius: 50%;
+  background: #17213a;
+}
+.tw-stage .tw-key {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: auto;
+  touch-action: manipulation;
+  transition: transform 0.16s var(--tw-out);
+}
+.tw-stage .tw-key[hidden] {
+  display: none;
+}
+.tw-stage .tw-key::after {
+  /* Never less than a 56px target, however small the painting gets. */
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((100% - 56px) / 2));
+}
+.tw-stage .tw-key[data-lift] {
+  transform: translateY(-14%);
+}
+.tw-cap {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.tw-cap img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-cap span {
+  position: relative;
+  color: var(--tw-ink);
+  font: 500 clamp(25px, 1.75vw, 42px) / 1 var(--tw-head);
+}
+.tw-key[lang="en"] .tw-cap span {
+  font: 600 clamp(22px, 1.45vw, 34px) / 1 var(--tw-ui);
+}
+.tw-cap span.is-long {
+  font-size: clamp(17px, 1.1vw, 25px) !important;
+}
+.tw-stage:not([data-asking]) .tw-cap span {
+  color: var(--tw-pencil);
+}
+.tw-key[data-state="yes"] .tw-cap span {
+  color: var(--tw-good);
+  font-weight: 700;
+}
+.tw-key[data-state="no"] .tw-cap span {
+  color: var(--tw-red);
+  text-decoration: line-through 2px;
+}
+.tw-key:focus-visible,
+.tw-violetto:focus-visible .tw-figure {
+  outline: 3px solid var(--tw-cream);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 7px var(--tw-night);
+}
+.tw-key:focus-visible {
+  border-radius: 50%;
+}
+@media (hover: hover) and (pointer: fine) {
+  .tw-cap > * {
+    transition: transform 0.12s var(--tw-out);
+  }
+  .tw-key:hover .tw-cap > * {
+    transform: translateY(2px);
+  }
+}
+
+/* ── Violetto, standing on the roller ── */
+.tw-violetto {
+  position: fixed;
+  z-index: 4;
+  left: 0;
+  top: 0;
+  width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.tw-violetto:focus-visible {
+  outline: 0;
+}
+.tw-figure {
+  position: absolute;
+}
+.tw-figure .mascot {
+  display: block;
+}
+.tw-figure-shadow {
+  position: absolute;
+  left: -34px;
+  width: 76px;
+  bottom: -2%;
+  height: 7%;
+  border-radius: 50%;
+  background: #0d2036;
+  opacity: 0.28;
+  filter: blur(5px);
+}
+.tw-words {
+  position: fixed;
+  z-index: 4;
+  color: var(--tw-ink);
+  font-size: 17px;
+  line-height: 1.4;
+  pointer-events: none;
+  text-wrap: pretty;
+}
+.tw-words [lang="ja"] {
+  display: block;
+  font-size: 20px;
+  line-height: 1.75;
+  text-wrap: balance;
+}
+:is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper),
+:is([data-pose="arrive"], [data-pose="kana"]) .tw-words:not(.on-paper) rt {
+  color: var(--tw-cream);
+}
+.tw-words.on-paper {
+  color: var(--tw-soft);
+}
+.tw-words.on-paper [lang="ja"] {
+  color: var(--tw-ink);
+}
+.tw-words.is-slip {
+  max-width: min(320px, calc(100vw - 28px));
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--tw-lit);
+  color: var(--tw-ink);
+  box-shadow: 0 5px 16px #0c1f3355;
+}
+
+/* ── The bar and the tabs ── */
+.tw-bar {
+  position: sticky;
+  inset: 0 0 auto;
+  z-index: 30;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 28px;
+  background: var(--tw-night);
+  color: var(--tw-cream);
+  font: 400 17px/1 var(--tw-ui);
+}
+[data-desk] .tw-bar {
+  position: fixed;
+  height: var(--tw-bar, 64px);
+}
+.tw-bar .tw-brand {
+  margin-right: auto;
+  color: inherit;
+  font: 700 27px/44px var(--tw-head);
+  text-decoration: none;
+}
+.tw-bar nav {
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+}
+.tw-tools {
+  display: flex;
+}
+.tw-bar :is(nav a, .tw-tools > *, button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 13px;
+  border-radius: 5px;
+  color: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  transition:
+    background-color 0.16s,
+    scale 0.12s var(--tw-out);
+}
+.tw-bar a[aria-current] {
+  border-radius: 0;
+  font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--tw-brass);
+}
+:is(.tw-bar, .tw-tabs) :focus-visible {
+  outline: 3px solid var(--tw-cream);
+  outline-offset: -3px;
+}
+:is(.tw-bar, .tw-tabs) :is(a, button):active {
+  scale: 0.97;
+}
+.tw-bar .tw-sound {
+  min-width: 100px;
+  margin-left: 6px;
+  border: 1px solid #fbf1df66;
+}
+.tw-bar .tw-sound[aria-pressed="true"] {
+  background: var(--tw-cream);
+  color: var(--tw-night);
+}
+.tw-lesson-title {
+  min-width: 0;
+  flex: 1 1 0;
+  margin-left: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1.4;
+}
+.tw-count {
+  flex: 1 1 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.tw-ruler {
+  flex: 0 1 560px;
+  height: 26px;
+  position: relative;
+  margin: 0 20px;
+  border-bottom: 2px solid var(--tw-brass);
+}
+.tw-ruler i {
+  position: absolute;
+  bottom: 0;
+  width: 1px;
+  height: 5px;
+  background: var(--tw-brass);
+}
+.tw-ruler i.is-step {
+  width: 2px;
+  height: 9px;
+}
+.tw-ruler b {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 22px;
+  transition: transform 0.26s var(--tw-out);
+}
+.tw-ruler b::before {
+  content: "";
+  position: absolute;
+  left: -7px;
+  width: 14px;
+  height: 22px;
+  background: var(--tw-brass);
+  clip-path: polygon(0 0, 100% 0, 100% 58%, 50% 100%, 0 58%);
+}
+.tw-tabs {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  display: none;
+  height: calc(66px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--tw-night);
+  color: var(--tw-cream);
+}
+.tw-tabs :is(a, button) {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  color: inherit;
+  font: 400 16px/1 var(--tw-ui);
+  text-align: center;
+  text-decoration: none;
+}
+.tw-tabs [aria-current] {
+  font-weight: 600;
+  box-shadow: inset 0 3px 0 var(--tw-brass);
+}
+[data-held] .tw-tabs {
+  display: none !important;
+}
+
+/* ── The sheet ── */
+.tw-sheet {
+  position: fixed;
+  z-index: 3;
+  left: var(--tw-left);
+  top: var(--tw-top);
+  width: var(--tw-width);
+  height: var(--tw-height);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.tw-go,
+:is(.tw-sheet, .tw-result) .tw-go {
+  min-height: 56px;
+  padding: 0 28px;
+  border-radius: 6px;
+  background: var(--tw-blue);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+}
+.tw-go:disabled,
+:is(.tw-sheet, .tw-result) .tw-go:disabled {
+  background: var(--tw-idle);
+  color: var(--tw-idleink);
+  cursor: default;
+}
+:is(.tw-sheet, .tw-result) .tw-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--tw-ink);
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 5px;
+  white-space: nowrap;
+}
+.tw-go,
+.tw-link,
+.tw-tile,
+.tw-help,
+.tw-cap-small {
+  transition:
+    scale 0.12s var(--tw-out),
+    background-color 0.16s,
+    transform 0.12s var(--tw-out);
+}
+:is(.tw-go, .tw-link, .tw-tile):active:not(:disabled) {
+  scale: 0.97;
+}
+.tw-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 24px;
+}
+.tw-asides {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+}
+/* The question, what there is to hear and the help share one line when they
+   fit; a long question takes the line and they follow under it. */
+.tw-row.is-top h1 {
+  margin-right: auto;
+}
+.tw-error {
+  color: var(--tw-red);
+  font-size: 18px;
+}
+
+/* Today: one line, one button */
+.tw-arrive {
+  margin: auto 0;
+}
+.tw-sheet .tw-arrive h1 {
+  position: relative;
+  font-size: clamp(34px, min(3vw, 6.4vh), 62px);
+}
+.tw-arrive h1 + p {
+  margin: clamp(6px, 1.2vh, 14px) 0 clamp(12px, 2.4vh, 26px);
+  color: var(--tw-soft);
+  font-size: clamp(18px, 1.2vw, 24px);
+}
+.tw-arrive p b {
+  color: var(--tw-ink);
+  font-weight: 600;
+}
+.tw-arrive .tw-earned {
+  margin-top: 12px;
+  color: var(--tw-soft);
+  font-size: 18px;
+}
+.tw-earned a {
+  color: var(--tw-ink);
+  font-weight: 600;
+}
+.tw-arrive h1.is-typing {
+  color: transparent;
+}
+.tw-typing {
+  position: absolute;
+  inset: 0;
+  color: var(--tw-ink);
+  text-wrap: balance;
+}
+.tw-typing i {
+  font-style: normal;
+  opacity: 0;
+}
+.tw-typed {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  height: 1.3em;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.3;
+  pointer-events: none;
+  transform: translateX(var(--tw-shift));
+}
+
+/* A question */
+.tw-task {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: clamp(8px, 1.8vh, 20px);
+  margin: 0 -8px;
+  padding: 4px 8px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tw-line) transparent;
+}
+.tw-task > * {
+  flex: none;
+}
+.tw-sheet.is-page .tw-task {
+  justify-content: flex-start;
+  padding-block: 10px 28px;
+  mask-image: linear-gradient(#000 calc(100% - 26px), transparent);
+}
+.tw-sheet .tw-task h1 {
+  font-size: clamp(25px, 2.1vw, 42px);
+}
+.tw-task .tw-context {
+  color: var(--tw-soft);
+  font-size: 20px;
+}
+.tw-task .tw-statement {
+  font-size: clamp(22px, 1.6vw, 30px);
+}
+/* Room for the readings is kept from the start: help never moves an answer. */
+.tw-said {
+  font-size: clamp(20px, 1.5vw, 28px);
+  line-height: 2.3;
+}
+.tw-said.is-word {
+  font-size: clamp(32px, 2.6vw, 52px);
+  line-height: 1.8;
+}
+.tw-said.is-veiled {
+  position: relative;
+}
+.tw-said.is-veiled > * {
+  visibility: hidden;
+}
+.tw-said.is-veiled::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0.6em;
+  width: min(11em, 60%);
+  height: 3px;
+  background: #c9ae8699;
+}
+.tw-options {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 28px;
+}
+.tw-options.is-wide {
+  grid-template-columns: 1fr;
+}
+.tw-sheet .tw-option {
+  position: static;
+  width: auto;
+  min-height: clamp(56px, 3.4vw, 88px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  padding: 5px 14px 5px 5px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--tw-ink);
+  font-size: clamp(20px, 1.25vw, 30px);
+  font-weight: 400;
+  line-height: 1.3;
+  opacity: 1;
+  transition: background-color 0.11s;
+}
+.tw-option [lang="ja"] {
+  font-size: 1.12em;
+  line-height: 46px;
+  margin-block: -6px;
+}
+.tw-options.is-wide .tw-option [lang="ja"] {
+  line-height: 1.9;
+}
+.tw-cap-small {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 34px;
+  background: url("/machine/key1.webp") center / 100% 100%;
+  color: var(--tw-ink);
+  font: 600 17px/1 var(--tw-ui);
+  filter: drop-shadow(0 3px 0 var(--tw-capshade));
+}
+.tw-sheet .tw-option[aria-pressed="true"] {
+  background: var(--tw-pressed);
+}
+.tw-option[aria-pressed="true"] .tw-cap-small {
+  transform: translateY(3px);
+  filter: none;
+}
+.tw-option:not(:disabled):active .tw-cap-small {
+  scale: 0.94;
+}
+.tw-sheet .tw-option:disabled {
+  cursor: default;
+}
+.tw-sheet .tw-option.correct {
+  color: var(--tw-good);
+  font-weight: 600;
+}
+.tw-sheet .tw-option.missed {
+  color: var(--tw-red);
+}
+.tw-option.missed > span:last-child {
+  text-decoration: line-through 2px;
+}
+.tw-sheet .tw-help {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.tw-help small {
+  margin-left: 6px;
+  color: var(--tw-soft);
+  font: 400 16px/1.2 var(--tw-ui);
+}
+.tw-help .tw-cap-small {
+  width: 54px;
+  height: 30px;
+  background-image: url("/machine/key3.webp");
+  transition-duration: 0.16s;
+}
+.tw-help.is-up .tw-cap-small {
+  transform: translateY(-5px);
+  filter: drop-shadow(0 8px 0 var(--tw-capshade));
+}
+.tw-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.tw-sheet .tw-tile {
+  min-height: 56px;
+  padding: 2px 18px;
+  border-radius: 5px;
+  background: var(--tw-lit);
+  box-shadow: 0 2px 0 var(--tw-line);
+  font-size: 25px;
+  line-height: 1.9;
+}
+.tw-sheet .tw-tile:disabled,
+.tw-tile:disabled rt {
+  color: transparent;
+  cursor: default;
+}
+.tw-sheet .tw-tile:disabled {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--tw-line);
+}
+
+/* On the keys the paper is short: the question and its help share one line. */
+.is-kana .tw-task {
+  gap: 4px;
+}
+.is-kana .tw-row {
+  flex-wrap: nowrap;
+  gap: 8px 20px;
+}
+.is-kana .tw-row h1 {
+  margin-right: auto;
+}
+.is-kana .tw-help small {
+  display: block;
+  margin: 2px 0 0;
+}
+.is-kana .tw-foot {
+  min-height: 50px;
+}
+
+/* Listening */
+.tw-cast {
+  display: grid;
+  gap: clamp(6px, 1.2vh, 12px);
+}
+.tw-cast li,
+.tw-lines li {
+  display: grid;
+  grid-template-columns: minmax(4.2em, max-content) minmax(0, 1fr);
+  gap: 18px;
+  align-items: center;
+  color: var(--tw-soft);
+  font-size: 20px;
+  transition: color 0.08s;
+}
+.tw-cast i {
+  display: block;
+  height: 3px;
+  background: #c9ae8699;
+}
+.tw-cast b {
+  display: block;
+  height: 100%;
+  background: var(--tw-ink);
+  transform-origin: 0 50%;
+  transition: transform linear;
+}
+.tw-cast .is-speaking {
+  color: var(--tw-ink);
+  font-weight: 600;
+}
+.tw-lines li {
+  align-items: baseline;
+}
+.tw-lines p {
+  color: var(--tw-ink);
+  font-size: clamp(20px, 1.3vw, 25px);
+  line-height: 1.9;
+}
+.tw-lines small {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--tw-soft);
+  font: 400 17px/1.4 var(--tw-ui);
+}
+.tw-transcript summary {
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 44px;
+  cursor: pointer;
+}
+
+/* A text to read, on the sheet like everything else */
+.tw-task .letter-reading {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.tw-sheet .letter-reading h2 {
+  font-size: clamp(24px, 1.8vw, 36px);
+}
+.tw-sheet .letter-reading > p[lang="ja"] {
+  max-width: 38em;
+  font-size: clamp(20px, 1.35vw, 27px);
+  line-height: 2;
+}
+.reading-words dl {
+  columns: 2 280px;
+  column-gap: 36px;
+}
+
+/* Meeting something new */
+.tw-kana {
+  display: flex;
+  align-items: center;
+  gap: clamp(28px, 5vw, 90px);
+}
+.tw-kana .stroke {
+  margin: 0;
+}
+.tw-kana .stroke svg {
+  width: min(38vh, 380px);
+  height: auto;
+}
+.tw-kana-facts {
+  display: grid;
+  gap: 16px;
+  max-width: 440px;
+}
+.tw-kana-facts .tw-sound-out {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  font: 700 clamp(38px, 3.4vw, 64px) / 1 var(--tw-head);
+}
+.tw-sheet .tw-glyph {
+  font-size: clamp(90px, 11vw, 200px);
+  line-height: 1.2;
+}
+.tw-words-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 24px;
+  padding: 12px 0;
+  border-top: 1px solid var(--tw-line);
+}
+.tw-word {
+  font-size: clamp(28px, 2.2vw, 42px);
+  line-height: 1.8;
+}
+.tw-word-meaning b {
+  display: block;
+  font-size: 22px;
+  font-weight: 600;
+}
+.tw-word-meaning span {
+  margin-right: 12px;
+  color: var(--tw-soft);
+  font-size: 18px;
+}
+.tw-words-list li > :nth-child(4) {
+  grid-column: 1 / -1;
+}
+.tw-sheet .tw-note h2 {
+  margin-bottom: 8px;
+  font-size: clamp(23px, 1.6vw, 32px);
+}
+.tw-note {
+  display: grid;
+  gap: 10px;
+  max-width: 68ch;
+  padding-top: 16px;
+  border-top: 1px solid var(--tw-line);
+}
+.tw-example p + p {
+  color: var(--tw-soft);
+}
+
+/* The foot: what happened, and the one button */
+.tw-foot {
+  flex: none;
+  min-height: 84px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 20px;
+}
+.tw-sheet .tw-foot .tw-verdict {
+  position: static;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.tw-foot p {
+  color: var(--tw-soft);
+  font-size: 18px;
+  line-height: 1.35;
+}
+.tw-foot strong {
+  color: var(--tw-ink);
+  font-size: 20px;
+  font-weight: 600;
+}
+.tw-foot .good strong {
+  color: var(--tw-good);
+}
+.tw-foot .try-again strong {
+  color: var(--tw-red);
+}
+.tw-foot .tw-go {
+  min-width: 172px;
+}
+
+/* The line above the roller */
+.tw-print {
+  flex: none;
+  min-height: var(--tw-print);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 6px;
+  color: var(--tw-ink);
+  font: 500 var(--tw-type) / 1.5 var(--tw-head);
+  white-space: nowrap;
+  transform: translateX(var(--tw-shift));
+}
+.is-kana .tw-print {
+  align-items: center;
+  padding-bottom: 0;
+  line-height: 1;
+}
+.tw-print.is-long {
+  font-size: 22px;
+  white-space: normal;
+}
+.tw-print .tw-rule {
+  width: min(12em, 70%);
+  margin-bottom: 0.3em;
+  border-bottom: 2px solid var(--tw-line);
+}
+.is-kana .tw-print .tw-rule {
+  align-self: flex-end;
+  width: 1.1em;
+  margin-bottom: 10px;
+}
+.tw-print em {
+  padding: 0 12px 6px;
+  border-bottom: 2px solid var(--tw-line);
+  color: var(--tw-soft);
+  font: 400 18px/1.4 var(--tw-ui);
+}
+.tw-sheet .tw-print button {
+  min-width: 44px;
+  min-height: 48px;
+  margin: 0 2px;
+  padding: 0 1px;
+  border-bottom: 2px solid var(--tw-line);
+  border-radius: 4px;
+  text-align: center;
+}
+.tw-print form {
+  width: min(16em, 90%);
+}
+.tw-sheet .tw-print input {
+  width: 100%;
+  min-height: 60px;
+  padding: 0 8px;
+  border: 0;
+  border-bottom: 2px solid var(--tw-soft);
+  border-radius: 0;
+  background: none;
+  color: var(--tw-ink);
+  font: inherit;
+  text-align: center;
+}
+.tw-print input::placeholder {
+  color: var(--tw-soft);
+  font: 400 20px/1 var(--tw-ui);
+  opacity: 1;
+}
+.tw-gap {
+  display: inline-block;
+  min-width: 2em;
+  border-bottom: 3px solid var(--tw-blue);
+  line-height: 1.25;
+  text-align: center;
+}
+.is-pencil {
+  color: var(--tw-pencil);
+}
+.is-fix {
+  color: var(--tw-red);
+}
+.is-open {
+  color: var(--tw-pencil);
+}
+.tw-print.is-open .tw-ink,
+.tw-page li.is-open > :first-child {
+  border-bottom: 2px dashed var(--tw-pencil);
+}
+.tw-print:is(.is-pencil, .is-fix, .is-open) .tw-gap {
+  border-color: currentColor;
+}
+.tw-sheet.is-leaving {
+  pointer-events: none;
+}
+
+/* ── The rest of today ── */
+.tw-day {
+  height: 100%;
+  margin-left: -10px;
+  padding: 24px 20px 48px 10px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tw-line) transparent;
+  mask-image: linear-gradient(#000 calc(100% - 36px), transparent);
+}
+.tw-day-head,
+.tw-section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  flex-wrap: wrap;
+}
+.tw-day-head p {
+  color: var(--tw-soft);
+}
+.tw-sheet .tw-day h1 {
+  font-size: clamp(32px, 2.6vw, 50px);
+}
+.tw-sheet .tw-day h2 {
+  margin-bottom: 8px;
+  font-size: clamp(24px, 1.6vw, 34px);
+}
+.tw-day-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 20px clamp(36px, 4.4vw, 84px);
+  margin-top: 24px;
+}
+.tw-day-columns > div {
+  display: grid;
+  align-content: start;
+  gap: 38px;
+}
+.tw-minutes {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+.tw-sheet .tw-minutes button {
+  min-width: 52px;
+  min-height: 44px;
+  border-radius: 5px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tw-sheet .tw-minutes [aria-pressed="true"] {
+  background: var(--tw-blue);
+  color: #fff;
+  font-weight: 600;
+}
+.tw-minutes span {
+  margin-left: 8px;
+  color: var(--tw-soft);
+}
+.tw-day .tw-context {
+  margin-bottom: 12px;
+  color: var(--tw-soft);
+  font-size: 18px;
+}
+.tw-errands li,
+.tw-path li {
+  border-top: 1px solid var(--tw-line);
+}
+.tw-sheet .tw-errands button {
+  width: 100%;
+  min-height: 68px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 0;
+}
+.tw-day :is(li, .tw-letter) b {
+  display: block;
+  font-weight: 600;
+}
+.tw-day small {
+  display: block;
+  color: var(--tw-soft);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.tw-sheet .tw-path button {
+  width: 100%;
+  min-height: 62px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 6px 0;
+}
+.tw-path-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px dashed var(--tw-line);
+  border-radius: 50%;
+  color: var(--tw-soft);
+  font-size: 17px;
+}
+[data-state="done"] .tw-path-mark {
+  border: 1.5px solid var(--tw-red);
+  color: var(--tw-red);
+  font-family: var(--tw-head);
+}
+[data-state="next"] .tw-path-mark {
+  border: 0;
+  background: var(--tw-blue);
+  color: #fff;
+  font-weight: 600;
+}
+.tw-sheet .tw-letter {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 112px 1fr;
+  align-items: center;
+  gap: 20px;
+}
+.tw-letter-art {
+  position: relative;
+  aspect-ratio: 1211/968;
+}
+.tw-letter-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tw-letter-art .is-flap {
+  top: 33.5%;
+  height: auto;
+}
+.tw-letter-art i,
+.tw-wax {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  width: 24%;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  translate: -50% -50%;
+  background: url("/machine/seal.webp") center / 100%;
+  color: #6d1420;
+  font: 700 14px/1 var(--tw-head);
+}
+/* The week and the reminder sit straight on the paper, not in boxes. */
+.tw-day .week-album {
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.tw-day .week-stamps {
+  margin-bottom: 14px;
+}
+.tw-day .post-reminder {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tw-day .post-reminder h3 {
+  margin: 0 0 4px;
+  color: var(--tw-ink);
+  font: 700 clamp(22px, 1.4vw, 30px) / 1.25 var(--tw-head);
+}
+.tw-letter em {
+  font-style: normal;
+  font-size: 18px;
+  font-weight: 600;
+  text-decoration: underline 1px;
+  text-underline-offset: 5px;
+}
+.tw-ledger div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+}
+.tw-ledger dt {
+  flex: 1;
+  color: var(--tw-soft);
+  font-size: 18px;
+}
+.tw-ledger dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tw-ledger a {
+  color: var(--tw-ink);
+  text-underline-offset: 5px;
+}
+.tw-ledger .is-goal {
+  display: block;
+}
+.tw-ledger .is-goal dd {
+  font: 700 22px/1.35 var(--tw-head);
+}
+.tw-day-foot,
+.tw-backup {
+  margin-top: 30px;
+  color: var(--tw-soft);
+  font-size: 17px;
+}
+.tw-day-foot a {
+  color: var(--tw-ink);
+}
+.tw-backup {
+  margin-top: 18px;
+  padding: 12px 0;
+  border-block: 1px solid var(--tw-line);
+}
+.tw-backup b {
+  color: var(--tw-ink);
+}
+
+/* ── The finished page ── */
+.tw-result {
+  position: fixed;
+  inset: var(--tw-bar) 0 0;
+  z-index: 5;
+  pointer-events: none;
+}
+.tw-pull {
+  position: absolute;
+  inset: 0;
+}
+.tw-page {
+  position: absolute;
+  left: 19vw;
+  top: 2.4vh;
+  width: min(43vw, 860px);
+  height: calc(100% - 4.8vh);
+  perspective: 1600px;
+  pointer-events: auto;
+  filter: drop-shadow(0 1px 0 #b8986a) drop-shadow(0 14px 20px #0c1f3359);
+}
+.tw-third {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 33.4%;
+  overflow: hidden;
+  background: var(--tw-lit) url("/machine/sheet.webp") center / cover;
+}
+.tw-third::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#5a3d18, #8b6a38);
+  opacity: var(--fold, 0);
+  pointer-events: none;
+}
+.tw-third > div {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 299.4%;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(18px, 4vh, 46px) clamp(22px, 3.4vw, 64px);
+}
+.tw-third.is-top {
+  top: 0;
+  z-index: 2;
+  transform-origin: 50% 100%;
+}
+.tw-third.is-middle {
+  top: 33.3%;
+}
+.tw-third.is-low {
+  top: 66.6%;
+  z-index: 3;
+  transform-origin: 50% 0;
+}
+.tw-third.is-middle > div {
+  top: -99.8%;
+}
+.tw-third.is-low > div {
+  top: -199.4%;
+}
+.tw-page-text {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.tw-result .tw-page h1 {
+  font-size: clamp(27px, 2.6vw, 48px);
+}
+.tw-page .tw-context {
+  margin: 4px 0 clamp(8px, 2vh, 22px);
+  color: var(--tw-soft);
+  font-size: 18px;
+}
+.tw-page ul {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  overflow: hidden;
+}
+.tw-page li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  line-height: 1.5;
+}
+.tw-page li small {
+  font: 400 16px/1.3 var(--tw-ui);
+  white-space: nowrap;
+}
+.tw-page .tw-tally {
+  margin-top: clamp(8px, 2vh, 22px);
+  padding-top: 10px;
+  border-top: 1px solid var(--tw-line);
+  color: var(--tw-soft);
+  font-size: 17px;
+}
+.tw-page-do {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: clamp(10px, 2.2vh, 24px);
+}
+.tw-envelope {
+  position: absolute;
+  right: 4vw;
+  bottom: 4vh;
+  width: min(28vw, 560px);
+  aspect-ratio: 1211/968;
+  filter: drop-shadow(0 12px 16px #0c1f3355);
+}
+.tw-envelope > img {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  max-width: none;
+}
+.tw-envelope .tw-flap-in {
+  transform-origin: 50% 100%;
+}
+.tw-envelope .tw-flap-out {
+  top: 33.5%;
+  transform-origin: 50% 0;
+  transform: scaleY(0);
+}
+.tw-result .tw-wax {
+  width: 20%;
+  font-size: clamp(18px, 2vw, 38px);
+  filter: drop-shadow(0 3px 3px #3b101577);
+  text-shadow: 0 1px 0 #d9707a88;
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.tw-sheet, .tw-result) .tw-go:not(:disabled):hover {
+    background: var(--tw-deep);
+  }
+  :is(.tw-sheet, .tw-result) .tw-link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .tw-bar :is(a, button):not([aria-pressed="true"]):hover {
+    background: #ffffff14;
+  }
+  .tw-sheet .tw-option:not(:disabled):hover {
+    background: #fff6e59c;
+  }
+  .tw-sheet .tw-tile:not(:disabled):hover {
+    background: var(--tw-hover);
+  }
+  .tw-sheet :is(.tw-errands, .tw-path, .tw-letter) button:hover b,
+  .tw-letter:hover b {
+    text-decoration: underline 1px;
+    text-underline-offset: 5px;
+  }
+}
+
+/* ── Sizes ── */
+@media (min-width: 761px) and (max-width: 1240px) {
+  .tw-bar nav a {
+    padding: 0 9px;
+  }
+  .tw-options {
+    gap: 4px 14px;
+  }
+  .tw-sheet .tw-option {
+    gap: 10px;
+    font-size: 19px;
+  }
+  .tw-sheet .tw-option .tw-cap-small {
+    width: 50px;
+    height: 28px;
+  }
+  .tw-words {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .tw-words [lang="ja"] {
+    font-size: 17px;
+    line-height: 1.65;
+  }
+}
+@media (max-width: 1100px) and (min-width: 761px) {
+  .tw-bar nav a:nth-child(n + 7) {
+    display: none;
+  }
+  .tw-lesson-title {
+    display: none;
+  }
+}
+@media (max-width: 900px) and (min-width: 761px) {
+  .tw-bar nav a:nth-child(n + 5) {
+    display: none;
+  }
+}
+@media (max-height: 720px) and (min-width: 761px) {
+  .tw-task {
+    gap: 8px;
+    padding-block: 0;
+  }
+  .tw-sheet .tw-option {
+    min-height: 48px;
+    font-size: 20px;
+  }
+  .tw-sheet .tw-task .tw-context {
+    font-size: 18px;
+  }
+  .tw-foot {
+    min-height: 64px;
+  }
+  .tw-go,
+  :is(.tw-sheet, .tw-result) .tw-go {
+    min-height: 50px;
+  }
+  .tw-cast {
+    gap: 1px;
+  }
+  .tw-said {
+    line-height: 2;
+  }
+  .tw-help small {
+    display: block;
+    margin: 2px 0 0;
+  }
+  .tw-option [lang="ja"],
+  .tw-options.is-wide .tw-option [lang="ja"] {
+    line-height: 38px;
+    margin-block: -3px;
+  }
+  .tw-day {
+    padding-top: 12px;
+  }
+  .tw-words {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+  .tw-words [lang="ja"] {
+    font-size: 17px;
+    line-height: 1.7;
+  }
+}
+@media (max-width: 760px) {
+  html[data-desk],
+  html[data-desk] body {
+    background: #1a2236;
+  }
+  .tw-bar {
+    height: 54px;
+    padding: 0 14px;
+  }
+  .tw-bar > nav,
+  .tw-bar .tw-tools > button,
+  .tw-lesson-title {
+    display: none;
+  }
+  .tw-bar.is-lesson button {
+    padding: 0 8px;
+  }
+  .tw-bar .tw-sound {
+    min-width: 88px;
+    margin-left: 2px;
+    font-size: 16px;
+  }
+  .tw-ruler {
+    flex: 1;
+    margin: 0 12px;
+  }
+  .tw-count {
+    flex: none;
+  }
+  .tw-tabs {
+    display: flex;
+  }
+  :is(.tw-sheet, .tw-result) {
+    font-size: 18px;
+  }
+  .tw-arrive {
+    margin-bottom: 58px;
+  }
+  .tw-arrive .tw-earned {
+    padding-right: 92px;
+  }
+  .tw-sheet .tw-arrive h1 {
+    font-size: 33px;
+  }
+  .tw-arrive .tw-go {
+    width: 100%;
+  }
+  .tw-sheet .tw-task h1 {
+    font-size: 25px;
+  }
+  .tw-task .tw-context {
+    font-size: 18px;
+  }
+  .tw-options {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+  .tw-sheet .tw-option {
+    min-height: 52px;
+    font-size: 19px;
+  }
+  .tw-sheet .tw-cap-small {
+    width: 52px;
+    height: 29px;
+  }
+  .tw-sheet .tw-tile {
+    min-height: 50px;
+    padding: 0 14px;
+    font-size: 21px;
+  }
+  .tw-help small {
+    display: block;
+    margin: 2px 0 0;
+    font-size: 14px;
+  }
+  .tw-row.is-top h1 {
+    width: 100%;
+  }
+  .tw-print em {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .tw-foot {
+    grid-template-columns: 1fr;
+    gap: 6px;
+    min-height: 112px;
+    align-content: end;
+  }
+  .is-kana .tw-row {
+    flex-wrap: wrap;
+  }
+  .is-kana .tw-row h1 {
+    width: 100%;
+  }
+  .tw-minutes span {
+    margin-left: 4px;
+  }
+  .tw-sheet .tw-minutes button {
+    min-width: 46px;
+  }
+  .is-page .tw-foot {
+    min-height: 0;
+    padding-bottom: 6px;
+  }
+  .tw-foot p {
+    font-size: 16px;
+  }
+  .tw-foot strong {
+    font-size: 18px;
+  }
+  .tw-foot .tw-go {
+    width: calc(100% - 84px);
+  }
+  .tw-print {
+    justify-content: flex-start;
+    padding-right: min(84px, 21vw);
+  }
+  .is-kana .tw-print {
+    justify-content: center;
+    padding-right: 0;
+  }
+  .tw-sheet .tw-print button {
+    min-width: 34px;
+  }
+  .tw-cast li,
+  .tw-lines li {
+    grid-template-columns: 3.4em minmax(0, 1fr);
+    gap: 10px;
+    font-size: 18px;
+  }
+  .tw-kana {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+  }
+  .tw-kana .stroke svg {
+    width: min(30vh, 240px);
+  }
+  .tw-words-list li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .tw-words-list li > :nth-child(3) {
+    grid-area: 1 / 2 / 3;
+  }
+  .tw-day {
+    padding: 16px 6px 34px 10px;
+  }
+  .tw-day-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tw-page {
+    left: 14px;
+    right: 14px;
+    top: 8px;
+    width: auto;
+    height: 64%;
+  }
+  .tw-third > div {
+    padding: 14px 16px;
+  }
+  .tw-result .tw-page h1 {
+    font-size: 26px;
+  }
+  .tw-page .tw-context {
+    margin-bottom: 4px;
+    font-size: 16px;
+  }
+  .tw-page li small {
+    font-size: 14px;
+  }
+  .tw-page .tw-tally {
+    margin-top: 6px;
+    padding-top: 6px;
+    font-size: 16px;
+  }
+  .tw-envelope {
+    right: auto;
+    left: 25vw;
+    width: 50vw;
+    bottom: 24px;
+  }
+  [data-held] .tw-violetto {
+    visibility: hidden !important;
+  }
+}
+@media (max-width: 760px) and (max-height: 740px) {
+  .tw-page {
+    height: calc(100% - 82px);
+  }
+  .tw-task {
+    gap: 4px;
+  }
+  .tw-sheet .tw-task h1 {
+    font-size: 23px;
+  }
+  .tw-sheet .tw-option {
+    min-height: 46px;
+  }
+  .tw-foot {
+    min-height: 98px;
+  }
+}
+/* Very short or zoomed windows: the sheet scrolls, the button stays. */
+@media (max-height: 519px) {
+  .tw-sheet:not(.is-day) {
+    overflow-y: auto;
+  }
+  .tw-sheet .tw-task h1 {
+    font-size: 24px;
+  }
+  .tw-task {
+    flex: none;
+    overflow: visible;
+    justify-content: flex-start;
+  }
+  .tw-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    min-height: 0;
+    margin-top: 8px;
+    grid-template-columns: 1fr auto;
+    background: var(--tw-paper);
+  }
+  .tw-foot .tw-go {
+    width: auto;
+    min-height: 48px;
+  }
+  .tw-options {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tw-words {
+    display: none;
+  }
+  [data-held] .tw-violetto {
+    visibility: hidden !important;
+  }
+  .tw-arrive {
+    margin: 0;
+  }
+  .tw-page {
+    width: 58vw;
+  }
+  .tw-third > div {
+    padding: 12px 24px;
+  }
+  .tw-result .tw-page h1 {
+    font-size: 24px;
+  }
+  .tw-page .tw-context {
+    display: none;
+  }
+}
+@media (min-width: 2000px) {
+  .tw-sheet,
+  .tw-result {
+    font-size: 24px;
+  }
+  .tw-task .tw-context,
+  .tw-foot p,
+  .tw-foot strong,
+  .tw-cast li,
+  .tw-lines li {
+    font-size: 24px;
+  }
+  :is(.tw-sheet, .tw-result) .tw-link,
+  .tw-sheet .tw-help {
+    font-size: 22px;
+  }
+  :is(.tw-sheet, .tw-result) .tw-go {
+    min-height: 66px;
+    padding: 0 34px;
+    font-size: 24px;
+  }
+  .tw-sheet .tw-tile {
+    min-height: 66px;
+    font-size: 32px;
+  }
+  .tw-day small,
+  .tw-day .tw-context,
+  .tw-ledger dt,
+  .tw-page :is(.tw-context, .tw-tally, li small) {
+    font-size: 20px;
+  }
+  .tw-words {
+    font-size: 20px;
+  }
+  .tw-words [lang="ja"] {
+    font-size: 24px;
+  }
+  .tw-bar {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.tw-stage, .tw-sheet, .tw-bar, .tw-result) * {
+    transition-duration: 0s !important;
+  }
+}

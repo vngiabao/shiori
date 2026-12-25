@@ -1,5 +1,6 @@
 import { type Reaction } from "./persona";
 import { selectReaction } from "./reactionState";
+import { muted } from "./quiet";
 import type { Profile, Word } from "./types";
 let current: HTMLAudioElement | null = null;
 let cancelTimed: (() => void) | null = null;
@@ -13,6 +14,7 @@ export function configureVoice(profile: typeof preferences) {
 }
 export async function playClip(url: string, rate = 1) {
   stopAudio();
+  if (muted()) return;
   last = { text: "", rate, url };
   const clip = new Audio(url);
   current = clip;
@@ -60,7 +62,12 @@ export const audioManifest = () => manifestReady;
  *  Violetto recorded it (never a device voice) and word audio is on.
  *  Returns false when nothing was played, so the caller can tick instead. */
 export function speakChoice(text: string) {
-  if (preferences.wordAudio === false || !assetsLoaded || !assets[text])
+  if (
+    muted() ||
+    preferences.wordAudio === false ||
+    !assetsLoaded ||
+    !assets[text]
+  )
     return false;
   speak(text).catch(() => undefined);
   return true;
@@ -75,6 +82,7 @@ export function stopAudio() {
 }
 export async function speak(text: string, rate = 1): Promise<void> {
   stopAudio();
+  if (muted()) return;
   last = { text, rate, url: "" };
   if (!assetsLoaded) {
     const mine = sequence;
@@ -114,6 +122,7 @@ export async function playLines(
   onLine?: (index: number) => void,
 ) {
   const mine = ++sequence;
+  if (muted()) return;
   if (!assetsLoaded) await manifestReady;
   for (const [i, text] of texts.entries()) {
     if (mine !== sequence) return;
@@ -136,7 +145,7 @@ export async function playTimedLines(
 ) {
   stopAudio();
   const mine = ++sequence;
-  if (!lines.length) return;
+  if (!lines.length || muted()) return;
   const ctx = new AudioContext();
   const sources: AudioBufferSourceNode[] = [];
   const timers: ReturnType<typeof setTimeout>[] = [];

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildReviewSteps } from "../src/PhraseLesson";
+import { buildReviewSteps } from "../src/lesson/steps";
 import { updateMemory } from "../src/learning";
 import type { Attempt, Skill } from "../src/types";
 

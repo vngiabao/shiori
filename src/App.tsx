@@ -1,7 +1,6 @@
 import {
   lazy,
   Suspense,
-  type ReactNode,
   useEffect,
   useMemo,
   useState,
@@ -21,24 +20,13 @@ import {
   MagnifyingGlass,
   Gear,
   ArrowRight,
-  DotsThree,
   X,
-  Check,
   EnvelopeSimple,
-  Clock,
   GraduationCap,
 } from "@phosphor-icons/react";
 import { db } from "./db";
 import { AppUpdateNotice } from "./AppUpdateNotice";
-import {
-  Brand,
-  Button,
-  Mascot,
-  PageHeading,
-  Seal,
-  poseNames,
-  AudioButton,
-} from "./components";
+import { Brand, Button, Mascot, PageHeading, poseNames } from "./components";
 import { Welcome, Settings, Progress } from "./Account";
 import {
   Dictionary,
@@ -51,37 +39,38 @@ import {
 } from "./Study";
 import { Library, Fieldwork } from "./Library";
 import { jlptLevels, type JlptLevel } from "./jlpt-model";
-import { useTodayEntrance } from "./motion";
-import { useSeason } from "./playful";
 // The exam room and Watch carry their own data and styles; they load on demand.
 const JlptRoom = lazy(() =>
   import("./Jlpt").then((m) => ({ default: m.JlptRoom })),
 );
 const Watch = lazy(() => import("./Watch").then((m) => ({ default: m.Watch })));
 const routeFallback = <p role="status">Opening…</p>;
-import { LessonPlayer } from "./LessonPlayer";
-import { backupDue, downloadBackup, lastBackup } from "./backup";
+import { FinishedPage } from "./lesson/FinishedPage";
+import { Lesson as LessonSheet, type Finished } from "./lesson/Lesson";
 import {
-  PhraseLesson,
-  hasPractice,
+  dropPage,
+  findPage,
+  newPage,
+  pageKey,
+  pageLevel,
+  pageSteps,
+  type Page,
+} from "./lesson/page";
+import {
   buildReviewSteps,
+  buildSteps,
+  buildWordSteps,
   reviewLesson,
   type Step,
-} from "./PhraseLesson";
-import {
-  Postmarks,
-  VoiceStudio,
-  ViolettoPanel,
-  ReactionLine,
-} from "./Violetto";
-import { dayKey, postalProgress } from "./rewards";
-import { AWAY_DAYS, daysAway, studyDays, updateBadge } from "./post";
-import { Reminder, WeekPost, postCopy } from "./DailyPost";
+} from "./lesson/steps";
+import { Machine } from "./machine/Machine";
+import { Today } from "./Today";
+import { Postmarks, VoiceStudio, ReactionLine } from "./Violetto";
+import { dayKey } from "./rewards";
+import { studyDays, updateBadge } from "./post";
 import {
   lessons,
   letters,
-  roleplays,
-  wordMap,
   courseCatalog,
   courseLevels,
   levelOf,
@@ -90,25 +79,11 @@ import {
   subscribeContent,
   contentRevision,
 } from "./content";
-import { buildPlan } from "./learning";
-import {
-  replay,
-  stopAudio,
-  configureVoice,
-  speakReaction,
-  wordAudioText,
-} from "./audio";
-import type {
-  Lesson,
-  Profile,
-  Skill,
-  Attempt,
-  Memory,
-  Completion,
-} from "./types";
+import { replay, stopAudio, configureVoice, speakReaction } from "./audio";
+import type { Lesson, Skill } from "./types";
 const nav = [
   ["today", "Today", Sun],
-  ["library", "Course library", Books],
+  ["library", "Course", Books],
   ["read", "Read", BookOpen],
   ["listen", "Listen", Headphones],
   ["speak", "Speak", ChatsCircle],
@@ -118,6 +93,12 @@ const nav = [
   ["progress", "Progress", ChartBar],
 ] as const;
 const mobileTabs = ["today", "library", "read", "listen", "speak"];
+const current = (route: string, id: string) =>
+  route.split(/[/?]/)[0] === id ||
+  (id === "today" && route === "rest") ||
+  (id === "read" && route.startsWith("letter"))
+    ? ("page" as const)
+    : undefined;
 const extraNav = [
   ["letters", "Letters", EnvelopeSimple],
   ["fieldwork", "Beyond the course", EnvelopeSimple],
@@ -141,11 +122,13 @@ export default function App() {
     media: await db.media.toArray(),
   }));
   const [route, setRoute] = useState(location.hash.slice(1) || "today");
-  const [active, setActive] = useState<{
-    lesson: Lesson;
-    skill: Skill;
-    ids?: string[];
-  } | null>(null);
+  // The sheet being typed on, and the page that last came out of the machine.
+  const [sheet, setSheet] = useState<{ page: Page; steps: Step[] } | null>(
+    null,
+  );
+  const [finished, setFinished] = useState<
+    (Finished & { how: "" | "sealed" | "filed" }) | null
+  >(null);
   const [more, setMore] = useState(false);
   const moreTrigger = useRef<HTMLButtonElement | null>(null);
   function toggleMore(event: React.MouseEvent<HTMLButtonElement>) {
@@ -166,7 +149,6 @@ export default function App() {
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [more]);
-  const [mixed, setMixed] = useState<Step[] | null>(null);
   const [examFocus, setExamFocus] = useState(false);
   const [online, setOnline] = useState(navigator.onLine);
   const [audioError, setAudioError] = useState("");
@@ -251,8 +233,8 @@ export default function App() {
       setContentBusy(false);
       setRoute(location.hash.slice(1) || "today");
       setMore(false);
-      setActive(null);
-      setMixed(null);
+      setSheet(null);
+      if (location.hash !== "#today") setFinished(null);
       stopAudio();
       window.scrollTo(0, 0);
     };
@@ -295,37 +277,68 @@ export default function App() {
     location.hash = r;
     setRoute(r);
     setMore(false);
-    setActive(null);
+    setSheet(null);
+    setFinished(null);
     stopAudio();
     window.scrollTo(0, 0);
   }
-  async function start(
-    lesson: Lesson,
-    skill: Skill = "reading",
-    ids?: string[],
-  ) {
+  /** Put a page in the machine. A page left part-way comes back as it was. */
+  function type(page: Page, steps: Step[] | null) {
+    if (!steps?.length) return;
+    setFinished(null);
+    setSheet({ page, steps });
+    window.scrollTo(0, 0);
+  }
+  function startMixed(steps: Step[]) {
+    type(newPage(reviewLesson, "reading", steps), steps);
+  }
+  /** Bring in everything up to a level. False when it could not be loaded, or
+   *  when something else was opened while it was loading. */
+  async function bringIn(level: string) {
     const token = ++opening.current;
     setContentBusy(true);
     setContentError("");
     try {
-      await loadThroughLevel(levelOf(lesson.id));
+      await loadThroughLevel(level);
     } catch {
-      if (token === opening.current) {
-        setContentBusy(false);
+      if (token === opening.current)
         setContentError(
           "This lesson couldn’t load. Connect to the internet and reload Shiori. Your progress is kept.",
         );
-      }
-      return;
+      return false;
+    } finally {
+      if (token === opening.current) setContentBusy(false);
     }
-    if (token !== opening.current) return;
-    setContentBusy(false);
-    setActive({ lesson, skill, ids });
-    speakReaction("welcome").catch((e) => {
-      if (e.name !== "AbortError")
-        setAudioError("Violetto could not speak. Use Hear Violetto to retry.");
-    });
-    window.scrollTo(0, 0);
+    return token === opening.current;
+  }
+  async function start(
+    wanted: Lesson,
+    skill: Skill = "reading",
+    ids?: string[],
+  ) {
+    if (!(await bringIn(levelOf(wanted.id)))) return;
+    const lesson = lessons.find((l) => l.id === wanted.id) ?? wanted;
+    const kept = ids ? null : findPage(pageKey(lesson, skill));
+    const keptSteps = kept && pageSteps(kept);
+    if (kept && keptSteps) return type(kept, keptSteps);
+    const steps = ids ? buildWordSteps(ids, skill) : buildSteps(lesson, skill);
+    type(newPage(lesson, skill, steps, ids ? "words" : ""), steps);
+  }
+  async function carryOn(page: Page) {
+    if (!(await bringIn(pageLevel(page)))) return;
+    const steps = pageSteps(page);
+    if (steps) return type(page, steps);
+    // The course changed under it. Its answers are already in the record, so
+    // the lesson starts again from the top.
+    dropPage(page.key);
+    const lesson = lessons.find((l) => l.id === page.lesson);
+    if (lesson && !page.review) void start(lesson, page.skill);
+    else go("practice");
+  }
+  function leave() {
+    setSheet(null);
+    stopAudio();
+    if (route !== "today") go("today");
   }
   if (!state)
     return (
@@ -336,57 +349,54 @@ export default function App() {
     );
   if (!state.profile) return <Welcome />;
   const p = state.profile;
+  const desk = Boolean(sheet) || route === "today" || route === "rest";
   const props = { memories: state.memories, attempts: state.attempts, start };
   return (
     <>
       <AppUpdateNotice
         studying={Boolean(
-          active ||
-          mixed ||
+          sheet ||
           examFocus ||
           route === "speak" ||
           route === "media" ||
           route.startsWith("letter/"),
         )}
       />
-      <a className="skip-link" href="#main-content">
+      <button
+        className="skip-link"
+        onClick={() => {
+          const main = document.getElementById("main-content");
+          main?.setAttribute("tabindex", "-1");
+          main?.focus();
+        }}
+      >
         Skip to content
-      </a>
-      {!active && !mixed && !examFocus && (
-        <header className="app-header">
-          <Brand />
+      </button>
+      {!sheet && !examFocus && (
+        <header className="tw-bar">
+          <a className="tw-brand" href="#today" aria-label="Shiori home">
+            shiori
+          </a>
           <nav aria-label="Main navigation">
-            {nav.map(([id, label, Icon]) => (
-              <a
-                key={id}
-                href={"#" + id}
-                aria-current={
-                  (route === id ||
-                    (id === "jlpt" && route.startsWith("jlpt/"))) &&
-                  !active
-                    ? "page"
-                    : undefined
-                }
-              >
-                <Icon size={19} />
+            {nav.map(([id, label]) => (
+              <a key={id} href={"#" + id} aria-current={current(route, id)}>
                 {label}
               </a>
             ))}
           </nav>
-          <div className="header-tools">
+          <div className="tw-tools">
             <button
-              className="header-more-button"
               aria-expanded={more}
               aria-controls="study-navigation"
               onClick={toggleMore}
             >
-              More <DotsThree size={23} aria-hidden="true" />
+              More
             </button>
             <a href="#dictionary" aria-label="Search dictionary">
-              <MagnifyingGlass size={23} />
+              <MagnifyingGlass size={22} />
             </a>
             <a href="#settings" aria-label="Settings">
-              <Gear size={23} />
+              <Gear size={22} />
             </a>
           </div>
         </header>
@@ -396,44 +406,68 @@ export default function App() {
           You’re offline. Your saved lessons and progress are right here.
         </div>
       )}
-      {mixed ? (
-        <PhraseLesson
-          lesson={reviewLesson}
+      {desk && <Machine />}
+      {finished && !sheet && route === "today" && (
+        <FinishedPage
+          key={finished.title}
+          done={finished}
+          onClose={(how) => setFinished((f) => f && { ...f, how })}
+        />
+      )}
+      {sheet ? (
+        <LessonSheet
+          key={sheet.page.key + sheet.page.at}
+          page={sheet.page}
+          steps={sheet.steps}
           profile={p}
-          review={mixed}
-          onClose={() => {
-            setMixed(null);
-            stopAudio();
-            window.scrollTo(0, 0);
+          onLeave={leave}
+          onFinish={(done) => {
+            setSheet(null);
+            setFinished({ ...done, how: "" });
+            if (route !== "today") {
+              history.pushState(null, "", "#today");
+              setRoute("today");
+            }
           }}
         />
-      ) : active && !active.ids && hasPractice(active.lesson) ? (
-        <PhraseLesson
-          key={active.lesson.id + active.skill}
-          lesson={active.lesson}
-          profile={p}
-          mode={active.skill}
-          onClose={() => {
-            setActive(null);
-            stopAudio();
-            window.scrollTo(0, 0);
-          }}
-        />
-      ) : active ? (
-        <LessonPlayer
-          key={
-            active.lesson.id + active.skill + (active.ids ? "review" : "lesson")
-          }
-          lesson={active.lesson}
-          profile={p}
-          mode={active.skill}
-          reviewWords={active.ids}
-          onClose={() => {
-            setActive(null);
-            stopAudio();
-            window.scrollTo(0, 0);
-          }}
-        />
+      ) : desk ? (
+        readyKey !== requiredKey && !contentError ? (
+          <main id="main-content" className="tw-today">
+            <p className="sr-only" role="status">
+              Opening your lessons…
+            </p>
+          </main>
+        ) : (
+          <Today
+            key={finished ? "finished" : "today"}
+            rest={route === "rest"}
+            profile={p}
+            {...props}
+            completions={state.completions}
+            finished={finished}
+            held={finished?.how === ""}
+            carryOn={(page) => void carryOn(page)}
+            startOver={(page) => {
+              dropPage(page.key);
+              const lesson = lessons.find((l) => l.id === page.lesson);
+              if (lesson && !page.review) void start(lesson, page.skill);
+              else startMixed(buildReviewSteps(state.memories, 5, Infinity));
+            }}
+            startMixed={startMixed}
+            busy={contentBusy}
+            go={go}
+            notice={
+              contentError ? (
+                <p className="tw-error" role="alert">
+                  {contentError}{" "}
+                  <button className="tw-link" onClick={() => location.reload()}>
+                    Reload Shiori
+                  </button>
+                </p>
+              ) : undefined
+            }
+          />
+        )
       ) : (
         <main
           id="main-content"
@@ -450,17 +484,6 @@ export default function App() {
           ) : null}
           {(readyKey !== requiredKey && !contentError) || contentBusy ? (
             <p role="status">Opening your lessons…</p>
-          ) : route === "today" ? (
-            <Today
-              profile={p}
-              {...props}
-              completions={state.completions}
-              go={go}
-              startMixed={(steps) => {
-                setMixed(steps);
-                window.scrollTo(0, 0);
-              }}
-            />
           ) : route === "read" ? (
             <Read {...props} openLetter={(id) => go("letter/" + id)} />
           ) : route === "letters" ? (
@@ -490,10 +513,7 @@ export default function App() {
             <Practice
               memories={state.memories}
               start={start}
-              startMixed={() => {
-                setMixed(buildReviewSteps(state.memories));
-                window.scrollTo(0, 0);
-              }}
+              startMixed={() => startMixed(buildReviewSteps(state.memories))}
             />
           ) : route === "media" || route.startsWith("media?unit=") ? (
             <Suspense fallback={routeFallback}>
@@ -546,41 +566,23 @@ export default function App() {
           )}
         </main>
       )}
-      {!active && !mixed && !examFocus && (
+      {!sheet && !examFocus && (
         <>
-          <footer className="app-footer">
-            <span>栞 · One letter at a time.</span>
-            <span>
-              Saved on this device ·{" "}
-              <a href="#settings">Back up your progress</a>
-            </span>
-          </footer>
-          <nav className="mobile-nav" aria-label="Mobile navigation">
+          {!desk && (
+            <footer className="app-footer">
+              <span>栞 · One letter at a time.</span>
+              <span>
+                Saved on this device ·{" "}
+                <a href="#settings">Back up your progress</a>
+              </span>
+            </footer>
+          )}
+          <nav className="tw-tabs" aria-label="Mobile navigation">
             {nav
               .filter(([id]) => mobileTabs.includes(id))
-              .map(([id, label, Icon]) => (
-                <a
-                  key={id}
-                  href={"#" + id}
-                  aria-current={
-                    route === id || (id === "jlpt" && route.startsWith("jlpt/"))
-                      ? "page"
-                      : undefined
-                  }
-                >
-                  <Icon size={22} />
-                  {id === "library" ? "Courses" : label}
-                  <small lang="ja">
-                    {
-                      {
-                        today: "今日",
-                        library: "授業",
-                        read: "読む",
-                        listen: "聴く",
-                        speak: "話す",
-                      }[id as "today" | "library" | "read" | "listen" | "speak"]
-                    }
-                  </small>
+              .map(([id, label]) => (
+                <a key={id} href={"#" + id} aria-current={current(route, id)}>
+                  {label}
                 </a>
               ))}
             <button
@@ -588,9 +590,7 @@ export default function App() {
               aria-controls="study-navigation"
               onClick={toggleMore}
             >
-              <DotsThree size={24} />
               More
-              <small aria-hidden="true">⋯</small>
             </button>
           </nav>
           {more && (
@@ -612,21 +612,20 @@ export default function App() {
                   <X />
                 </button>
               </div>
-              {[
-                ...nav.filter(([id]) => !mobileTabs.includes(id)),
-                ...extraNav,
-              ].map(([id, label, Icon]) => (
-                <a
-                  key={id}
-                  href={"#" + id}
-                  aria-current={route === id ? "page" : undefined}
-                  onClick={() => setMore(false)}
-                >
-                  <Icon size={22} />
-                  {String(label)}
-                  <ArrowRight />
-                </a>
-              ))}
+              {[...nav.filter(([id]) => id !== "today"), ...extraNav].map(
+                ([id, label, Icon]) => (
+                  <a
+                    key={id}
+                    href={"#" + id}
+                    aria-current={route === id ? "page" : undefined}
+                    onClick={() => setMore(false)}
+                  >
+                    <Icon size={22} />
+                    {String(label)}
+                    <ArrowRight />
+                  </a>
+                ),
+              )}
             </nav>
           )}
         </>
@@ -643,359 +642,6 @@ export default function App() {
         </div>
       )}
     </>
-  );
-}
-function Today({
-  profile,
-  attempts,
-  memories,
-  completions,
-  start,
-  go,
-  startMixed,
-}: {
-  profile: Profile;
-  attempts: Attempt[];
-  memories: Memory[];
-  completions: Completion[];
-  start: (l: Lesson, skill?: Skill) => void;
-  go: (s: string) => void;
-  startMixed: (steps: Step[]) => void;
-}) {
-  const todayRef = useRef<HTMLDivElement>(null);
-  useTodayEntrance(todayRef);
-  const boardRef = useRef<HTMLDivElement>(null);
-  useSeason(boardRef);
-  const done = new Set(completions.map((c) => c.id));
-  const track =
-    profile.path === "sound"
-      ? lessons.filter((l) => l.kind === "phrase")
-      : lessons.filter((l) => l.id.startsWith("hiragana"));
-  const next =
-    track.find((l) => !done.has(l.id)) ??
-    lessons.find((l) => !done.has(l.id)) ??
-    track[0];
-  const due = memories.filter((m) => m.due <= Date.now()).length;
-  const days = useMemo(
-    () => studyDays(attempts, completions),
-    [attempts, completions],
-  );
-  const away = daysAway(days);
-  // Two minutes: five memories, due first, else the soonest to fade.
-  const quickSteps = useMemo(
-    () => buildReviewSteps(memories, 5, Infinity),
-    [memories],
-  );
-  const quick = quickSteps.length ? () => startMixed(quickSteps) : undefined;
-  // Welcome back only when there are familiar words to begin with.
-  const returning = away >= AWAY_DAYS && Boolean(quick);
-  const plan = buildPlan(profile.minutes, attempts, profile.path, due);
-  const first = wordMap[next.words[0]];
-  const post = postalProgress(attempts, completions);
-  // Today's round names real errands, not categories.
-  const round: Record<
-    string,
-    { kicker: string; title: string; icon: ReactNode }
-  > = {
-    read: { kicker: "Lesson", title: next.title, icon: <BookOpen /> },
-    listen: {
-      kicker: "Listening pass",
-      title: next.title,
-      icon: <Headphones />,
-    },
-    letters: {
-      kicker: "Letter",
-      title: letters[0] ? `From ${letters[0].from}` : "A letter for you",
-      icon: <EnvelopeSimple />,
-    },
-    speak: {
-      kicker: "Conversation",
-      title: roleplays[0]?.title ?? "At the bookshop",
-      icon: <ChatsCircle />,
-    },
-    practice: {
-      kicker: "Review",
-      title: due === 1 ? "1 memory due" : `${due} memories due`,
-      icon: <ArrowClockwise />,
-    },
-  };
-  const streak = post.streak;
-  const recognised = new Set(
-    attempts
-      .filter(
-        (a) =>
-          a.skill === "reading" &&
-          a.correct === true &&
-          a.support === "none" &&
-          [...(wordMap[a.itemId]?.text ?? "")].length === 1,
-      )
-      .map((a) => wordMap[a.itemId].text),
-  ).size;
-  const nextPack = courseCatalog.find((p) =>
-    p.lessons.some((l) => l.id === next.id),
-  );
-  return (
-    <div className="today" ref={todayRef}>
-      <div className="today-board" ref={boardRef}>
-        <header className="today-heading">
-          <div>
-            <p className="date-line">
-              {new Date().toLocaleDateString("en-US", {
-                weekday: "long",
-                month: "long",
-                day: "numeric",
-              })}
-              <span lang="ja">今日の一歩</span>
-            </p>
-            {returning ? (
-              <>
-                <h1>{postCopy.backTitle}</h1>
-                <p>{postCopy.backLine.replace("{days}", String(away))}</p>
-                {quick && (
-                  <div className="actions return-actions">
-                    <Button onClick={quick}>
-                      {postCopy.backButton}
-                      <ArrowRight />
-                    </Button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <h1>Your next letter is ready.</h1>
-                <p>
-                  Welcome
-                  {profile.name === "friend" ? "" : `, ${profile.name}`}.
-                  {due
-                    ? ` ${due} ${due === 1 ? "memory is" : "memories are"} ready to revisit.`
-                    : " One lesson, a few minutes, then rest."}
-                </p>
-              </>
-            )}
-          </div>
-        </header>
-        <ViolettoPanel
-          kind={attempts.length ? "return" : "welcome"}
-          pose={returning ? "wave" : due ? "review" : "welcome"}
-        />
-        <section className="lead-lesson">
-          <div className="lesson-letter-art" aria-hidden="true">
-            <div className="lead-glyph" lang="ja">
-              {first.text}
-            </div>
-            <p>{first.romaji}</p>
-          </div>
-          <div className="lead-lesson-copy">
-            <h2>{next.title}.</h2>
-            <p className="lesson-meta">
-              {next.kind === "kana"
-                ? "Sounds and kana"
-                : (nextPack?.title ?? "Course")}{" "}
-              · {next.minutes} min
-            </p>
-            <p>{next.description}</p>
-            <div
-              className="kana-preview"
-              lang="ja"
-              aria-label="Words in this lesson"
-            >
-              {next.words.slice(0, 5).map((id) => (
-                <span key={id}>{wordMap[id].text}</span>
-              ))}
-            </div>
-            <div className="actions">
-              <Button
-                secondary={returning}
-                onClick={() =>
-                  start(
-                    next,
-                    profile.path === "sound" ? "listening" : "reading",
-                  )
-                }
-              >
-                {done.has(next.id) ? "Revisit lesson" : "Begin lesson"}
-                <ArrowRight />
-              </Button>
-              <AudioButton text={wordAudioText(first)} label="Hear it" />
-            </div>
-          </div>
-        </section>
-      </div>
-      {backupDue(attempts.length) && <BackupReminder />}
-      <div className="today-columns">
-        <div className="today-main">
-          <section className="daily-plan">
-            <div className="section-title">
-              <h2>Today’s session</h2>
-              <label>
-                <span className="sr-only">Today’s minutes</span>
-                <select
-                  value={profile.minutes}
-                  onChange={(e) =>
-                    db.profiles.update("local", {
-                      minutes: Number(e.target.value),
-                    })
-                  }
-                >
-                  {[10, 20, 30, 45, 60].map((n) => (
-                    <option key={n} value={n}>
-                      {n} min
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <p className="muted">{plan.reason}</p>
-            <div className="round">
-              {plan.items.map((item, i) => (
-                <button
-                  key={i}
-                  className="round-card"
-                  onClick={() =>
-                    item.route === "read" ? start(next) : go(item.route)
-                  }
-                >
-                  <span className="round-number" aria-hidden="true">
-                    {i + 1}
-                  </span>
-                  <span className="round-icon" aria-hidden="true">
-                    {round[item.route].icon}
-                  </span>
-                  <span className="round-kicker">
-                    {round[item.route].kicker}
-                  </span>
-                  <strong>{round[item.route].title}</strong>
-                  <span className="round-time">{item.minutes} min</span>
-                </button>
-              ))}
-            </div>
-          </section>
-          <WeekPost
-            profile={profile}
-            days={days}
-            quick={quick}
-            returning={returning}
-          />
-        </div>
-        <aside className="today-post">
-          <div className="section-title">
-            <h2>In your letterbox.</h2>
-            <a href="#letters">
-              All letters
-              <ArrowRight size={16} />
-            </a>
-          </div>
-          <button className="postcard" onClick={() => go("letter/letter-1")}>
-            <div>
-              <span>FROM YUI</span>
-              <EnvelopeSimple size={24} weight="thin" />
-            </div>
-            <span className="postcard-japanese" lang="ja">
-              はじめまして。
-            </span>
-            <h3>A letter for you.</h3>
-            <p>
-              A new friend, a bookshop,
-              <br />
-              and your first words.
-            </p>
-            <span className="postcard-link">
-              Open the letter
-              <ArrowRight size={18} />
-            </span>
-          </button>
-          {/* A ledger slip: the few figures worth a glance, on paper. */}
-          <dl className="ledger-slip">
-            <div className="slip-head">
-              <dt>Working toward</dt>
-              <dd>{next.canDo}</dd>
-            </div>
-            <div>
-              <dt>Correspondence level</dt>
-              <dd>{post.level}</dd>
-            </div>
-            {profile.streak && streak > 0 && (
-              <div>
-                <dt>Days in a row</dt>
-                <dd>{streak}</dd>
-              </div>
-            )}
-            <div>
-              <dt>Review due</dt>
-              <dd>
-                <button onClick={() => go("practice")}>
-                  {due}
-                  <ArrowRight size={14} />
-                </button>
-              </dd>
-            </div>
-            <div>
-              <dt>Recalled unaided</dt>
-              <dd>{recognised}</dd>
-            </div>
-            <div>
-              <dt>Postmarks</dt>
-              <dd>
-                <a href="#postmarks">
-                  {post.stamps.filter((s) => s.at !== undefined).length} of{" "}
-                  {post.stamps.length}
-                  <ArrowRight size={14} />
-                </a>
-              </dd>
-            </div>
-          </dl>
-          <Reminder profile={profile} />
-        </aside>
-      </div>
-      <section className="path-section">
-        <div className="section-title">
-          <div>
-            <h2>Your first correspondence.</h2>
-            <p className="muted">
-              The kana foundation: eight short lessons from first sounds to
-              first words.
-            </p>
-          </div>
-          <a href="#library">
-            All lessons
-            <ArrowRight size={17} />
-          </a>
-        </div>
-        <ol className="envelope-path">
-          {track.slice(0, 8).map((l, i) => (
-            <li
-              key={l.id}
-              className={
-                done.has(l.id) ? "finished" : l.id === next.id ? "current" : ""
-              }
-            >
-              <button
-                onClick={() =>
-                  start(l, profile.path === "sound" ? "listening" : "reading")
-                }
-              >
-                <span className="path-envelope" aria-hidden="true">
-                  <EnvelopeSimple size={40} weight="thin" />
-                  {done.has(l.id) ? (
-                    <Check size={12} weight="bold" />
-                  ) : (
-                    <span>{i + 1}</span>
-                  )}
-                </span>
-                <strong>{l.title}</strong>
-                <small>
-                  {done.has(l.id)
-                    ? "Delivered"
-                    : l.id === next.id
-                      ? "Up next"
-                      : `${l.minutes} min`}
-                </small>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
-    </div>
   );
 }
 function Companion() {
@@ -1065,38 +711,5 @@ function Companion() {
         ))}
       </div>
     </>
-  );
-}
-
-/** Until sync exists, progress lives only in this browser: a weekly nudge to keep a copy. */
-function BackupReminder() {
-  const [done, setDone] = useState(false);
-  const last = lastBackup();
-  if (done)
-    return (
-      <p className="backup-reminder" role="status">
-        Backup saved to your downloads. Keep it somewhere safe, such as cloud
-        storage.
-      </p>
-    );
-  return (
-    <div className="backup-reminder">
-      <p>
-        <strong>Keep a copy of your progress.</strong>{" "}
-        {last
-          ? `Last backup: ${new Date(last).toLocaleDateString()}.`
-          : "No backup from this device yet."}{" "}
-        Your records live only in this browser until sync is set up.
-      </p>
-      <Button
-        secondary
-        onClick={async () => {
-          await downloadBackup();
-          setDone(true);
-        }}
-      >
-        Export backup
-      </Button>
-    </div>
   );
 }

@@ -1,80 +1,9 @@
 /* Phrase lessons and letter tasks: word lists, scenes, gaps, tiles, transcripts.
    Builds on the focus-shell rules in study-layout.css; tokens only. */
 
-.task-context {
-  margin: -16px auto 22px;
-  max-width: 56ch;
-  color: var(--ink-2);
-  font-size: 17px;
-}
-.phrase-lesson .lesson-main > .button.secondary {
-  margin: 0 auto 20px;
-}
-
 /* New words: a short vocabulary list, the way a textbook page sets them out. */
-.word-list {
-  list-style: none;
-  margin: 0 0 28px;
-  padding: 0;
-  text-align: left;
-  border-top: 1px solid var(--rule);
-}
-.word-list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 18px;
-  padding: 16px 0;
-  border-bottom: 1px solid var(--rule);
-}
-.word-list-ja .japanese {
-  font: 30px/1.6 var(--font-japanese);
-}
-.word-list-meta {
-  display: grid;
-  gap: 2px;
-  font-size: 16px;
-}
-.word-list-meta .romaji {
-  font-size: 15px;
-}
-.word-list-meta .register {
-  justify-self: start;
-  margin-top: 4px;
-}
 
 /* The first listen: speaker names with their words still covered. */
-.scene-lines {
-  list-style: none;
-  margin: 0 auto 28px;
-  padding: 0;
-  max-width: 520px;
-  text-align: left;
-}
-.scene-lines li {
-  display: grid;
-  grid-template-columns: 64px 1fr;
-  align-items: center;
-  gap: 14px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
-  color: var(--ink-3);
-}
-.scene-lines strong {
-  font-size: 15px;
-}
-.scene-lines .masked {
-  height: 10px;
-  border-radius: 5px;
-  background: var(--rule);
-  transform-origin: left;
-}
-.scene-lines li.speaking {
-  color: var(--ink);
-}
-.scene-lines li.speaking .masked {
-  background: var(--accent);
-}
 .phrase-lesson .actions {
   justify-content: center;
 }
@@ -96,18 +25,6 @@
 .cloze-gap.filled {
   border-bottom-style: solid;
 }
-.reply-line,
-.tf-statement {
-  margin: 14px 0 24px;
-  font-size: 22px;
-}
-.reply-line {
-  font-family: var(--font-japanese);
-}
-.phrase-lesson .quiz-prompt + .hint-button,
-.phrase-lesson .audio-control + .hint-button {
-  margin-top: 12px;
-}
 .phrase-lesson .answer-option .furigana {
   font-family: var(--font-japanese);
   font-size: 19px;
@@ -126,62 +43,8 @@
 }
 
 /* Build the sentence: tap tiles into the answer row, tap again to remove. */
-.order-answer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  min-height: 72px;
-  margin: 0 0 18px;
-  padding: 12px;
-  border-bottom: 2px solid var(--rule);
-}
-.order-placeholder {
-  align-self: center;
-  color: var(--ink-3);
-  font-size: 15px;
-}
-.order-pool {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 10px;
-}
-.order-tile {
-  min-height: 52px;
-  padding: 4px 16px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-control);
-  background: var(--card);
-  font: 22px/1.8 var(--font-japanese);
-  color: var(--ink);
-  transition:
-    border-color 120ms var(--ease),
-    transform 120ms var(--ease);
-}
-.order-tile:hover:not(:disabled) {
-  border-color: var(--accent);
-}
-.order-tile:active:not(:disabled) {
-  transform: scale(0.97);
-}
-.order-tile:disabled:not(.placed) {
-  opacity: 0.3;
-}
-.order-tile.placed {
-  border-color: var(--accent);
-  background: var(--accent-wash);
-}
 
 /* Feedback and the transcript that follows the last question on a scene. */
-.feedback-line {
-  display: grid;
-  font: 19px/1.8 var(--font-japanese);
-}
-.feedback-line small {
-  font: 14px/1.4 var(--font-ui);
-  color: var(--ink-2);
-}
 .transcript {
   margin: 28px 0 0;
   text-align: left;
@@ -259,32 +122,8 @@
 }
 
 @media (max-width: 767px) {
-  .task-context {
-    margin-top: -10px;
-    font-size: 16px;
-  }
-  .word-list li {
-    grid-template-columns: 1fr auto;
-    gap: 6px 12px;
-  }
-  .word-list-meta {
-    grid-column: 1;
-  }
-  .word-list li .audio-control {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
   .cloze-line {
     font-size: 26px;
-  }
-  .order-tile {
-    font-size: 19px;
-    padding: 2px 12px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .order-tile {
-    transition: none;
   }
 }
 

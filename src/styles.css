@@ -282,9 +282,6 @@ select {
   align-items: center;
   flex-wrap: wrap;
 }
-.centered {
-  justify-content: center;
-}
 .audio-control {
   display: inline-flex;
   flex-direction: column;
@@ -325,9 +322,6 @@ select {
   display: flex;
   gap: 10px;
 }
-.error-text {
-  color: var(--ribbon);
-}
 .register {
   font-size: 14px;
   text-transform: capitalize;
@@ -362,68 +356,6 @@ select {
 .brand:hover {
   text-decoration: none;
 }
-.app-header {
-  height: 88px;
-  padding: 0 clamp(24px, 4vw, 66px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-bottom: 1px solid var(--rule);
-  gap: 30px;
-}
-.app-header nav {
-  display: flex;
-  gap: 26px;
-  height: 100%;
-  align-items: stretch;
-}
-.app-header nav a {
-  display: flex;
-  gap: 7px;
-  align-items: center;
-  color: var(--ink-2);
-  font-size: 16px;
-  position: relative;
-}
-.app-header nav a svg {
-  display: none;
-}
-.app-header nav a[aria-current] {
-  color: var(--ink);
-  font-weight: 600;
-}
-.app-header nav a[aria-current]:after {
-  content: "";
-  position: absolute;
-  bottom: 18px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--ribbon);
-}
-.header-tools {
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
-.header-tools > a {
-  display: flex;
-  width: 28px;
-  height: 40px;
-  align-items: center;
-  justify-content: center;
-}
-.profile-initial {
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-  color: var(--ink-2);
-}
 .app-main {
   max-width: 1200px;
   margin: 0 auto;
@@ -444,9 +376,6 @@ select {
 .app-footer a {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.mobile-nav {
-  display: none;
 }
 .offline-banner {
   background: var(--accent-wash);
@@ -509,335 +438,6 @@ select {
   background-size: 400% 400%;
   background-repeat: no-repeat;
   vertical-align: middle;
-}
-.today-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 40px;
-}
-.date-line {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  color: var(--ink-3);
-  font-size: 14px;
-  margin-bottom: 15px;
-}
-.date-line span {
-  font-size: 14px;
-}
-.today-heading h1 {
-  font-size: 64px;
-  line-height: 1.02;
-}
-.today-heading > div > p:last-child {
-  margin-top: 17px;
-  color: var(--ink-2);
-}
-.today-companion {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  margin-top: 12px;
-}
-.mentor-greeting {
-  border-bottom: 1px solid var(--rule);
-  padding: 0 8px 16px;
-  text-align: right;
-  min-width: 120px;
-}
-.mentor-greeting > span {
-  font-size: 25px;
-}
-.mentor-greeting p {
-  font-size: 16px;
-  margin-top: 5px;
-  color: var(--ink-2);
-}
-.mentor-greeting small {
-  font-family: "Courier Prime", monospace;
-  font-size: 14px;
-  display: block;
-  margin-top: 12px;
-}
-.lead-lesson {
-  display: grid;
-  grid-template-columns: 0.9fr 1.1fr;
-  gap: 54px;
-  align-items: center;
-  margin: 0 0 44px;
-  border-block: 1px solid var(--rule);
-  padding: 32px 0;
-}
-.lesson-letter-art {
-  min-height: 274px;
-  background: var(--card);
-  position: relative;
-  padding: 24px 30px;
-  box-shadow: 0 10px 30px #58452107;
-  transform: rotate(-1deg);
-  border: 1px solid var(--rule);
-}
-.letter-art-top {
-  display: flex;
-  justify-content: space-between;
-  font-family: "Courier Prime", monospace;
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: var(--ink-3);
-}
-.lead-glyph {
-  font-size: 65px;
-  letter-spacing: 0.12em;
-  line-height: 1.4;
-  text-align: center;
-  padding: 26px 0 15px;
-}
-.lesson-letter-art p {
-  font-size: 14px;
-  text-align: center;
-  color: var(--ink-3);
-}
-.stamp-outline {
-  position: absolute;
-  bottom: 18px;
-  right: 18px;
-  border: 1px solid var(--honey);
-  border-radius: 50%;
-  width: 49px;
-  height: 49px;
-  font-size: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transform: rotate(-15deg);
-  color: var(--ink-2);
-}
-.lesson-meta {
-  font-size: 14px;
-  color: var(--ink-2);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.lesson-meta i {
-  width: 3px;
-  height: 3px;
-  border-radius: 50%;
-  background: var(--ink-3);
-}
-.lead-lesson-copy h2 {
-  font-size: 44px;
-  margin: 12px 0 17px;
-}
-.lead-lesson-copy > p {
-  color: var(--ink-2);
-  max-width: 380px;
-  margin-bottom: 25px;
-}
-.lead-lesson-copy .lead-footnote {
-  font-size: 14px;
-  margin: 17px 0 0;
-  color: var(--ink-3);
-}
-.today-columns {
-  display: grid;
-  grid-template-columns: 1.3fr 1fr;
-  gap: 62px;
-}
-.daily-plan > .muted {
-  font-size: 16px;
-  margin: 16px 0 22px;
-}
-.daily-plan ol {
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-.daily-plan li {
-  border-top: 1px solid var(--rule);
-}
-.daily-plan li:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-.daily-plan li button {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  padding: 19px 0;
-  gap: 18px;
-  text-align: left;
-}
-.plan-number {
-  font-family: "Cormorant Garamond", serif;
-  font-size: 30px;
-  color: var(--accent);
-  width: 20px;
-}
-.daily-plan li button > span:nth-child(2) {
-  flex: 1;
-}
-.daily-plan strong {
-  font-weight: 600;
-}
-.daily-plan small {
-  display: block;
-  margin-top: 3px;
-  font-size: 14px;
-}
-.plan-time {
-  font-size: 14px;
-  color: var(--ink-2);
-  white-space: nowrap;
-}
-.daily-plan li svg {
-  color: var(--ink-3);
-}
-.postcard {
-  display: block;
-  background: var(--card);
-  padding: 24px 27px;
-  text-align: left;
-  width: 100%;
-  margin-top: 23px;
-  border: 1px solid var(--rule);
-  position: relative;
-}
-.postcard > div {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: "Courier Prime", monospace;
-  font-size: 14px;
-  color: var(--ink-3);
-  letter-spacing: 1px;
-}
-.postcard-japanese {
-  display: block;
-  font-size: 27px;
-  margin: 25px 0 8px;
-}
-.postcard h3 {
-  font-size: 28px;
-}
-.postcard p {
-  font-size: 16px;
-  color: var(--ink-2);
-  margin-top: 10px;
-}
-.postcard-link {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--accent);
-  font-size: 15px;
-  margin-top: 21px;
-}
-.quiet-stats {
-  margin-top: 22px;
-}
-.quiet-stats > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--rule);
-  font-size: 15px;
-}
-.quiet-stats > div > span {
-  color: var(--ink-2);
-}
-.quiet-stats strong {
-  font-weight: 500;
-}
-.quiet-stats small {
-  font-size: 14px;
-}
-.quiet-stats button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--accent);
-}
-.path-section {
-  margin-top: 64px;
-}
-.path-section .muted {
-  margin-top: 9px;
-  font-size: 16px;
-}
-.envelope-path {
-  list-style: none;
-  padding: 42px 0 15px;
-  margin: 0;
-  display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 16px;
-  position: relative;
-}
-.envelope-path:before {
-  content: "";
-  position: absolute;
-  left: 5%;
-  right: 5%;
-  top: 78px;
-  border-top: 1px dashed var(--rule);
-}
-.envelope-path li {
-  position: relative;
-}
-.envelope-path li:nth-child(even) {
-  margin-top: 20px;
-}
-.envelope-path button {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 100%;
-  text-align: center;
-  padding: 0;
-}
-.path-envelope {
-  width: 70px;
-  height: 66px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--paper);
-  position: relative;
-  color: var(--ink-3);
-}
-.path-envelope > span,
-.path-envelope > svg:last-child:not(:first-child) {
-  position: absolute;
-  top: 29px;
-  font-family: "Courier Prime", monospace;
-  font-size: 11px;
-  background: var(--paper);
-  padding: 0 2px;
-}
-.envelope-path .current .path-envelope {
-  color: var(--accent);
-  border: 1px solid var(--honey);
-  border-radius: 50%;
-}
-.envelope-path .finished .path-envelope {
-  color: var(--accent);
-}
-.envelope-path strong {
-  font-size: 14px;
-  line-height: 1.35;
-  font-weight: 500;
-  margin-top: 12px;
-}
-.envelope-path small {
-  font-size: 14px;
-  margin-top: 5px;
-}
-.envelope-path .current small {
-  color: var(--accent);
 }
 .seal {
   width: 84px;
@@ -1064,16 +664,6 @@ select {
   font-size: 28px;
   color: var(--accent);
   width: 20px;
-}
-.mentor-note {
-  display: flex;
-  gap: 20px;
-  align-items: center;
-  margin-top: 25px;
-}
-.mentor-note p {
-  font-family: "Cormorant Garamond", serif;
-  font-size: 24px;
 }
 .split-intro {
   display: grid;
@@ -1361,12 +951,6 @@ select {
   display: block;
   margin-top: 8px;
 }
-.lesson-shell {
-  max-width: 1120px;
-  padding: 30px 35px 90px;
-  margin: 0 auto;
-  min-height: 80vh;
-}
 .lesson-top {
   display: flex;
   align-items: center;
@@ -1385,91 +969,10 @@ select {
   height: 100%;
   background: var(--accent);
 }
-.lesson-body {
-  display: grid;
-  grid-template-columns: 1fr 220px;
-  gap: 70px;
-  max-width: 930px;
-  margin: 0 auto;
-}
-.lesson-main {
-  text-align: center;
-}
-.lesson-main h1 {
-  font-size: 42px;
-  margin: 15px 0 32px;
-}
-.word-display {
-  padding: 15px 0 5px;
-  font-size: 66px;
-  line-height: 1.8;
-  overflow-wrap: anywhere;
-}
 .romaji {
   color: var(--ink-3);
   font-family: "Source Sans 3", sans-serif;
   letter-spacing: 0.02em;
-}
-.word-meaning {
-  font-size: 23px;
-  margin: 8px 0 23px;
-}
-.lesson-main .notice-note {
-  margin: 28px 0;
-  text-align: left;
-}
-.lesson-main .notice-note p {
-  margin-top: 7px;
-}
-.lesson-main > .button {
-  min-width: 190px;
-}
-.lesson-companion {
-  padding-top: 60px;
-  text-align: center;
-}
-.lesson-companion > p {
-  font-family: "Courier Prime", monospace;
-  font-size: 14px;
-  color: var(--ink-3);
-  margin: 12px 0 30px;
-}
-.lesson-companion .stroke-demo {
-  margin: auto;
-}
-.quiz-prompt {
-  font-size: 52px;
-  line-height: 1.8;
-  margin: 25px 0;
-  min-height: 95px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-wrap: anywhere;
-}
-.quiz-prompt .audio-button {
-  font-size: 20px;
-  padding: 17px 27px;
-  border-color: var(--accent);
-  color: var(--accent);
-}
-.quiz-prompt .word-meaning {
-  font-size: 30px;
-}
-.hint-button {
-  margin-bottom: 20px;
-  font-size: 15px;
-}
-.hint-text {
-  font-size: 23px;
-  color: var(--accent);
-}
-.hint-text span {
-  display: block;
-  font-size: 14px;
-  font-family: "Source Sans 3", sans-serif;
-  color: var(--ink-2);
-  margin-top: 8px;
 }
 .answer-options {
   display: grid;
@@ -1529,12 +1032,6 @@ select {
   background: var(--card);
   border: 1px solid var(--ribbon);
 }
-.lesson-main form {
-  text-align: left;
-}
-.lesson-main form > .button {
-  margin-top: 18px;
-}
 .completion {
   max-width: 720px;
   margin: 40px auto;
@@ -1567,23 +1064,6 @@ select {
   margin: 20px auto;
   color: var(--ink-2);
 }
-.completion-can {
-  font-size: 21px;
-}
-.completion-can strong {
-  display: block;
-  margin-top: 9px;
-  color: var(--ink);
-  font-weight: 500;
-}
-.completion-evidence {
-  display: flex;
-  justify-content: center;
-  gap: 25px;
-  color: var(--accent);
-  font-size: 16px;
-  margin: 25px 0;
-}
 .completion > .button {
   margin-top: 15px;
 }
@@ -1613,19 +1093,6 @@ select {
   right: 5px;
   bottom: 0;
 }
-.sound-bars {
-  display: flex;
-  gap: 5px;
-  align-items: center;
-  margin-right: 50px;
-  color: var(--honey);
-}
-.sound-bars i {
-  display: block;
-  width: 3px;
-  background: currentColor;
-  border-radius: 3px;
-}
 .listen-feature h2 {
   font-size: 42px;
   margin-bottom: 18px;
@@ -1636,32 +1103,6 @@ select {
 }
 .listen-feature .muted {
   font-size: 14px;
-}
-.listening-ladder {
-  list-style: none;
-  padding: 10px 0 0;
-  margin-bottom: 50px;
-}
-.listening-ladder li {
-  display: flex;
-  gap: 24px;
-  align-items: center;
-  border-bottom: 1px solid var(--rule);
-  padding: 23px 0;
-}
-.listening-ladder li > span {
-  font-family: "Cormorant Garamond", serif;
-  font-size: 32px;
-  color: var(--accent);
-  width: 20px;
-}
-.listening-ladder li > div {
-  flex: 1;
-}
-.listening-ladder p {
-  color: var(--ink-2);
-  margin-top: 8px;
-  font-size: 16px;
 }
 .pitch-note {
   padding: 30px;
@@ -1948,114 +1389,6 @@ dialog::backdrop {
   font-size: 14px;
   margin-top: 25px;
 }
-.media-layout {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 48px;
-}
-.media-screen {
-  background: var(--navy);
-  color: #f3ede1;
-  min-height: 340px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  border-radius: 6px;
-}
-.media-screen h2 {
-  font-size: 32px;
-  margin-top: 5px;
-}
-.media-screen p {
-  font-size: 15px;
-  margin: 12px 0 18px;
-}
-.media-screen .audio-button {
-  color: #f3ede1;
-  border-color: #788395;
-}
-.media-screen video {
-  width: 100%;
-  max-height: 420px;
-}
-.media-upload {
-  margin-top: 25px;
-}
-.media-upload input {
-  width: 100%;
-  font-size: 14px;
-}
-.media-upload small {
-  display: block;
-  margin-top: 12px;
-  overflow-wrap: anywhere;
-}
-.media-steps ol {
-  padding: 0;
-  list-style: none;
-  display: flex;
-  justify-content: space-between;
-  gap: 5px;
-  margin: 0 0 30px;
-}
-.media-steps ol button {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  align-items: center;
-  font-size: 14px;
-  color: var(--ink-3);
-  padding: 0 4px;
-}
-.media-steps ol span {
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--rule);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 14px;
-}
-.media-steps [aria-current="step"] {
-  color: var(--accent);
-  font-weight: 600;
-}
-.media-steps [aria-current="step"] span {
-  background: var(--accent);
-  color: var(--on-accent);
-  border-color: var(--accent);
-}
-.media-steps > p {
-  color: var(--ink-2);
-  margin: 15px 0;
-}
-.media-transcript {
-  font-size: 22px;
-  line-height: 2;
-  background: var(--card);
-  padding: 18px;
-  margin: 20px 0;
-}
-.media-steps > .button {
-  margin-top: 18px;
-}
-.media-steps > .muted {
-  font-size: 14px;
-}
-.loop-controls {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-  flex-wrap: wrap;
-}
-.loop-controls label {
-  width: 110px;
-  font-size: 14px;
-  margin: 15px 0 0;
-}
 .settings-layout {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -2269,45 +1602,10 @@ dialog::backdrop {
   .app-main {
     padding-top: 68px;
   }
-  .today-heading {
-    margin-bottom: 50px;
-  }
-  .lead-lesson {
-    padding-block: 40px;
-  }
 }
 @media (max-width: 1100px) {
-  .app-header {
-    padding: 0 28px;
-    gap: 20px;
-  }
-  .app-header nav {
-    gap: 18px;
-  }
-  .header-tools {
-    gap: 10px;
-  }
-  .profile-initial {
-    display: none;
-  }
   .app-main {
     padding-inline: 30px;
-  }
-  .today-heading h1 {
-    font-size: 56px;
-  }
-  .today-companion .mascot {
-    width: 150px !important;
-    height: 150px !important;
-  }
-  .today-columns {
-    gap: 35px;
-  }
-  .lead-lesson {
-    gap: 35px;
-  }
-  .lead-lesson-copy h2 {
-    font-size: 37px;
   }
   .app-footer {
     margin-inline: 30px;
@@ -2317,17 +1615,6 @@ dialog::backdrop {
   }
   .welcome {
     padding-inline: 40px;
-  }
-
-  .envelope-path {
-    grid-template-columns: repeat(4, 1fr);
-    row-gap: 30px;
-  }
-  .envelope-path:before {
-    display: none;
-  }
-  .envelope-path li:nth-child(even) {
-    margin-top: 0;
   }
   .settings-layout {
     gap: 45px;
@@ -2345,50 +1632,13 @@ dialog::backdrop {
   .letter-paper {
     padding: 28px;
   }
-  .media-layout {
-    gap: 30px;
-  }
 }
 @media (max-width: 850px) {
-  .app-header {
-    height: 74px;
-  }
-  .app-header nav {
-    display: none;
-  }
   .app-main {
     padding: 38px 30px 55px;
   }
   .app-footer {
     margin-bottom: 70px;
-  }
-  .mobile-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 40;
-    display: flex;
-    justify-content: space-around;
-    background: var(--paper);
-    border-top: 1px solid var(--rule);
-    padding: 9px 10px calc(9px + env(safe-area-inset-bottom));
-    min-height: 66px;
-  }
-  .mobile-nav > a,
-  .mobile-nav > button {
-    display: flex;
-    align-items: center;
-    flex-direction: column;
-    font-size: 14px;
-    gap: 3px;
-    color: var(--ink-2);
-    min-width: 52px;
-    padding: 0;
-  }
-  .mobile-nav [aria-current] {
-    color: var(--accent);
-    font-weight: 600;
   }
   .more-panel {
     position: fixed;
@@ -2417,91 +1667,6 @@ dialog::backdrop {
   }
   .more-panel > a > svg:last-child {
     margin-left: auto;
-  }
-  .today-heading h1 {
-    font-size: 49px;
-  }
-  .today-companion {
-    gap: 0;
-  }
-  .today-companion .mascot {
-    width: 135px !important;
-    height: 135px !important;
-  }
-  .mentor-greeting {
-    min-width: 110px;
-  }
-  .mentor-greeting > span {
-    font-size: 20px;
-  }
-  .mentor-greeting p {
-    font-size: 14px;
-  }
-  .mentor-greeting small {
-    font-size: 14px;
-  }
-  .date-line {
-    gap: 10px;
-    font-size: 14px;
-  }
-  .date-line span {
-    font-size: 14px;
-  }
-  .lead-lesson {
-    grid-template-columns: 0.85fr 1fr;
-    gap: 30px;
-  }
-  .lesson-letter-art {
-    padding: 22px;
-    min-height: 240px;
-  }
-  .lead-glyph {
-    font-size: 47px;
-    padding-top: 40px;
-  }
-  .letter-art-top {
-    font-size: 8px;
-  }
-  .lesson-letter-art p {
-    font-size: 14px;
-  }
-  .stamp-outline {
-    width: 38px;
-    height: 38px;
-    font-size: 6px;
-  }
-  .lead-lesson-copy h2 {
-    font-size: 34px;
-  }
-  .lead-lesson-copy > p {
-    font-size: 16px;
-  }
-  .lead-lesson-copy .actions {
-    gap: 10px;
-  }
-  .lead-lesson-copy .button {
-    padding: 10px 15px;
-  }
-  .today-columns {
-    grid-template-columns: 1fr;
-    gap: 40px;
-  }
-  .today-post {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px 30px;
-  }
-  .today-post > .section-title {
-    grid-column: 1/-1;
-  }
-  .postcard {
-    margin-top: 0;
-  }
-  .quiet-stats {
-    align-self: center;
-  }
-  .path-section {
-    margin-top: 45px;
   }
   .page-heading h1 {
     font-size: 43px;
@@ -2539,16 +1704,6 @@ dialog::backdrop {
   }
   .lesson-index > button > svg {
     width: 17px;
-  }
-  .mentor-note {
-    gap: 8px;
-  }
-  .mentor-note .mascot {
-    width: 100px !important;
-    height: 100px !important;
-  }
-  .mentor-note p {
-    font-size: 21px;
   }
   .letter-shelf {
     gap: 18px;
@@ -2588,23 +1743,6 @@ dialog::backdrop {
   .letter-body {
     font-size: 30px;
   }
-  .lesson-body {
-    grid-template-columns: 1fr 155px;
-    gap: 35px;
-  }
-  .lesson-companion .mascot {
-    width: 155px !important;
-    height: 155px !important;
-  }
-  .lesson-companion .stroke-demo {
-    width: 155px;
-  }
-  .word-display {
-    font-size: 48px;
-  }
-  .lesson-main h1 {
-    font-size: 36px;
-  }
   .lesson-top {
     font-size: 14px;
   }
@@ -2642,13 +1780,6 @@ dialog::backdrop {
   .welcome-form form legend {
     font-size: 15px;
   }
-  .media-layout {
-    grid-template-columns: 1fr;
-  }
-  .media-steps ol {
-    justify-content: flex-start;
-    gap: 20px;
-  }
   .settings-layout {
     gap: 30px;
   }
@@ -2678,9 +1809,6 @@ dialog::backdrop {
   .listening-art > span:first-child {
     font-size: 80px;
   }
-  .sound-bars {
-    gap: 3px;
-  }
   .speak-intro {
     gap: 25px;
   }
@@ -2690,15 +1818,8 @@ dialog::backdrop {
   }
 }
 @media (max-width: 600px) {
-  .app-header {
-    padding: 0 20px;
-    height: 70px;
-  }
   .app-main {
     padding: 31px 21px 50px;
-  }
-  .header-tools {
-    gap: 14px;
   }
   .app-footer {
     margin-inline: 21px;
@@ -2706,84 +1827,6 @@ dialog::backdrop {
     gap: 9px;
     font-size: 14px;
     padding-top: 22px;
-  }
-  .today-heading {
-    align-items: flex-start;
-    position: relative;
-    margin-bottom: 26px;
-  }
-  .today-heading h1 {
-    font-size: 43px;
-    line-height: 1.06;
-    max-width: 260px;
-  }
-  .today-heading > div:first-child {
-    position: relative;
-    z-index: 1;
-  }
-  .date-line {
-    font-size: 14px;
-    margin-bottom: 15px;
-  }
-  .date-line span {
-    display: none;
-  }
-  .today-heading > div > p:last-child {
-    font-size: 15px;
-    max-width: 225px;
-    line-height: 1.6;
-    margin-top: 15px;
-  }
-  .today-companion {
-    position: absolute;
-    right: -4px;
-    top: 45px;
-    margin: 0;
-  }
-  .today-companion .mascot {
-    width: 112px !important;
-    height: 112px !important;
-  }
-  .mentor-greeting {
-    display: none;
-  }
-  .lead-lesson {
-    grid-template-columns: 1fr;
-    gap: 23px;
-    padding: 25px 0 28px;
-    margin-bottom: 29px;
-  }
-  .lesson-letter-art {
-    min-height: 205px;
-    padding: 20px 23px;
-    transform: rotate(-0.7deg);
-    margin: 0 5px;
-  }
-  .lead-glyph {
-    font-size: 60px;
-    padding: 24px 0 12px;
-  }
-  .letter-art-top {
-    font-size: 9px;
-  }
-  .lesson-letter-art p {
-    font-size: 14px;
-  }
-  .lead-lesson-copy h2 {
-    font-size: 37px;
-    margin: 10px 0 14px;
-  }
-  .lead-lesson-copy > p {
-    margin-bottom: 20px;
-  }
-  .lead-lesson-copy .lead-footnote {
-    margin-top: 14px;
-  }
-  .lesson-meta {
-    font-size: 14px;
-  }
-  .today-columns {
-    gap: 33px;
   }
   .section-title h2 {
     font-size: 28px;
@@ -2794,68 +1837,6 @@ dialog::backdrop {
   .section-title select {
     font-size: 14px;
     width: 84px;
-  }
-  .daily-plan > .muted {
-    font-size: 15px;
-    margin: 14px 0 20px;
-  }
-  .daily-plan li button {
-    gap: 12px;
-    padding: 17px 0;
-  }
-  .daily-plan small {
-    font-size: 14px;
-  }
-  .daily-plan strong {
-    font-size: 16px;
-  }
-  .plan-number {
-    font-size: 28px;
-    width: 15px;
-  }
-  .plan-time {
-    font-size: 14px;
-  }
-  .daily-plan li svg {
-    display: none;
-  }
-  .today-post {
-    display: block;
-  }
-  .postcard {
-    margin-top: 19px;
-    padding: 23px;
-  }
-  .quiet-stats {
-    margin-top: 17px;
-  }
-  .postcard-japanese {
-    margin-top: 23px;
-  }
-  .path-section {
-    margin-top: 37px;
-  }
-  .path-section > .section-title {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .path-section .muted {
-    font-size: 15px;
-  }
-  .envelope-path {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 25px 15px;
-    padding-top: 22px;
-  }
-  .envelope-path strong {
-    font-size: 14px;
-  }
-  .envelope-path small {
-    font-size: 14px;
-  }
-  .envelope-path li:last-child {
-    grid-column: auto;
   }
   .page-heading {
     margin: 0 0 30px;
@@ -2900,10 +1881,6 @@ dialog::backdrop {
   }
   .lesson-index small {
     font-size: 14px;
-  }
-  .mentor-note {
-    justify-content: center;
-    gap: 20px;
   }
   .split-intro {
     display: block;
@@ -2986,9 +1963,6 @@ dialog::backdrop {
   .reader-aside .gloss-panel {
     margin: 22px 0;
   }
-  .lesson-shell {
-    padding: 18px 21px 70px;
-  }
   .lesson-top {
     gap: 8px;
     flex-wrap: wrap;
@@ -3004,49 +1978,6 @@ dialog::backdrop {
   }
   .lesson-progress {
     margin: 20px 0 22px;
-  }
-  .lesson-body {
-    display: block;
-    position: relative;
-  }
-  .lesson-main h1 {
-    font-size: 34px;
-    margin: 17px 0 20px;
-    padding: 0 45px;
-  }
-  .lesson-companion {
-    position: static;
-    padding: 30px 0 0;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 12px;
-  }
-  .lesson-companion > .mascot {
-    width: 70px !important;
-    height: 70px !important;
-  }
-  .lesson-companion > p {
-    display: none;
-  }
-  .word-display {
-    font-size: 46px;
-    padding-top: 12px;
-  }
-  .word-meaning {
-    font-size: 22px;
-    margin-top: 10px;
-  }
-  .lesson-main .notice-note {
-    padding: 18px;
-    font-size: 15px;
-  }
-  .quiz-prompt {
-    font-size: 40px;
-    margin: 25px 0 15px;
-  }
-  .hint-text {
-    font-size: 22px;
   }
   .answer-option {
     font-size: 16px;
@@ -3075,13 +2006,6 @@ dialog::backdrop {
     width: 62px;
     height: 62px;
     font-size: 26px;
-  }
-  .completion-can {
-    font-size: 19px;
-  }
-  .completion-evidence {
-    font-size: 14px;
-    gap: 16px;
   }
   .welcome {
     padding: 0 23px;
@@ -3143,26 +2067,6 @@ dialog::backdrop {
   }
   .listen-feature p {
     font-size: 16px;
-  }
-  .listening-ladder li {
-    gap: 14px;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    padding: 21px 0;
-  }
-  .listening-ladder li > div {
-    min-width: 240px;
-  }
-  .listening-ladder h3 {
-    font-size: 27px;
-  }
-  .listening-ladder p {
-    font-size: 15px;
-  }
-  .listening-ladder li .text-button {
-    margin-left: 34px;
-    font-size: 14px;
-    min-height: 30px;
   }
   .pitch-note {
     padding: 23px 19px;
@@ -3324,33 +2228,6 @@ dialog::backdrop {
   .dialog-title h2 {
     font-size: 28px;
   }
-  .media-layout {
-    gap: 35px;
-  }
-  .media-screen {
-    min-height: 300px;
-  }
-  .media-screen > .mascot {
-    width: 160px !important;
-    height: 160px !important;
-  }
-  .media-screen h2 {
-    font-size: 29px;
-  }
-  .media-screen p {
-    text-align: center;
-    font-size: 14px;
-  }
-  .media-steps ol {
-    justify-content: space-between;
-    gap: 0;
-  }
-  .media-steps ol button {
-    font-size: 14px;
-  }
-  .media-steps h2 {
-    font-size: 32px;
-  }
   .settings-layout {
     grid-template-columns: 1fr;
     gap: 40px;
@@ -3479,20 +2356,6 @@ dialog::backdrop {
   .app-main {
     padding-inline: 17px;
   }
-  .today-heading h1 {
-    font-size: 38px;
-  }
-  .today-companion .mascot {
-    width: 90px !important;
-    height: 90px !important;
-  }
-  .today-companion {
-    top: 58px;
-    right: -5px;
-  }
-  .today-heading > div > p:last-child {
-    max-width: 200px;
-  }
   .pose-gallery .mascot {
     width: 125px !important;
     height: 125px !important;
@@ -3500,26 +2363,14 @@ dialog::backdrop {
   .tabs {
     gap: 21px;
   }
-  .header-tools {
-    gap: 9px;
-  }
   .section-title h2 {
     font-size: 26px;
-  }
-  .daily-plan li button {
-    gap: 9px;
-  }
-  .plan-time {
-    font-size: 14px;
   }
   .reader-toolbar {
     gap: 6px;
   }
   .theme-options {
     flex-direction: column;
-  }
-  .media-steps ol button {
-    font-size: 14px;
   }
 }
 .library-summary {
@@ -3665,9 +2516,6 @@ dialog::backdrop {
   button:active:not(:disabled) {
     transform: none;
   }
-  .lesson-letter-art {
-    transform: none;
-  }
 }
 
 /* Violetto additions use the existing Morning letter / Night post system. */
@@ -3698,24 +2546,6 @@ dialog::backdrop {
 }
 .violetto-line.compact .text-button {
   font-size: 14px;
-}
-.today-companion .mentor-greeting {
-  min-width: 0;
-}
-.postal-desk-strip {
-  display: flex;
-  justify-content: space-between;
-  gap: 18px;
-  border-top: 1px solid var(--rule);
-  padding: 18px 0;
-  color: var(--ink-2);
-  font-size: 15px;
-}
-.postal-desk-strip a {
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
 }
 .postal-level {
   display: grid;
@@ -3883,20 +2713,9 @@ dialog::backdrop {
   padding-right: 12px;
   font-size: 22px;
 }
-.word-speak {
-  display: block;
-  width: 100%;
-  border: 0;
-  background: transparent;
-}
 .completion .violetto-line {
   max-width: 600px;
   margin: 20px auto 35px;
-}
-.completion-postmarks {
-  display: flex;
-  justify-content: center;
-  margin: 25px auto;
 }
 @media (max-width: 900px) {
   .postal-level {
@@ -3919,12 +2738,6 @@ dialog::backdrop {
   .postal-level,
   .stamp-album {
     grid-template-columns: minmax(0, 1fr);
-  }
-  .postal-desk-strip {
-    display: block;
-  }
-  .postal-desk-strip a {
-    margin-top: 8px;
   }
   .postal-mission {
     gap: 12px;
@@ -3957,12 +2770,4 @@ dialog::backdrop {
   .postal-level h2 {
     overflow-wrap: anywhere;
   }
-}
-.earned-level {
-  color: var(--accent);
-}
-.earned-level span {
-  display: block;
-  font-size: 16px;
-  margin-top: 6px;
 }

@@ -9,6 +9,7 @@
 
 import { audioEpoch, queueReaction } from "./audio";
 import type { Reaction } from "./persona";
+import { muted } from "./quiet";
 
 const KEY = "shiori.answerSounds";
 let ctx: AudioContext | null = null;
@@ -72,7 +73,7 @@ function bell(at: number, freq: number, peak: number, length: number) {
 }
 
 function play(fn: (now: number) => void) {
-  if (!answerSoundsOn()) return;
+  if (!answerSoundsOn() || muted()) return;
   // Before any tap the audio context is suspended; a queued sound would
   // play late, on the first tap, out of context.
   const activation = (
