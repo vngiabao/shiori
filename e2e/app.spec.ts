@@ -476,13 +476,59 @@ test("a question beside a long text opens at its top, and a new text at its star
   expect(await top(question)).toBe(0);
   expect(await top(text)).toBe(0);
 });
+test("switching sound neither wipes away help nor turns reading into listening", async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.evaluate(() => {
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: true, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    // Two conversations, so that reading one says nothing about the other.
+    const steps = ["x3-gist", "x1-gist", "x2-gist"].map((id) => [
+      ...["exercise", id],
+      true,
+    ]);
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          ...{ key: "phrase-1:listening", lesson: "phrase-1", title: "A talk" },
+          ...{ skill: "listening", review: true, steps, at: Date.now(), state },
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  const sound = page.getByRole("button", { name: /^Sound off/ });
+  await page.getByRole("button", { name: /^Show the words/ }).click();
+  await sound.click();
+  await settled(page);
+  await page.locator(".tw-option").first().click();
+  await expect(page.locator(".tw-verdict")).toBeVisible();
+  expect((await saved(page)).at(-1)!.support).not.toBe("none");
+  // The next question is first seen with sound off, then sound comes back.
+  await advance(page);
+  await sound.click();
+  await settled(page);
+  await page.locator(".tw-option").first().click();
+  await expect.poll(async () => (await saved(page)).length).toBe(2);
+  expect((await saved(page)).map((a) => a.skill)).not.toContain("listening");
+});
 test("a conversation is written out beside its question once it is answered", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
   await onboard(page);
   await page.evaluate(() => {
-    const steps = ["x1-gist", "x1-tf"].map((id) => ["exercise", id, true]);
+    const steps = [
+      ["exercise", "x3-gist", true],
+      ["exercise", "x1-gist", false],
+      ["exercise", "x1-tf", true],
+    ];
     const state = {
       ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
       ...{ out: [], verdict: null, heard: true, read: false, silent: false },
@@ -506,6 +552,12 @@ test("a conversation is written out beside its question once it is answered", as
   await expect(page.getByRole("button", { name: /the meaning/ })).toHaveCount(
     0,
   );
+  await settled(page);
+  await page.locator(".tw-option").first().click();
+  await expect(page.locator(".tw-verdict")).toBeVisible();
+  // Another question about it is still to come, so it stays covered.
+  await expect(talk.locator(".tw-lines.is-veiled")).toHaveCount(1);
+  await advance(page);
   await settled(page);
   await page.locator(".tw-option").first().click();
   await expect(talk.locator(".tw-lines.is-veiled")).toHaveCount(0);

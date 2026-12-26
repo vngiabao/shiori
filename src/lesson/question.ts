@@ -361,6 +361,8 @@ export function toQuestion(
   const pair = reading?.pair
     ? readings.find((r) => r.id === reading.pair)
     : undefined;
+  const letter =
+    ex.letter && ex.type !== "cloze" ? letterReading(ex.letter) : undefined;
   const reply = ex.type === "reply";
   const speaker = ex.type === "speaker";
   const heard = Boolean(scene) || reply;
@@ -384,6 +386,7 @@ export function toQuestion(
     ...(ex.options ?? []),
     ...(ex.tiles ?? []),
     ...(reading?.paragraphs ?? []),
+    ...(letter?.paragraphs ?? []),
     ...(quiet ? (scene?.lines.map((l) => l.line) ?? []) : []),
   ].some((t) => t && hasKanji(t));
   return {
@@ -422,11 +425,7 @@ export function toQuestion(
     words: reply || speaker ? ex.line : undefined,
     scene,
     // A question about a letter brings the letter with it. A gap stands alone.
-    readings: [
-      reading,
-      pair,
-      ex.letter && ex.type !== "cloze" ? letterReading(ex.letter) : undefined,
-    ].filter((r): r is Reading => !!r),
+    readings: [reading, pair, letter].filter((r): r is Reading => !!r),
     choices,
     answer: truth ? (ex.answer ? 0 : 1) : ((ex.answer as number) ?? -1),
     tiles: ex.type === "order" ? (ex.tiles ?? []) : [],
@@ -443,7 +442,9 @@ export function toQuestion(
           : null,
     again:
       heard && !quiet
-        ? "Play it once more and listen for the answer."
+        ? reply
+          ? "Listen to what they say, then choose the reply."
+          : "Play it once more and listen for the answer."
         : reading
           ? "Go back to the text and find the line that settles it."
           : "Read the line again before you choose.",
@@ -497,7 +498,10 @@ export function saidAfter(q: Question, choice: number | null) {
 }
 /** A line that is only read needs its time before the next one comes. */
 export const readingTime = (q: Question, quiet: boolean) =>
-  Math.max(quiet ? 1800 : 1400, Math.min(3600, 700 + plain(q.tip).length * 32));
+  Math.max(
+    quiet ? 1800 : 1400,
+    Math.min(7000, 700 + plain(q.tip + (q.meaning ?? "")).length * 32),
+  );
 /** A kept page may come from before an answer was one tap, or from a course
  *  whose answers stood in another order. What was answered stays answered. */
 export function mend(s: PageState, q: Question | null): PageState {

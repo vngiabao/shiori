@@ -147,7 +147,12 @@ export function Lesson({
   const done = s.verdict !== null;
   const peeked = Boolean(q?.scene && !quiet && s.peeked.includes(q.scene.id));
   const support: Support =
-    s.help && q?.help ? q.help.support : peeked ? "transcript" : "none";
+    // Help stays help when sound is switched and the question offers another.
+    s.help && q
+      ? (q.help?.support ?? "transcript")
+      : peeked
+        ? "transcript"
+        : "none";
   const readings = s.help || done;
   const mark: Mark = done ? (s.lines.at(-1)?.mark ?? "") : "";
   const onKeys = Boolean(q?.onKeys) && !low;
@@ -186,6 +191,12 @@ export function Lesson({
     if (readScene && !s.peeked.includes(readScene))
       patch({ peeked: [...s.peeked, readScene] });
   }, [readScene]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // So was a question: it stays a reading question to its end, wherever sound
+  // is switched back on.
+  useEffect(() => {
+    if (soundOff && q && !done) patch({ silent: true });
+  }, [soundOff, s.i]); // eslint-disable-line react-hooks/exhaustive-deps
 
   /* ── Sound ── */
   const hear = useCallback(async () => {
@@ -728,9 +739,13 @@ export function Lesson({
   useFit(print, [s, quiet, pose, readings]);
   // Said on the first few questions whose answers can be listened to.
   const [hint, setHint] = useState(-1);
-  const canListen = !quiet && !onKeys && q?.choices.some((c) => c.say);
+  // A speaker beside some answers only would point one of them out.
+  const canListen =
+    !quiet &&
+    !onKeys &&
+    Boolean(q?.choices.length && q.choices.every((c) => voiced(c.say)));
   useEffect(() => {
-    if (canListen && !s.lines.length && listenHint()) setHint(s.i);
+    if (canListen && listenHint()) setHint(s.i);
   }, [s.i, canListen]); // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = useWaiting(Boolean(q?.help) && !s.help && !done, [s]);
 
@@ -793,7 +808,12 @@ export function Lesson({
     <SaidLines
       dialogue={q.scene}
       ruby={!quiet || s.help}
-      veiled={!quiet && !s.help && !done}
+      // Kept covered until its last question: the others are still to be heard.
+      veiled={
+        !quiet &&
+        !s.help &&
+        !(done && step.kind === "exercise" && step.lastForScene)
+      }
       meaning={done && meant === s.i}
     />
   );
@@ -894,7 +914,7 @@ export function Lesson({
         >
           {q.choices.map((c, n) => {
             const out = s.out.includes(n);
-            const say = quiet ? undefined : voiced(c.say);
+            const say = canListen ? voiced(c.say) : undefined;
             return (
               <div key={n} className={`tw-choice${say ? " is-voiced" : ""}`}>
                 <button
@@ -1026,7 +1046,6 @@ export function Lesson({
             stopAudio();
             // What was already read can't become a listening question.
             if (soundOff && step.kind === "scene") patch({ read: true });
-            else if (soundOff && q && !done) patch({ silent: true });
             setSoundOff(!soundOff);
           }}
         >

@@ -12,6 +12,7 @@ import {
   words as allWords,
 } from "../content";
 import { kanaKind, lookalikes } from "../kana";
+import { sets } from "../learning";
 import { plain } from "../text";
 import type {
   Attempt,
@@ -426,8 +427,8 @@ const HOUR = 36e5;
 /** At most this many words get their first review on one day, so a course that
  *  is already far along brings no heap of them. */
 export const FIRSTS = 10;
-/** Memories, and the words a finished lesson showed but never got an unaided
- *  answer for. Those are due the day after they were last seen. They are worked
+/** Memories, and the words a finished lesson showed but never got an answer for
+ *  that sets a review. Those are due the day after they were last seen. They are worked
  *  out from the record each time; nothing new is written down. */
 export function withOwed(
   memories: Memory[],
@@ -443,8 +444,7 @@ export function withOwed(
   for (const a of attempts) {
     seen.set(a.itemId, Math.max(a.at, seen.get(a.itemId) ?? 0));
     const was = began.get(a.itemId);
-    if (a.correct !== null && a.support === "none" && !(was && was.at <= a.at))
-      began.set(a.itemId, a);
+    if (sets(a) && !(was && was.at <= a.at)) began.set(a.itemId, a);
   }
   const firsts = [...began.values()].filter(
     (a) => a.source === "review" && a.at >= today,

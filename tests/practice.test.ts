@@ -8,7 +8,7 @@ import {
   packs,
   wordMap,
 } from "../src/content";
-import { updateMemory } from "../src/learning";
+import { attemptId, updateMemory } from "../src/learning";
 import {
   blankIn,
   clash,
@@ -392,6 +392,12 @@ describe("words a lesson showed but never asked for", () => {
     );
     const same = helped.find((m) => m.itemId === one.itemId);
     if (same) expect(same.due).toBeGreaterThan(now);
+    // Since helped answers set a review, a helped first review is one of the ten.
+    const aided = { ...answer("romaji"), id: attemptId(answer("romaji"), "a") };
+    const known = updateMemory(undefined, aided)!;
+    expect(
+      withOwed([known], [...seen, aided], [done(l().id)], now),
+    ).toHaveLength(FIRSTS);
   });
   it("never bring a heap to someone far along", () => {
     const course = phrases().slice(0, 60);

@@ -20,15 +20,17 @@ export const attemptId = (
   a: Pick<Attempt, "support" | "correct">,
   id: string,
 ) => (a.support === "none" || a.correct === null ? id : HELPED + id);
+/** Whether an answer sets when its word comes back. */
+export const sets = (a: Attempt) =>
+  a.correct !== null && (a.support === "none" || a.id.startsWith(HELPED));
 /** A helped right answer brings a known word back after this long at most. */
 const SOON = 864e5;
 export function updateMemory(
   previous: Memory | undefined,
   a: Attempt,
 ): Memory | null {
-  if (a.correct === null) return null;
+  if (!sets(a)) return null;
   const helped = a.support !== "none";
-  if (helped && !a.id.startsWith(HELPED)) return null;
   if (previous && (previous.itemId !== a.itemId || previous.skill !== a.skill))
     throw new Error("Skill memory mismatch");
   const now = new Date(a.at);
