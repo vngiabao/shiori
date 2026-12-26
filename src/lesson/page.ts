@@ -13,6 +13,8 @@ export type PageState = {
   picked: number[];
   typed: string;
   help: boolean;
+  /** An answer in kanji was played before answering: its sound is its reading. */
+  told?: boolean;
   tries: number;
   out: number[];
   verdict: boolean | null;
@@ -42,6 +44,7 @@ export const fresh = {
   picked: [],
   typed: "",
   help: false,
+  told: false,
   tries: 0,
   out: [],
   verdict: null,

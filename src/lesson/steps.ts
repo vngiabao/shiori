@@ -354,6 +354,16 @@ export function adapt(
   return again ? { steps: [...steps, again], back: [...back, word] } : same;
 }
 
+/** Whether a miss on this step put its word at the end once more. */
+export const comesAgain = (steps: Step[], i: number, back: string[] = []) => {
+  const word = wordAsked(steps[i]);
+  return Boolean(
+    word &&
+    back.includes(word) &&
+    steps.slice(i + 1).some((s) => wordAsked(s) === word),
+  );
+};
+
 /** One skill, chosen words: Practice sends these. */
 export function buildWordSteps(ids: string[], skill: Skill): Step[] {
   const list = ids.map((id) => wordMap[id]).filter(Boolean);

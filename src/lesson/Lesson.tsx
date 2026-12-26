@@ -70,14 +70,16 @@ import {
   pieces,
   readingTime,
   runSaid,
+  tells,
   rightSoFar,
   saidAfter,
   toQuestion,
   whyNot,
+  type Choice,
   type Question,
 } from "./question";
 import { ReadingText } from "./ReadingText";
-import { adapt, reviewLesson, toRef, type Step } from "./steps";
+import { adapt, comesAgain, reviewLesson, toRef, type Step } from "./steps";
 
 export type Finished = {
   lesson: string;
@@ -153,8 +155,13 @@ export function Lesson({
       ? (q.help?.support ?? "transcript")
       : peeked
         ? "transcript"
-        : "none";
+        : s.told
+          ? "furigana"
+          : "none";
   const readings = s.help || done;
+  const again = comesAgain(steps, s.i, s.back);
+  // The lesson grows when that is said, not a moment before.
+  const of = steps.length - (again && !done ? 1 : 0);
   const mark: Mark = done ? (s.lines.at(-1)?.mark ?? "") : "";
   const onKeys = Boolean(q?.onKeys) && !low;
   // A question too long for the paper above the roller gets the whole sheet.
@@ -337,12 +344,15 @@ export function Lesson({
     strike();
     void check(n, byKey);
   }
-  /** Hearing an answer is not giving it. */
-  function listen(say: string) {
+  /** Hearing an answer is not giving it, but kanji that are heard are read. */
+  function listen(say: string, c: Choice) {
     setError("");
+    const first = tells(c) && !done && !s.tries && !s.help && !s.told;
+    if (first) patch({ told: true });
     speak(say).catch((e) => {
-      if (e.name !== "AbortError")
-        setError("The recording could not play. Please try again.");
+      if (e.name === "AbortError") return;
+      if (first) patch({ told: false });
+      setError("The recording could not play. Please try again.");
     });
   }
   function help() {
@@ -780,7 +790,11 @@ export function Lesson({
     >
       <span className="tw-cap-small" aria-hidden="true" />
       <span>
-        {q.help.label} <small>counts as helped</small>
+        {q.help.label}{" "}
+        <small>
+          counts as helped
+          {canListen && q.choices.some(tells) && ", kanji audio too"}
+        </small>
       </span>
     </button>
   );
@@ -935,8 +949,8 @@ export function Lesson({
                 {say && (
                   <button
                     className="tw-listen"
-                    aria-label={`Listen to ${plain(c.text)}`}
-                    onClick={() => listen(say)}
+                    aria-label={`Listen to ${plain(c.text)}${tells(c) && !s.help && !done ? ". Counts as helped" : ""}`}
+                    onClick={() => listen(say, c)}
                   >
                     <SpeakerHigh size={22} aria-hidden="true" />
                   </button>
@@ -1053,9 +1067,9 @@ export function Lesson({
           {soundOff ? "Sound off" : "Sound on"}
         </button>
         <span className="tw-lesson-title">{page.title}</span>
-        <Ruler at={s.i + (done ? 1 : 0)} of={steps.length} />
+        <Ruler at={s.i + (done ? 1 : 0)} of={of} />
         <span className="tw-count">
-          {s.i + 1} of {steps.length}
+          {s.i + 1} of {of}
         </span>
       </header>
       <div className={`tw-sheet is-${pose}`} ref={sheet}>
@@ -1122,6 +1136,7 @@ export function Lesson({
               peeked={peeked}
               listShown={Boolean(q?.onKeys) && !onKeys}
               hint={hint === s.i}
+              again={again}
             />
           </div>
           {!(q?.onKeys && !done) && (
@@ -1257,6 +1272,7 @@ function Foot({
   peeked,
   listShown,
   hint,
+  again,
 }: {
   q: Question | null;
   s: PageState;
@@ -1265,6 +1281,7 @@ function Foot({
   peeked: boolean;
   listShown: boolean;
   hint: boolean;
+  again: boolean;
 }) {
   if (step.kind === "scene")
     return s.read && s.peeked.includes(step.dialogue.id) ? (
@@ -1285,12 +1302,13 @@ function Foot({
             }[mark]
           }
         </strong>{" "}
+        {again && "It comes back once at the end. "}
         <Mixed>{q.tip}</Mixed>
         {q.meaning &&
           (step.kind === "exercise" && step.ex.type === "reply"
             ? ` They said: “${q.meaning}”`
             : ` “${q.meaning}”`)}
-        {mark === "open" && `${stop} It comes back in review.`}
+        {mark === "open" && !again && `${stop} It comes back in review.`}
         {mark === "" && runSaid(s.streak) && `${stop} ${s.streak} in a row.`}
       </p>
     );
@@ -1302,10 +1320,11 @@ function Foot({
         more try.
       </p>
     );
-  if (s.help)
+  if (s.help || s.told)
     return (
       <p>
-        {q.onKeys &&
+        {s.help &&
+          q.onKeys &&
           (listShown
             ? `It is number ${q.answer + 1}. `
             : "The key that rose is the one. ")}
@@ -1313,7 +1332,15 @@ function Foot({
       </p>
     );
   if (peeked) return <p>You read this one first, so it counts as helped.</p>;
-  if (hint) return <p>One tap answers. The speaker lets you listen first.</p>;
+  if (hint)
+    return (
+      <p>
+        One tap answers.{" "}
+        {q.choices.some(tells)
+          ? "Hearing kanji first counts as helped."
+          : "The speaker lets you listen first."}
+      </p>
+    );
   return null;
 }
 function Gap({

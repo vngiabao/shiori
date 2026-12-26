@@ -503,6 +503,8 @@ export const readingTime = (q: Question, quiet: boolean) =>
     quiet ? 3000 : 1800,
     Math.min(9000, 1000 + plain(q.tip + (q.meaning ?? "")).length * 55),
   );
+/** Hearing this answer gives away how its kanji are read. */
+export const tells = (c: Choice) => hasKanji(c.text);
 /** A run is said when it starts to mean something, not after every answer. */
 export const runSaid = (n: number) => n === 3 || (n > 0 && n % 5 === 0);
 /** A kept page may come from before an answer was one tap, or from a course

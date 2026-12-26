@@ -31,6 +31,7 @@ import {
   pieces,
   rightSoFar,
   saidAfter,
+  tells,
   toQuestion,
   whyNot,
 } from "../src/lesson/question";
@@ -39,6 +40,7 @@ import {
   BARE,
   buildReviewSteps,
   buildSteps,
+  comesAgain,
   dueNow,
   FIRSTS,
   fromRef,
@@ -411,5 +413,38 @@ describe("words a lesson showed but never asked for", () => {
       now,
     );
     expect(all).toHaveLength(FIRSTS);
+  });
+});
+
+describe("a missed word", () => {
+  it("says it comes back only where a miss added it", () => {
+    const steps = buildSteps(lesson("n5-vocab-01-lesson-2"));
+    const at = steps.findIndex((s) => {
+      const next = adapt(steps, steps.indexOf(s), false);
+      return next.steps !== steps;
+    });
+    expect(at).toBeGreaterThan(-1);
+    const { steps: longer, back } = adapt(steps, at, false);
+    expect(longer).toHaveLength(steps.length + 1);
+    expect(comesAgain(longer, at, back)).toBe(true);
+    // Nor on the repeat itself, nor anywhere before a miss.
+    expect(comesAgain(longer, longer.length - 1, back)).toBe(false);
+    expect(comesAgain(steps, at)).toBe(false);
+  });
+});
+describe("hearing an answer", () => {
+  it("gives a reading away only when it is written in kanji", () => {
+    expect(tells({ text: "{頭|あたま}が{痛|いた}い", japanese: true })).toBe(
+      true,
+    );
+    expect(tells({ text: "こんにちは", japanese: true })).toBe(false);
+  });
+});
+describe("a reply", () => {
+  it("never explains in Japanese alone", () => {
+    const alone = exercises.filter(
+      (x) => x.explain && !/[A-Za-z]{3}/.test(plain(x.explain)) && !x.meaning,
+    );
+    expect(alone.map((x) => x.id)).toEqual([]);
   });
 });

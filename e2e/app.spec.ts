@@ -518,6 +518,57 @@ test("switching sound neither wipes away help nor turns reading into listening",
   await expect.poll(async () => (await saved(page)).length).toBe(2);
   expect((await saved(page)).map((a) => a.skill)).not.toContain("listening");
 });
+test("hearing an answer in kanji counts as helped, and in kana it does not", async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.evaluate(() => {
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: true, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    const ids = ["x3-gist", "n5-u04-x-naka", "x1-cloze-morning", "x1-tf"];
+    const steps = ids.map((id) => ["exercise", id, true]);
+    const lesson = "n5-u04-lesson";
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          ...{ key: `${lesson}:reading`, lesson, title: "Two gaps" },
+          ...{ skill: "reading", review: true, steps, at: Date.now(), state },
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  const heard = async () => {
+    await settled(page);
+    await page.locator(".tw-listen").first().click();
+    await page.locator(".tw-option").first().click();
+    await expect
+      .poll(async () => (await saved(page)).length)
+      .toBeGreaterThan(before);
+    before++;
+  };
+  let before = 0;
+  await expect(page.getByText("kanji audio too")).toBeVisible();
+  await heard();
+  expect((await saved(page))[0].support).toBe("furigana");
+  // Whatever became of that answer, the next question is the kana one.
+  if (!(await page.locator(".tw-verdict").count())) {
+    await settled(page);
+    await page.locator(".tw-option:enabled").first().click();
+  }
+  await advance(page);
+  await expect(page.getByText("kanji audio too")).toHaveCount(0);
+  await heard();
+  expect((await saved(page)).map((a) => a.support).sort()).toEqual([
+    "furigana",
+    "none",
+  ]);
+});
 test("a conversation is written out beside its question once it is answered", async ({
   page,
 }) => {

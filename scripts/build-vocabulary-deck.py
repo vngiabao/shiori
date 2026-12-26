@@ -125,7 +125,7 @@ def main():
     lessons = [dict(id=f'{deck}-lesson-{i//8+1}',title=f'{level.upper()} vocabulary · Set {i//8+1}',
                     description='Community-list words with original examples. Reading and listening recognition are tracked separately.',
                     kind='phrase',words=[w['id'] for w in words[i:i+8]],
-                    canDo='Recognise these written words and their Clear voice readings.',minutes=8)
+                    canDo='Recognise these words when you read them and when you hear them.',minutes=8)
                for i in range(0,len(words),8)]
     pack = dict(id=deck,version=1,status='AI-assisted draft',category='vocabulary',title=f'{level.upper()} vocabulary · Deck {int(deck[-2:])}',
                 words=words,lessons=lessons,letters=[],roleplays=[],grammar=[],kanji=[],exercises=[])

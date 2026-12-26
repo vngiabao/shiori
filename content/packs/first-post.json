@@ -5314,6 +5314,7 @@
       ],
       "answer": 2,
       "explain": "コーヒーを一つお願いします.",
+      "meaning": "One coffee, please.",
       "words": [
         "coffee"
       ]
@@ -5490,6 +5491,7 @@
       ],
       "answer": 1,
       "explain": "明日は本を読みます.",
+      "meaning": "I'm going to read a book tomorrow.",
       "words": [
         "tomorrow",
         "book"
@@ -5582,6 +5584,7 @@
       ],
       "answer": 1,
       "explain": "もう一度、ゆっくりお願いします.",
+      "meaning": "Once more, slowly, please.",
       "words": [
         "again",
         "slow"
@@ -5845,6 +5848,7 @@
       "prompt": "Hana understands Japanese well.",
       "answer": false,
       "explain": "日本語はわかりません.",
+      "meaning": "I don't understand Japanese.",
       "words": [
         "dont-understand"
       ]
@@ -5889,6 +5893,7 @@
       "prompt": "Hana thinks her friend is kind.",
       "answer": true,
       "explain": "友達はやさしいです.",
+      "meaning": "My friend is kind.",
       "words": [
         "kind"
       ]
