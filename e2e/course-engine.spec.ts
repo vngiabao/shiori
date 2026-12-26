@@ -32,6 +32,8 @@ test("a contextual register task displays its sentence, plays its mapped audio a
 });
 
 test("N4 grouping, reading support and two-scene lesson work at desktop and mobile sizes", async ({ page }) => {
+  // A whole conversation is played aloud here, after four accessibility scans.
+  test.setTimeout(100000);
   await enter(page, "Bao");
   for (const width of [1440, 320]) {
     await page.setViewportSize({width,height:1000});

@@ -793,7 +793,7 @@ export function Lesson({
         {q.help.label}{" "}
         <small>
           counts as helped
-          {canListen && q.choices.some(tells) && ", kanji audio too"}
+          {canListen && q.choices.some(tells) && ", so does kanji audio"}
         </small>
       </span>
     </button>
@@ -920,7 +920,6 @@ export function Lesson({
           {jp(q.words)}
         </p>
       )}
-      {!beside && quiet && talk}
       {!onKeys && q.choices.length > 0 && (
         <div
           className={`tw-options${beside || wide(q) ? " is-wide" : ""}`}
@@ -987,7 +986,7 @@ export function Lesson({
         </div>
       )}
       {/* Under the answers, so asking for the words hides none of them. */}
-      {!beside && !quiet && s.help && talk}
+      {!beside && (quiet || s.help) && talk}
       {/* What was said, once its last question is done. Beside the conversation
           only the meaning is missing, and it goes in there. Below the answers
           its room is kept from the start, so an answer moves nothing. */}
@@ -1281,7 +1280,7 @@ function Foot({
   peeked: boolean;
   listShown: boolean;
   hint: boolean;
-  again: boolean;
+  again: string | null;
 }) {
   if (step.kind === "scene")
     return s.read && s.peeked.includes(step.dialogue.id) ? (
@@ -1302,12 +1301,12 @@ function Foot({
             }[mark]
           }
         </strong>{" "}
-        {again && "It comes back once at the end. "}
         <Mixed>{q.tip}</Mixed>
         {q.meaning &&
           (step.kind === "exercise" && step.ex.type === "reply"
             ? ` They said: “${q.meaning}”`
             : ` “${q.meaning}”`)}
+        {again && <Mixed>{`${stop} ${again} comes back at the end.`}</Mixed>}
         {mark === "open" && !again && `${stop} It comes back in review.`}
         {mark === "" && runSaid(s.streak) && `${stop} ${s.streak} in a row.`}
       </p>

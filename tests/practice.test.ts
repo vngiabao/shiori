@@ -426,10 +426,12 @@ describe("a missed word", () => {
     expect(at).toBeGreaterThan(-1);
     const { steps: longer, back } = adapt(steps, at, false);
     expect(longer).toHaveLength(steps.length + 1);
-    expect(comesAgain(longer, at, back)).toBe(true);
+    expect(comesAgain(longer, at, back)).toBe(
+      wordMap[wordAsked(steps[at])!].text,
+    );
     // Nor on the repeat itself, nor anywhere before a miss.
-    expect(comesAgain(longer, longer.length - 1, back)).toBe(false);
-    expect(comesAgain(steps, at)).toBe(false);
+    expect(comesAgain(longer, longer.length - 1, back)).toBeNull();
+    expect(comesAgain(steps, at)).toBeNull();
   });
 });
 describe("hearing an answer", () => {

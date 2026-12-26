@@ -8,6 +8,7 @@ import {
   answerVowel,
   advance,
   finishedPage,
+  keys,
   tally,
   saved,
   settled,
@@ -553,7 +554,7 @@ test("hearing an answer in kanji counts as helped, and in kana it does not", asy
     before++;
   };
   let before = 0;
-  await expect(page.getByText("kanji audio too")).toBeVisible();
+  await expect(page.getByText("so does kanji audio")).toBeVisible();
   await heard();
   expect((await saved(page))[0].support).toBe("furigana");
   // Whatever became of that answer, the next question is the kana one.
@@ -562,12 +563,67 @@ test("hearing an answer in kanji counts as helped, and in kana it does not", asy
     await page.locator(".tw-option:enabled").first().click();
   }
   await advance(page);
-  await expect(page.getByText("kanji audio too")).toHaveCount(0);
+  await expect(page.getByText("so does kanji audio")).toHaveCount(0);
   await heard();
   expect((await saved(page)).map((a) => a.support).sort()).toEqual([
     "furigana",
     "none",
   ]);
+});
+test("with sound off, a phone shows the answers before the conversation", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await onboard(page);
+  await page.evaluate(() => {
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: true, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    const steps = ["x1-tf", "n5-u12-x-gist", "x2-gist"].map((id) => [
+      ...["exercise", id],
+      true,
+    ]);
+    const lesson = "n5-u12-lesson";
+    localStorage.setItem("shiori.lessonSound", "off");
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          ...{ key: `${lesson}:reading`, lesson, title: "Unwell" },
+          ...{ skill: "reading", review: true, steps, at: Date.now(), state },
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  await expect(page.locator(".tw-lines")).toHaveCount(1);
+  await settled(page);
+  for (const option of await page.locator(".tw-option").all())
+    await expect(option).toBeInViewport({ ratio: 1 });
+});
+test("help is remembered by a page that was left and opened again", async ({
+  page,
+}) => {
+  await onboard(page);
+  await begin(page);
+  await meetLetters(page);
+  await page.getByRole("button", { name: /^Show me/ }).click();
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  await expect(page.getByRole("button", { name: /^Show me/ })).toBeHidden();
+  await settled(page);
+  await keys(page).first().click();
+  // The first answer is the evidence, right or wrong.
+  await expect
+    .poll(async () =>
+      (await saved(page))
+        .filter((a) => a.correct !== null)
+        .map((a) => a.support),
+    )
+    .toEqual(["romaji"]);
 });
 test("a conversation is written out beside its question once it is answered", async ({
   page,

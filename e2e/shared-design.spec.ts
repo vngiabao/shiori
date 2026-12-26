@@ -14,6 +14,7 @@ import {
   finishedPage,
   go,
   key,
+  keys,
   leave,
   line,
   meetAll,
@@ -137,7 +138,13 @@ test("a right answer goes on by itself, unless you touch the page", async ({
   const third = await count(page).textContent();
   await answerVowel(page, { right: false });
   await page.waitForTimeout(6000);
-  // The missed letter is asked for once more at the end: one page longer.
+  await expect(count(page)).toHaveText(third!);
+  // The missed letter is asked for once more at the end: one page longer, and
+  // the reply says so at that moment.
+  for (const one of await keys(page).all())
+    if (!(await verdict(page).count()) && (await one.isEnabled()))
+      await one.click();
+  await expect(verdict(page)).toContainText("comes back at the end.");
   await expect(count(page)).toHaveText(third!.replace("10", "11"));
 });
 

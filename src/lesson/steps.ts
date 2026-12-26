@@ -354,14 +354,15 @@ export function adapt(
   return again ? { steps: [...steps, again], back: [...back, word] } : same;
 }
 
-/** Whether a miss on this step put its word at the end once more. */
+/** The word a miss on this step put at the end once more, if it did. It isn't
+ *  always the one that was asked for, so it is said by name. */
 export const comesAgain = (steps: Step[], i: number, back: string[] = []) => {
   const word = wordAsked(steps[i]);
-  return Boolean(
-    word &&
+  return word &&
     back.includes(word) &&
-    steps.slice(i + 1).some((s) => wordAsked(s) === word),
-  );
+    steps.slice(i + 1).some((s) => wordAsked(s) === word)
+    ? (wordMap[word]?.text ?? null)
+    : null;
 };
 
 /** One skill, chosen words: Practice sends these. */

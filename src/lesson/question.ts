@@ -501,7 +501,7 @@ export function saidAfter(q: Question, choice: number | null) {
 export const readingTime = (q: Question, quiet: boolean) =>
   Math.max(
     quiet ? 3000 : 1800,
-    Math.min(9000, 1000 + plain(q.tip + (q.meaning ?? "")).length * 55),
+    Math.min(11000, 1000 + plain(q.tip + (q.meaning ?? "")).length * 55),
   );
 /** Hearing this answer gives away how its kanji are read. */
 export const tells = (c: Choice) => hasKanji(c.text);
