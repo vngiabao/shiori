@@ -1286,7 +1286,7 @@ function Foot({
           (listShown
             ? `It is number ${q.answer + 1}. `
             : "The key that rose is the one. ")}
-        With help, this line is typed in pencil.
+        With help, this line is typed in pencil and comes back in review.
       </p>
     );
   if (peeked) return <p>You read this one first, so it counts as helped.</p>;
