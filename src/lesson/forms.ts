@@ -50,6 +50,42 @@ export function spellable(w: Word) {
   const n = morae(w.kana)?.length ?? 0;
   return n >= 2 && n <= 6;
 }
+/** A meaning that says which word it is, all in English, and not the word. */
+const clearCue = (cue: string, w: Word) =>
+  cue.length <= 44 &&
+  !cue.toLowerCase().includes(w.romaji) &&
+  !/[\u3040-\u30ff\u3400-\u9fff々]/.test(cue) &&
+  !/\b(form|ending|suffix|casual|introduction|reading|spelling|past|not|like|general counter)\b/.test(
+    cue,
+  );
+/** Whether a word can be written from its meaning with a few plain keys: short,
+ *  in hiragana, and spelled only one way in roman letters. */
+export function writable(w: Word) {
+  const n = morae(w.kana)?.length ?? 0;
+  return (
+    n >= 2 &&
+    n <= 5 &&
+    /^[ぁ-ん]+$/.test(w.kana) &&
+    !/[ぢづをぁぃぅぇぉ]/.test(w.kana) &&
+    /^[a-z]+$/.test(w.romaji) &&
+    clearCue(cueFor(w), w)
+  );
+}
+/** The ways that word may be typed: as it is written, in kana, or in roman
+ *  letters of either common spelling (shi or si, tsu or tu). */
+export function spellings(w: Word): string[] {
+  const letters = w.romaji
+    .replace(/sh(?=[auo])/g, "(?:sh|sy)")
+    .replace(/ch(?=[auo])/g, "(?:ch|ty|cy)")
+    .replace(/j(?=[auo])/g, "(?:j|zy|jy)")
+    .replace(/shi/g, "s(?:h)?i")
+    .replace(/tsu/g, "t(?:s)?u")
+    .replace(/chi/g, "(?:chi|ti)")
+    .replace(/ji/g, "(?:ji|zi)")
+    .replace(/fu/g, "[fh]u")
+    .replace(/n(?![aiueoy])/g, "n{1,2}");
+  return [`^${w.text}$`, `^${w.kana}$`, `^${letters}$`];
+}
 /** Every way to ask for this word without giving its meaning away. */
 export const formsOf = (w: Word): Form[] => [
   ...(gapFor(w) ? ["gap" as const] : []),

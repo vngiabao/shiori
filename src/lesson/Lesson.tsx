@@ -1185,7 +1185,11 @@ export function Lesson({
                 }}
               >
                 <label className="sr-only" htmlFor="tw-typed">
-                  {q.accept ? "Your reply in Japanese" : "Reading in kana"}
+                  {q.kana
+                    ? "The word, in kana or letters"
+                    : q.accept
+                      ? "Your reply in Japanese"
+                      : "Reading in kana"}
                 </label>
                 <input
                   id="tw-typed"
@@ -1195,7 +1199,11 @@ export function Lesson({
                   autoCapitalize="none"
                   spellCheck={false}
                   placeholder={
-                    q.accept ? "Type it in Japanese" : "Type it in kana"
+                    q.kana
+                      ? "Type it in kana or letters"
+                      : q.accept
+                        ? "Type it in Japanese"
+                        : "Type it in kana"
                   }
                   value={s.typed}
                   onChange={(e) => {

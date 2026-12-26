@@ -16,6 +16,8 @@ import {
   gapFor,
   morae,
   spellable,
+  spellings,
+  writable,
 } from "../src/lesson/forms";
 import {
   findPage,
@@ -553,5 +555,63 @@ describe("the five-word review on Today", () => {
     const { memories, attempts } = studied(units, () => false);
     const early = now - 3.9 * DAY;
     expect(buildShortReview(memories, attempts, 5, early)).toHaveLength(5);
+  });
+});
+describe("writing a word from its meaning", () => {
+  const w = (id: string) => wordMap[id];
+  const all = () =>
+    packs.flatMap((p) => p.words).filter((x) => !/^(h|k|sound)-/.test(x.id));
+  const memory = (id: string, successes: number, failures = 0) => ({
+    ...updateMemory(undefined, {
+      ...{ id: "a", at: 1, itemId: id, skill: "recall" as const },
+      ...{ correct: true, support: "none" as const, source: "x" },
+    })!,
+    ...{ successes, failures, due: 1 },
+  });
+  const short = () =>
+    all().filter(
+      (x) =>
+        /^(n5-|[^n]|n[^1-5])/.test(x.id) &&
+        writable(x) &&
+        !all().some((o) => o.kana !== x.kana && clash(o, x)),
+    );
+  it("comes only after the word was right twice, and every other time", () => {
+    const id = short()[0].id;
+    const kinds = [0, 1, 2, 3, 4].map(
+      (n) => buildReviewSteps([memory(id, n)], 1, 9e12)[0].kind,
+    );
+    expect(kinds[0]).not.toBe("write");
+    expect(kinds[1]).not.toBe("write");
+    expect(kinds[2]).toBe("write");
+    expect(kinds[3]).not.toBe("write");
+    expect(kinds[4]).toBe("write");
+  });
+  it("takes kana or plain letters, gives no reading away, and can be kept", () => {
+    expect(short().length).toBeGreaterThan(100);
+    for (const x of short().slice(0, 400)) {
+      const step: Step = { kind: "write", word: x, skill: "recall" };
+      expect(fromRef(toRef(step))).toEqual(step);
+      const q = toQuestion(step, { seed: 0, quiet: false, near: [] })!;
+      const given = { choice: null, picked: [] };
+      expect(isRight(q, { ...given, typed: x.kana }), x.id).toBe(true);
+      expect(isRight(q, { ...given, typed: x.romaji }), x.id).toBe(true);
+      expect(isRight(q, { ...given, typed: x.text }), x.id).toBe(true);
+      expect(isRight(q, { ...given, typed: `${x.kana}ん` }), x.id).toBe(false);
+      expect(isRight(q, { ...given, typed: "zzz" }), x.id).toBe(false);
+      expect(q.statement, x.id).not.toContain(x.kana);
+      expect(q.statement, x.id).not.toContain(x.text);
+      expect(q.skill).toBe("recall");
+      expect(q.show).toBeUndefined();
+      expect(q.statement!.toLowerCase(), x.id).not.toContain(x.romaji);
+    }
+    const like = (kana: string, romaji: string, typed: string) =>
+      spellings({ ...w("h-あ"), text: kana, kana, romaji }).some((p) =>
+        new RegExp(p, "u").test(typed),
+      );
+    expect(like("しつもん", "shitsumon", "situmonn")).toBe(true);
+    expect(like("ちず", "chizu", "tizu")).toBe(true);
+    expect(like("おちゃ", "ocha", "otya")).toBe(true);
+    expect(like("ふゆ", "fuyu", "huyu")).toBe(true);
+    expect(like("ちず", "chizu", "shizu")).toBe(false);
   });
 });

@@ -21,7 +21,15 @@ import type {
   Support,
   Word,
 } from "../types";
-import { clash, cueFor, gapFor, morae, shape, strays } from "./forms";
+import {
+  clash,
+  cueFor,
+  gapFor,
+  morae,
+  shape,
+  spellings,
+  strays,
+} from "./forms";
 import type { PageState } from "./page";
 import { hash, type Step } from "./steps";
 
@@ -267,6 +275,25 @@ export function toQuestion(
         ? { label: "Show the readings", support: "furigana" }
         : null,
       again: "Read the line again before you choose.",
+    };
+  }
+  if (step.kind === "write") {
+    const { word } = step;
+    return {
+      ...blank,
+      itemId: word.id,
+      skill: step.skill,
+      heading: "Write it in Japanese.",
+      statement: cueFor(word),
+      typed: word.kana,
+      accept: spellings(word),
+      kana: true,
+      romaji: word.romaji,
+      ink: wordRuby(word),
+      sound: sayText(word),
+      tip: `${word.text} · ${word.romaji} · ${word.meaning}`,
+      help: { label: "Show the romaji", support: "romaji" },
+      again: "Start with its first sound.",
     };
   }
   if (step.kind === "spell") {

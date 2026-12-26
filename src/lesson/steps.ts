@@ -6,6 +6,7 @@ import {
   exercises,
   lessons,
   letters,
+  levelOf,
   packs,
   readings,
   roleplays,
@@ -27,7 +28,7 @@ import type {
   Skill,
   Word,
 } from "../types";
-import { formsOf, type Form } from "./forms";
+import { clash, formsOf, writable, type Form } from "./forms";
 
 export type Step =
   | { kind: "kana-meet"; word: Word }
@@ -39,6 +40,8 @@ export type Step =
   | { kind: "exercise"; ex: Exercise; lastForScene: boolean }
   | { kind: "check"; word: Word; skill: Skill }
   | { kind: "type"; word: Word; skill: Skill }
+  /** English in sight, the whole word written with nothing to pick from. */
+  | { kind: "write"; word: Word; skill: Skill }
   /** The word's own sentence with the word left out. */
   | { kind: "gap"; word: Word; skill: Skill }
   /** English in sight, the Japanese built from kana. */
@@ -490,6 +493,15 @@ export function withOwed(
   ];
 }
 
+/** Pieces and lists come first. A word that was right twice on its own is then
+ *  written from its meaning alone, if no other word fits that meaning. Only
+ *  words of the first two levels: later ones have too many near neighbours. */
+const canWrite = (m: Memory, word: Word) =>
+  m.successes >= 2 &&
+  levelOf(word.id) in { foundation: 1, n5: 1 } &&
+  writable(word) &&
+  !allWords.some((w) => w.kana !== word.kana && !isKana(w) && clash(w, word));
+
 /** The task a memory comes back as. `other` turns down a task that would show
  *  again what an earlier one already gave away. */
 function taskFor(m: Memory, other = (_: Step) => true): Step | null {
@@ -515,11 +527,13 @@ function taskFor(m: Memory, other = (_: Step) => true): Step | null {
         m.skill === "reading" && turn(m) && formsOf(word).includes("gap")
         ? asked(word, "gap")
         : { kind: "check", word, skill: m.skill };
-  if (m.skill === "recall" && !isKana(word))
-    return asked(
-      word,
-      turn(m) && formsOf(word).includes("spell") ? "spell" : "find",
-    );
+  if (m.skill === "recall" && !isKana(word)) {
+    if (!turn(m) || !formsOf(word).includes("spell"))
+      return asked(word, "find");
+    return canWrite(m, word)
+      ? { kind: "write", word, skill: "recall" }
+      : asked(word, "spell");
+  }
   if (m.skill === "politeness") {
     const ex = exercises.find(
       (x) => x.skill === "politeness" && x.words.includes(m.itemId),
@@ -710,6 +724,7 @@ export function fromRef(ref: StepRef): Step | null {
     case "type":
     case "gap":
     case "spell":
+    case "write":
       return word ? { kind, word, skill: more as Skill } : null;
     default:
       return null;
