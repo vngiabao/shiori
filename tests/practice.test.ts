@@ -2,6 +2,7 @@
    and a lesson that changes with the answers. */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  dialogues,
   exercises,
   lessons,
   loadAllCourse,
@@ -55,6 +56,7 @@ import {
   wordAsked,
   type Step,
 } from "../src/lesson/steps";
+import { written } from "../src/lesson/writing";
 import { plain, rubyIsWellFormed } from "../src/text";
 import type { Attempt, Completion, Lesson, Word } from "../src/types";
 
@@ -568,13 +570,48 @@ describe("writing a word from its meaning", () => {
     })!,
     ...{ successes, failures, due: 1 },
   });
-  const short = () =>
-    all().filter(
-      (x) =>
-        /^(n5-|[^n]|n[^1-5])/.test(x.id) &&
-        writable(x) &&
-        !all().some((o) => o.kana !== x.kana && clash(o, x)),
+  const short = () => all().filter((x) => written.has(x.id));
+  it("is only asked for words that nothing else in the course could be", () => {
+    expect(short()).toHaveLength(written.size);
+    for (const x of short()) {
+      expect(writable(x), x.id).toBe(true);
+      const others = all().filter((o) => o.kana !== x.kana && clash(o, x));
+      expect(
+        others.map((o) => o.id),
+        x.id,
+      ).toEqual([]);
+    }
+  });
+  it("is turned back into pieces once the review has shown the word", () => {
+    const dialogue = dialogues.find((d) =>
+      short().some((x) => d.lines.some((l) => plain(l.line).includes(x.text))),
+    )!;
+    const word = short().find((x) =>
+      dialogue.lines.some((l) => plain(l.line).includes(x.text)),
+    )!;
+    const about = exercises.find((x) => x.dialogue === dialogue.id)!;
+    const first = {
+      ...memory(about.words[0], 0),
+      ...{ skill: about.skill, id: `${about.words[0]}:x`, due: 1 },
+    };
+    const steps = buildReviewSteps(
+      [first, { ...memory(word.id, 2), due: 2 }],
+      5,
+      9e12,
     );
+    const shows =
+      steps[0].kind === "exercise" && steps[0].ex.dialogue === dialogue.id;
+    if (shows) expect(steps[1].kind).not.toBe("write");
+    expect(
+      buildReviewSteps([{ ...memory(word.id, 2), due: 2 }], 5, 9e12)[0].kind,
+    ).toBe("write");
+  });
+  it("is a page of pieces to an older version of the app", () => {
+    const step: Step = { kind: "write", word: short()[0], skill: "recall" };
+    expect(toRef(step).slice(0, 3)).toEqual(["spell", short()[0].id, "recall"]);
+    expect(fromRef(toRef(step))).toEqual(step);
+    expect(fromRef(["spell", short()[0].id, "recall"])!.kind).toBe("spell");
+  });
   it("comes only after the word was right twice, and every other time", () => {
     const id = short()[0].id;
     const kinds = [0, 1, 2, 3, 4].map(
@@ -587,7 +624,6 @@ describe("writing a word from its meaning", () => {
     expect(kinds[4]).toBe("write");
   });
   it("takes kana or plain letters, gives no reading away, and can be kept", () => {
-    expect(short().length).toBeGreaterThan(100);
     for (const x of short().slice(0, 400)) {
       const step: Step = { kind: "write", word: x, skill: "recall" };
       expect(fromRef(toRef(step))).toEqual(step);
@@ -596,6 +632,12 @@ describe("writing a word from its meaning", () => {
       expect(isRight(q, { ...given, typed: x.kana }), x.id).toBe(true);
       expect(isRight(q, { ...given, typed: x.romaji }), x.id).toBe(true);
       expect(isRight(q, { ...given, typed: x.text }), x.id).toBe(true);
+      const capital = x.romaji[0].toUpperCase() + x.romaji.slice(1);
+      expect(isRight(q, { ...given, typed: capital }), x.id).toBe(true);
+      const katakana = x.kana.replace(/[ぁ-ん]/g, (c) =>
+        String.fromCharCode(c.charCodeAt(0) + 0x60),
+      );
+      expect(isRight(q, { ...given, typed: katakana }), x.id).toBe(true);
       expect(isRight(q, { ...given, typed: `${x.kana}ん` }), x.id).toBe(false);
       expect(isRight(q, { ...given, typed: "zzz" }), x.id).toBe(false);
       expect(q.statement, x.id).not.toContain(x.kana);

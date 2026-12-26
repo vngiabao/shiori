@@ -637,7 +637,7 @@ test("a word can be written from its meaning in plain letters", async ({
     };
     const steps = [
       ["exercise", "x1-tf", true],
-      ["write", "letter", "recall"],
+      ["spell", "letter", "recall", "write"],
       ["exercise", "x1-gist", true],
     ];
     localStorage.setItem(

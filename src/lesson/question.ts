@@ -11,7 +11,7 @@ import {
 } from "../content";
 import { kanaKind } from "../kana";
 import { letterParagraphs } from "../learning";
-import { accepts, normalize } from "../packs";
+import { accepts, dictionaryReadingKey, normalize } from "../packs";
 import { plain } from "../text";
 import type {
   Dialogue,
@@ -555,7 +555,12 @@ export function isRight(
       given.picked.map((i) => plain(pieces(q)[i])).join("") ===
       q.tiles.map(plain).join("")
     );
-  if (q.accept) return accepts(given.typed, q.accept);
+  if (q.accept)
+    return accepts(
+      // A word may come in capitals or in katakana: it is the same word.
+      q.kana ? dictionaryReadingKey(given.typed).toLowerCase() : given.typed,
+      q.accept,
+    );
   if (q.typed !== undefined)
     return normalize(given.typed) === normalize(q.typed);
   return given.choice === q.answer;

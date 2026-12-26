@@ -123,6 +123,13 @@ export function pageLevel(page: Page): string {
   );
   return courseLevels[furthest] ?? "foundation";
 }
-/** Only what is asked shows as progress worth coming back to. */
-export const begun = (page: Page) =>
-  page.state.i > 0 || page.state.verdict !== null || page.state.tries > 0;
+/** Anything done on it is worth coming back to, even help taken or a word typed
+ *  on the first question: starting over would forget the help. */
+export const begun = ({ state: s }: Page) =>
+  s.i > 0 ||
+  s.verdict !== null ||
+  s.tries > 0 ||
+  s.help ||
+  Boolean(s.told) ||
+  s.picked.length > 0 ||
+  Boolean(s.typed);

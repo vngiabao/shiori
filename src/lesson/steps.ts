@@ -6,7 +6,6 @@ import {
   exercises,
   lessons,
   letters,
-  levelOf,
   packs,
   readings,
   roleplays,
@@ -28,7 +27,8 @@ import type {
   Skill,
   Word,
 } from "../types";
-import { clash, formsOf, writable, type Form } from "./forms";
+import { formsOf, type Form } from "./forms";
+import { written } from "./writing";
 
 export type Step =
   | { kind: "kana-meet"; word: Word }
@@ -494,13 +494,8 @@ export function withOwed(
 }
 
 /** Pieces and lists come first. A word that was right twice on its own is then
- *  written from its meaning alone, if no other word fits that meaning. Only
- *  words of the first two levels: later ones have too many near neighbours. */
-const canWrite = (m: Memory, word: Word) =>
-  m.successes >= 2 &&
-  levelOf(word.id) in { foundation: 1, n5: 1 } &&
-  writable(word) &&
-  !allWords.some((w) => w.kana !== word.kana && !isKana(w) && clash(w, word));
+ *  written from its meaning alone, if it is one of those that can be. */
+const canWrite = (m: Memory) => m.successes >= 2 && written.has(m.itemId);
 
 /** The task a memory comes back as. `other` turns down a task that would show
  *  again what an earlier one already gave away. */
@@ -530,7 +525,7 @@ function taskFor(m: Memory, other = (_: Step) => true): Step | null {
   if (m.skill === "recall" && !isKana(word)) {
     if (!turn(m) || !formsOf(word).includes("spell"))
       return asked(word, "find");
-    return canWrite(m, word)
+    return canWrite(m)
       ? { kind: "write", word, skill: "recall" }
       : asked(word, "spell");
   }
@@ -541,6 +536,41 @@ function taskFor(m: Memory, other = (_: Step) => true): Step | null {
     return ex ? { kind: "exercise", ex, lastForScene: true } : null;
   }
   return buildWordSteps([m.itemId], m.skill)[0] ?? null;
+}
+
+/** Everything Japanese a step has shown by the time it is answered. */
+const shownBy = (step: Step): string => {
+  if (step.kind === "exercise") {
+    const { ex } = step;
+    const text = [
+      ...[ex.line, ex.explain, ...(ex.options ?? []), ...(ex.tiles ?? [])],
+      ...(dialogues.find((d) => d.id === ex.dialogue)?.lines ?? []).map(
+        (l) => l.line,
+      ),
+      ...readings
+        .filter((r) => placesOf(step).includes(r.id))
+        .flatMap((r) => r.paragraphs),
+      ...(letters.find((l) => l.id === ex.letter)?.tokens ?? []).map(
+        (id) => wordMap[id]?.text,
+      ),
+    ];
+    return plain(text.filter(Boolean).join(" "));
+  }
+  return "word" in step
+    ? plain(`${step.word.text} ${step.word.exampleRuby ?? step.word.example}`)
+    : "";
+};
+/** A word that an earlier answer of this review put on the page is built from
+ *  its pieces instead: writing it would only be copying. */
+function unseen(steps: Step[]): Step[] {
+  let shown = "";
+  return steps.map((step) => {
+    const told =
+      step.kind === "write" &&
+      (shown.includes(step.word.text) || shown.includes(step.word.kana));
+    shown += ` ${shownBy(step)}`;
+    return told ? asked(step.word, "spell") : step;
+  });
 }
 
 /** Due memories, soonest first, each back in a fresh sentence when one
@@ -556,7 +586,7 @@ export function buildReviewSteps(
     const step = taskFor(m);
     if (step) steps.push(step);
   }
-  return steps;
+  return unseen(steps);
 }
 
 /** The conversation, letter or texts a question is about. Once they have been
@@ -633,7 +663,7 @@ export function shortReview(
     ...easy.slice(3),
   ];
   return {
-    steps: five.map((x) => x.step),
+    steps: unseen(five.map((x) => x.step)),
     due: five.filter((x) => x.due).length,
   };
 }
@@ -679,6 +709,10 @@ export function toRef(step: Step): StepRef {
       return ["exercise", step.ex.id, step.lastForScene];
     case "turn":
       return ["turn", `${step.talk.id}-${step.turn}`];
+    case "write":
+      // An older version of the app doesn't know this kind, and builds it from
+      // its pieces rather than losing the page.
+      return ["spell", step.word.id, step.skill, "write"];
     default:
       return [step.kind, step.word.id, step.skill];
   }
@@ -724,7 +758,8 @@ export function fromRef(ref: StepRef): Step | null {
     case "type":
     case "gap":
     case "spell":
-    case "write":
+      if (word && String(keys) === "write")
+        return { kind: "write", word, skill: more as Skill };
       return word ? { kind, word, skill: more as Skill } : null;
     default:
       return null;
