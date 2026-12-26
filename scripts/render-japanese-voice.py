@@ -61,6 +61,16 @@ for p in packs:
         if x['type'] in ('choice','register','compare') and x.get('line'):texts.add(plain(x['line']))
         if x['type']=='cloze':texts.add(plain(x['line'].replace('＿＿',x['options'][x['answer']])))
         if x['type']=='order':texts.add(plain(''.join(x['tiles'])))
+        # The first units let every Japanese answer be heard before choosing, the
+        # wrong ones too: a speaker beside some of them would point one out.
+        # The authored ruby says how each is read.
+        if p['id']=='first-post' or p['id'].startswith('n5-u'):
+            for o in x.get('options') or []:
+                if re.search('[ぁ-ゖァ-ヶ一-鿿]',o) and not re.search('[A-Za-z]{2}',o):
+                    line=plain(o)
+                    if line in texts:continue
+                    texts.add(line)
+                    readings.setdefault(line,re.sub(r'\{([^|{}]+)\|([^|{}]+)\}',r'\2',o))
 
 def katakana(text):
     return ''.join(chr(ord(c)+96) if 'ぁ'<=c<='ゖ' else c for c in text)

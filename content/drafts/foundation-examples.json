@@ -1,0 +1,132 @@
+[
+  {
+    "id": "hello",
+    "text": "こんにちは",
+    "kana": "こんにちは",
+    "ruby": "こんにちは、ハナです。",
+    "meaning": "Hello, I'm Hana.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "evening",
+    "text": "こんばんは",
+    "kana": "こんばんは",
+    "ruby": "みなさん、こんばんは。",
+    "meaning": "Good evening, everyone.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "name",
+    "text": "名前",
+    "kana": "なまえ",
+    "ruby": "ここに{名前|なまえ}を{書|か}いてください。",
+    "meaning": "Please write your name here.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "tea",
+    "text": "お茶",
+    "kana": "おちゃ",
+    "ruby": "お{茶|ちゃ}はいかがですか。",
+    "meaning": "Would you like some tea?",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "drink",
+    "text": "飲みます",
+    "kana": "のみます",
+    "ruby": "{朝|あさ}は{水|みず}を{飲|の}みます。",
+    "meaning": "I drink water in the morning.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "go",
+    "text": "行きます",
+    "kana": "いきます",
+    "ruby": "{学校|がっこう}まで{歩|ある}いて{行|い}きます。",
+    "meaning": "I walk to school.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "dont-understand",
+    "text": "わかりません",
+    "kana": "わかりません",
+    "ruby": "この{字|じ}がわかりません。",
+    "meaning": "I don't recognize this character.",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "wait",
+    "text": "ちょっと待って",
+    "kana": "ちょっとまって",
+    "ruby": "ここでちょっと{待|ま}って。",
+    "meaning": "Wait here a moment.",
+    "register": "casual",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "is-that-so",
+    "text": "そうなんだ",
+    "kana": "そうなんだ",
+    "ruby": "へえ、そうなんだ。",
+    "meaning": "Oh, I see.",
+    "register": "casual",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "person",
+    "text": "人",
+    "kana": "ひと",
+    "ruby": "あの{人|ひと}はだれですか。",
+    "meaning": "Who's that person?",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "tree",
+    "text": "木",
+    "kana": "き",
+    "ruby": "{木|き}の{下|した}で{待|ま}ってるよ。",
+    "meaning": "I'll be waiting under the tree.",
+    "register": "casual",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "ren",
+    "text": "レン",
+    "kana": "レン",
+    "ruby": "レンさんのカフェはどこですか。",
+    "meaning": "Where's Ren's café?",
+    "register": "polite",
+    "who": "",
+    "doubt": ""
+  },
+  {
+    "id": "hana",
+    "text": "ハナ",
+    "kana": "ハナ",
+    "ruby": "ハナといっしょに{勉強|べんきょう}するよ。",
+    "meaning": "I'm going to study with Hana.",
+    "register": "casual",
+    "who": "",
+    "doubt": ""
+  }
+]
