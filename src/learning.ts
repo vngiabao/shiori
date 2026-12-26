@@ -1,4 +1,4 @@
-import { createEmptyCard, fsrs, Rating } from "ts-fsrs";
+import { createEmptyCard, fsrs, Rating, State } from "ts-fsrs";
 import type { Attempt, Letter, Memory, Skill } from "./types";
 /** A letter's words, paragraph by paragraph. */
 export function letterParagraphs(letter: Letter) {
@@ -11,18 +11,45 @@ export function letterParagraphs(letter: Letter) {
   return paragraphs;
 }
 const scheduler = fsrs({ request_retention: 0.9, enable_fuzz: false });
+/** A word answered with help comes back in Review (owner's yes, 2026-12-25).
+ *  Memories are worked out again from every answer after a sync or a restore,
+ *  so an answer from before the rule must stay told apart for good. Its id says
+ *  so: older versions and the cloud take any id, but refuse an extra field. */
+const HELPED = "helped-";
+export const attemptId = (
+  a: Pick<Attempt, "support" | "correct">,
+  id: string,
+) => (a.support === "none" || a.correct === null ? id : HELPED + id);
+/** A helped right answer brings a known word back after this long at most. */
+const SOON = 864e5;
 export function updateMemory(
   previous: Memory | undefined,
   a: Attempt,
 ): Memory | null {
-  if (a.support !== "none" || a.correct === null) return null;
+  if (a.correct === null) return null;
+  const helped = a.support !== "none";
+  if (helped && !a.id.startsWith(HELPED)) return null;
   if (previous && (previous.itemId !== a.itemId || previous.skill !== a.skill))
     throw new Error("Skill memory mismatch");
   const now = new Date(a.at);
+  if (helped && a.correct && previous?.card.state === State.Review) {
+    // Help proves nothing either way: the memory keeps its strength, and only
+    // its day moves. One already due moves on, so it can't come round again now.
+    const due =
+      previous.due > a.at ? Math.min(previous.due, a.at + SOON) : a.at + SOON;
+    return { ...previous, card: { ...previous.card, due: new Date(due) }, due };
+  }
+  const rating = !a.correct
+    ? Rating.Again
+    : !helped
+      ? Rating.Good
+      : previous
+        ? Rating.Hard
+        : Rating.Again;
   const card = scheduler.next(
     previous?.card ?? createEmptyCard(now),
     now,
-    a.correct ? Rating.Good : Rating.Again,
+    rating,
   ).card;
   return {
     id: `${a.itemId}:${a.skill}`,
@@ -30,7 +57,8 @@ export function updateMemory(
     skill: a.skill,
     card,
     due: card.due.getTime(),
-    successes: (previous?.successes ?? 0) + Number(a.correct),
+    // Only an answer without help is a success.
+    successes: (previous?.successes ?? 0) + Number(a.correct && !helped),
     failures: (previous?.failures ?? 0) + Number(!a.correct),
   };
 }

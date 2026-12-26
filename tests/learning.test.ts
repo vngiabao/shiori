@@ -1,16 +1,26 @@
 import lexicon from "../content/sources/jmdict-readings.json";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import "fake-indexeddb/auto";
+import { State } from "ts-fsrs";
 import {
+  attemptId,
   updateMemory,
   buildPlan,
   coverage,
+  evidence,
   romajiVisible,
+  wordStatus,
 } from "../src/learning";
+import {
+  emptySnapshot,
+  mergeSnapshots,
+  rowsOf,
+  snapshotOf,
+} from "../src/sync-model";
 import { db, recordAttempt, exportBackup, importBackup } from "../src/db";
 import { validatePack } from "../src/packs";
 import { packs } from "../src/content";
-import type { Attempt } from "../src/types";
+import type { Attempt, Memory } from "../src/types";
 const attempt = (overrides: Partial<Attempt> = {}): Attempt => ({
   id: "a",
   at: 1791100000000,
@@ -25,9 +35,115 @@ vi.stubGlobal("localStorage", {
   getItem: () => null,
   setItem: () => undefined,
 });
+const DAY = 864e5;
+const START = 1791100000000;
+/** Answers in order, `days` apart from the first, through the real scheduler. */
+const through = (
+  answers: { day: number; right: boolean; helped?: boolean }[],
+  from?: Memory,
+) =>
+  answers.reduce<Memory | undefined>((m, x, i) => {
+    const support = x.helped ? "furigana" : "none";
+    const graded = { support, correct: x.right } as const;
+    return (
+      updateMemory(
+        m,
+        attempt({
+          ...graded,
+          id: attemptId(graded, `a${i}`),
+          at: START + x.day * DAY,
+        }),
+      ) ?? m
+    );
+  }, from)!;
+/** Reviewed when due, right each time, until it is `days` between reviews. */
+const longKnown = (days: number) => {
+  let m = through([{ day: 0, right: true }]);
+  let day = (m.due - START) / DAY;
+  while ((m.due - START) / DAY - day < days || m.card.state !== State.Review) {
+    m = through([{ day, right: true }], m);
+    const next = (m.due - START) / DAY;
+    if (next - day >= days && m.card.state === State.Review) break;
+    day = next;
+  }
+  return { m, day };
+};
+const strength = (m: Memory) => {
+  const { stability, difficulty, reps, lapses, state, last_review } = m.card;
+  return { stability, difficulty, reps, lapses, state, last_review };
+};
+describe("A word answered with help", () => {
+  it("comes back soon when it had no memory, like a missed one", () => {
+    const missed = through([{ day: 0, right: false }]);
+    for (const right of [true, false]) {
+      const m = through([{ day: 0, right, helped: true }]);
+      expect(m.due).toBe(missed.due);
+      expect(m.successes).toBe(0);
+    }
+  });
+  it("is Hard while still being learned, and Again when wrong", () => {
+    const m = through([{ day: 0, right: true }]);
+    expect(m.card.state).toBe(State.Learning);
+    const unaided = through([{ day: 0.01, right: true }], m);
+    const right = through([{ day: 0.01, right: true, helped: true }], m);
+    const wrong = through([{ day: 0.01, right: false, helped: true }], m);
+    expect(right.due).toBeLessThan(unaided.due);
+    expect(wrong.due).toBeLessThan(right.due);
+    expect(right.successes).toBe(m.successes);
+    expect(wrong.failures).toBe(m.failures + 1);
+  });
+  it("keeps its strength in Review, and comes a day later at most", () => {
+    const { m, day } = longKnown(60);
+    expect(m.due - (START + day * DAY)).toBeGreaterThanOrEqual(60 * DAY);
+    const at = day + 20;
+    const helped = through([{ day: at, right: true, helped: true }], m);
+    expect(strength(helped)).toEqual(strength(m));
+    expect(helped.successes).toBe(m.successes);
+    expect(helped.due).toBe(START + (at + 1) * DAY);
+    expect(new Date(helped.card.due).getTime()).toBe(helped.due);
+    // Right on its own the next day: stronger than before, never weaker.
+    const after = through([{ day: at + 1, right: true }], helped);
+    expect(after.card.stability).toBeGreaterThan(m.card.stability);
+    expect(wordStatus("hello", [helped], [])).toBe("secure");
+  });
+  it("never comes later than it was going to", () => {
+    const { m } = longKnown(60);
+    const at = (m.due - START) / DAY - 0.25;
+    const helped = through([{ day: at, right: true, helped: true }], m);
+    expect(helped.due).toBe(m.due);
+  });
+  it("leaves today's reviews once answered, however late it was", () => {
+    const { m } = longKnown(60);
+    const at = (m.due - START) / DAY + 45;
+    let helped = m;
+    for (let i = 0; i < 5; i++) {
+      helped = through([{ day: at + i, right: true, helped: true }], helped);
+      expect(helped.due).toBe(START + (at + i + 1) * DAY);
+      expect(strength(helped)).toEqual(strength(m));
+    }
+  });
+  it("is missed when it is wrong even with help", () => {
+    const { m, day } = longKnown(60);
+    const helped = through([{ day: day + 20, right: false, helped: true }], m);
+    const unaided = through([{ day: day + 20, right: false }], m);
+    expect(helped).toEqual(unaided);
+  });
+  it("never makes a word known, however often", () => {
+    const m = through(
+      Array.from({ length: 12 }, (_, i) => ({
+        day: i * 2,
+        right: true,
+        helped: true,
+      })),
+    );
+    expect(m.successes).toBe(0);
+    expect(wordStatus("hello", [m], [attempt()])).toBe("met");
+    expect(coverage(["hello"], [m])).toBe(0);
+  });
+});
 describe("Honest skill memory", () => {
   it.each(["furigana", "romaji", "transcript", "meaning", "example"] as const)(
-    "does not schedule %s-supported answers",
+    "leaves a %s-supported answer from before the rule alone",
     (support) =>
       expect(updateMemory(undefined, attempt({ support }))).toBeNull(),
   );
@@ -150,16 +266,43 @@ describe("Persistence and backup", () => {
     expect(await db.memories.get("hello:reading")).toEqual(before);
     expect((await db.memories.get("hello:listening"))?.failures).toBe(1);
   });
-  it("persists supported attempts without creating a memory", async () => {
-    await recordAttempt({
+  it("brings a helped word back, counts it as helped, and restores the same", async () => {
+    // From before the rule: kept in the history, and still no memory.
+    await db.attempts.put(
+      attempt({ id: "old", itemId: "thanks", support: "furigana" }),
+    );
+    const one = {
       itemId: "hello",
       skill: "reading",
       correct: true,
       support: "furigana",
       source: "test",
+    } as const;
+    await recordAttempt(one);
+    // Only meeting a word is not an answer.
+    await recordAttempt({
+      ...one,
+      itemId: "cat",
+      correct: null,
+      support: "meaning",
     });
-    expect(await db.attempts.count()).toBe(1);
-    expect(await db.memories.count()).toBe(0);
+    const kept = await db.memories.toArray();
+    expect(kept.map((m) => m.id)).toEqual(["hello:reading"]);
+    const attempts = await db.attempts.toArray();
+    expect(evidence(attempts, "reading")).toEqual({
+      count: 0,
+      correct: 0,
+      supported: 3,
+    });
+    const copy = await exportBackup();
+    await db.attempts.clear();
+    await db.memories.clear();
+    await importBackup(copy);
+    expect(await db.memories.toArray()).toEqual(kept);
+    // Another device works out the same from the same answers.
+    const here = { ...emptySnapshot(), attempts };
+    const cloud = snapshotOf(rowsOf(here));
+    expect(mergeSnapshots(emptySnapshot(), cloud).memories).toEqual(kept);
   });
   it("round-trips backups and duplicate imports are idempotent", async () => {
     await db.attempts.put(attempt());

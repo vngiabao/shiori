@@ -16,7 +16,7 @@ import type {
   FieldSession,
   SavedLine,
 } from "./types";
-import { updateMemory } from "./learning";
+import { attemptId, updateMemory } from "./learning";
 import {
   validJlptPlan,
   validJlptLog,
@@ -79,7 +79,11 @@ export async function recordAttempt(
   input: Omit<Attempt, "id" | "at">,
   database = db,
 ) {
-  const a: Attempt = { ...input, id: crypto.randomUUID(), at: Date.now() };
+  const a: Attempt = {
+    ...input,
+    id: attemptId(input, crypto.randomUUID()),
+    at: Date.now(),
+  };
   await database.transaction(
     "rw",
     database.attempts,

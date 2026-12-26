@@ -6,7 +6,7 @@ Follows ../SHARED-SPEC.md. Share learning-screen structure with Kiyo while prese
 
 - Since 2026-12-24 the look is the typewriter world (`DESIGN.md`, `DESIGN-APPROVED.md`, `KEEP.md`). Preserve it, the chibi character proportions, accessible light/dark themes and reduced-motion support. Any note below about an older layout, colour or CSS file is history.
 - Keep the IndexedDB database identity `shiori-japanese-v1` stable. Use additive versioned migrations. Never clear user data to fix a schema or rename the brand.
-- Evidence is per skill. Hints, shown answers, furigana and transcripts are supported work. Self-report and recordings are not objective language scores. Completion is not mastery and roadmap steps are not proficiency certificates.
+- Evidence is per skill. Hints, shown answers, furigana and transcripts are supported work: they bring a word back in Review (`updateMemory`), and never count as knowing it. Self-report and recordings are not objective language scores. Completion is not mastery and roadmap steps are not proficiency certificates.
 - Treat content/packs as source; src/generated is compiled output. Run the content gate, relevant unit/browser tests and build after changes. Do not regenerate first-post from the seed script over human edits.
 - JMdict and KANJIDIC2 validate supported readings, not sentence naturalness. Historical KANJIDIC JLPT numbers must never become current N5–N1 mappings. Community mappings need explicit provenance. Human review and AI checks must be distinguished.
 - Extend activity schemas and UI before authoring unsupported activity types. Avoid bulk filler presented as an advanced curriculum.
