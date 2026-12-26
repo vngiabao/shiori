@@ -69,6 +69,7 @@ import {
   mend,
   pieces,
   readingTime,
+  runSaid,
   rightSoFar,
   saidAfter,
   toQuestion,
@@ -1285,9 +1286,12 @@ function Foot({
           }
         </strong>{" "}
         <Mixed>{q.tip}</Mixed>
-        {q.meaning && ` “${q.meaning}”`}
+        {q.meaning &&
+          (step.kind === "exercise" && step.ex.type === "reply"
+            ? ` They said: “${q.meaning}”`
+            : ` “${q.meaning}”`)}
         {mark === "open" && `${stop} It comes back in review.`}
-        {mark === "" && s.streak >= 3 && `${stop} ${s.streak} in a row.`}
+        {mark === "" && runSaid(s.streak) && `${stop} ${s.streak} in a row.`}
       </p>
     );
   if (s.tries)

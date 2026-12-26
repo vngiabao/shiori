@@ -496,12 +496,15 @@ export function saidAfter(q: Question, choice: number | null) {
   const say = choice === null ? undefined : q.choices[choice]?.say;
   return { say: say ?? (q.hear ? undefined : q.sound), orElse: undefined };
 }
-/** A line that is only read needs its time before the next one comes. */
+/** A line that is only read needs its time before the next one comes: under
+ *  twenty characters a second, the way subtitles are timed. */
 export const readingTime = (q: Question, quiet: boolean) =>
   Math.max(
-    quiet ? 1800 : 1400,
-    Math.min(7000, 700 + plain(q.tip + (q.meaning ?? "")).length * 32),
+    quiet ? 3000 : 1800,
+    Math.min(9000, 1000 + plain(q.tip + (q.meaning ?? "")).length * 55),
   );
+/** A run is said when it starts to mean something, not after every answer. */
+export const runSaid = (n: number) => n === 3 || (n > 0 && n % 5 === 0);
 /** A kept page may come from before an answer was one tap, or from a course
  *  whose answers stood in another order. What was answered stays answered. */
 export function mend(s: PageState, q: Question | null): PageState {

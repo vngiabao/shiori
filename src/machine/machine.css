@@ -906,6 +906,12 @@ html[data-desk] body {
 .tw-listen:active {
   scale: 0.94;
 }
+/* Beside a speaker a long answer needs the whole width of an upright tablet. */
+@media (max-width: 960px) and (min-height: 700px) {
+  .tw-options:has(> .is-voiced) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
 /* The key goes down at once: this tap is the answer. */
 .tw-sheet .tw-option:not(:disabled):active {
   background: var(--tw-pressed);
@@ -1238,7 +1244,7 @@ html[data-desk] body {
   position: absolute;
   inset: auto 0 0;
   height: 4px;
-  background: var(--tw-brass);
+  background: var(--tw-going);
   transform-origin: left;
   animation: tw-leaving var(--wait) linear both;
 }
@@ -1937,6 +1943,20 @@ html[data-desk] body {
   }
   .tw-sheet .is-voiced .tw-listen {
     order: -1;
+  }
+  /* Without its number an answer still has to look like something to press:
+     the same paper as a word tile. */
+  .tw-sheet .is-voiced .tw-option:not(:active, .correct, .missed) {
+    background: var(--tw-lit);
+  }
+  .tw-options:has(> .is-voiced) {
+    gap: 7px;
+  }
+  .tw-sheet .is-voiced .tw-option {
+    min-height: 48px;
+    padding: 5px 0 5px 10px;
+    border-radius: 5px;
+    box-shadow: 0 2px 0 var(--tw-line);
   }
   .tw-sheet .tw-tile {
     min-height: 50px;
