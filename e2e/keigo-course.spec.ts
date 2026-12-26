@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { guest, openLesson, openText, meetAll, advance, title, context, finishedPage, answerRight, answerAny, verdict, saved, plain, shot } from "./desk";
+import { guest, openLesson, openText, meetAll, advance, title, context, finishedPage, answerRight, answerAny, verdict, saved, plain, shot, onSheet } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 const manifest = JSON.parse(readFileSync("src/generated/audio.json", "utf8"));
@@ -38,9 +38,7 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
     }, lines)).toEqual([]);
     await guest(page);
     await openLesson(page, "keigo", pack.lessons[0].title);
-    await meetAll(page);
-    await expect(title(page)).toHaveText("Notice how this works.");
-    for (const note of pack.grammar) {
+    const notes = async () => { for (const note of pack.grammar) {
       const section = page.locator("section.tw-note").filter({ has: page.getByRole("heading", { name: note.title, exact: true }) });
       await expect(section.getByText(note.explanation, { exact: true })).toBeVisible();
       const buttons = section.getByRole("button");
@@ -50,12 +48,13 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
         await expect.poll(() => page.evaluate(() => (window as any).played))
           .toContain(manifest[plain(note.examples[i].ja)]);
       }
-    }
-    await advance(page);
+    } };
+    await meetAll(page);
     const ordered = [...pack.dialogues.flatMap((d: any) => pack.exercises.filter((x: any) => x.dialogue === d.id)),
       ...pack.exercises.filter((x: any) => !x.dialogue)];
     let sceneIndex = 0, exerciseIndex = 0;
-    for (let guard = 0; guard < 45; guard++) {
+    let noted = 0;
+    for (let guard = 0; guard < 60; guard++) {
       if (await finishedPage(page).count()) break;
       const heading = await title(page).textContent();
       if (heading === "Listen first. No words yet.") {
@@ -68,8 +67,10 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
         await advance(page);
         continue;
       }
-      const check = heading === "What did you hear?" || heading === "What does it mean?" || heading === "Find the Japanese.";
-      const ex = check ? null : ordered[exerciseIndex++];
+      // More words arrive between the questions, and the note after the first.
+      if (heading === "New words") { await advance(page); continue; }
+      if (heading === "Notice how this works.") { noted++; await notes(); await advance(page); continue; }
+      const ex = (await onSheet(page))[0] === "exercise" ? ordered[exerciseIndex++] : null;
       if (ex) {
         if (["dialogue", "choice", "register", "speaker", "compare"].includes(ex.type))
           await expect(title(page)).toHaveText(ex.prompt);
@@ -86,7 +87,7 @@ for (const id of ["keigo-u01", "keigo-u02", "keigo-u03", "keigo-u04", "keigo-u05
       } else await answerAny(page);
       await advance(page);
     }
-    expect(sceneIndex).toBe(2); expect(exerciseIndex).toBe(pack.exercises.length);
+    expect(noted).toBe(1); expect(sceneIndex).toBe(2); expect(exerciseIndex).toBe(pack.exercises.length);
     await expect(finishedPage(page).getByRole("heading", { name: "You wrote this page." })).toBeVisible();
     expect(await saved<{ id: string }>(page, "completions")).toMatchObject([{ id: pack.lessons[0].id }]);
     await expect(page.getByRole("alert")).toHaveCount(0);

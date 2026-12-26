@@ -18,6 +18,7 @@ export async function arrived(page: Page, title = waiting) {
 }
 /** Through the welcome page as a guest. */
 export async function guest(page: Page, name?: string) {
+  await goesOn(page, false);
   await page.getByRole("button", { name: "Start without an account" }).click();
   if (name) await page.getByLabel("What should Violetto call you?").fill(name);
   await page.getByRole("button", { name: "Open my first letter" }).click();
@@ -80,8 +81,18 @@ export const line = (page: Page) =>
 export const verdict = (page: Page) => page.locator(".tw-verdict");
 /** The one button at the foot of the sheet. */
 export const go = (page: Page) => page.locator(".tw-foot .tw-go");
+/** Only what is built or typed has one: a tap answers a choice. */
 export const checkButton = (page: Page) =>
   page.getByRole("button", { name: "Check", exact: true });
+/** A sheet takes its first answer a moment after it comes, so a double tap on
+ *  the one before can't answer it. Going on by itself is off in the specs that
+ *  don't test it: they press Continue. */
+export const settled = (page: Page) => page.waitForTimeout(400);
+export const goesOn = (page: Page, on: boolean) =>
+  page.evaluate(
+    (how) => localStorage.setItem("shiori.lessonNext", how),
+    on ? "on" : "wait",
+  );
 export const finishedPage = (page: Page) =>
   page.getByRole("region", { name: "Your finished page" });
 export const tally = (page: Page) =>
@@ -143,12 +154,13 @@ export async function meetLetters(page: Page) {
  *  when a first miss gives another try. Ends on a verdict. */
 export async function answerAny(page: Page) {
   const status = page.locator(".tw-foot [role=status]");
+  await settled(page);
   for (let n = 0; n < 2; n++) {
     if (await tiles(page).count()) {
       const left = page.locator(".tw-tiles .tw-tile:enabled");
       while (await left.count()) await left.first().click();
+      await checkButton(page).click();
     } else await page.locator(".tw-option:enabled").first().click();
-    await checkButton(page).click();
     await expect(status.locator("strong")).toBeVisible();
     if (await verdict(page).count()) return;
     await expect(status).toContainText("Not yet.");
@@ -169,11 +181,13 @@ export async function answerRight(
       expect(index).toBeGreaterThanOrEqual(0);
       await left.nth(index).click();
     }
-  else
+  else {
+    await settled(page);
     await options(page)
       .nth(typeof ex.answer === "boolean" ? (ex.answer ? 0 : 1) : ex.answer!)
       .click();
-  await checkButton(page).click();
+  }
+  if (ex.type === "order") await checkButton(page).click();
   await expect(verdict(page)).toBeVisible();
 }
 /** Work through a lesson until a question with this heading is on the sheet. */
@@ -182,8 +196,9 @@ export async function walkTo(page: Page, heading: string, most = 60) {
   await expect(count(page)).toBeVisible();
   for (let guard = 0; guard < most; guard++) {
     if (await target.count()) return;
-    // A question has a Check; everything else is only read or heard.
-    if (await checkButton(page).count()) await answerAny(page);
+    // A question has answers or pieces; the rest is only read or heard.
+    if ((await options(page).count()) || (await tiles(page).count()))
+      await answerAny(page);
     await advance(page);
   }
   throw new Error(`Never reached “${heading}”`);
@@ -192,8 +207,8 @@ export async function walkTo(page: Page, heading: string, most = 60) {
 /* ── The vowels lesson ── */
 export const vowels = { あ: "a", い: "i", う: "u", え: "e", お: "o" };
 type Vowel = keyof typeof vowels;
-/** The letter now being asked for, and whether it is asked by ear. */
-export async function asked(page: Page) {
+/** The step on the sheet as the kept page has it: its kind, its id and more. */
+export async function onSheet(page: Page) {
   const at = Number((await count(page).textContent())!.split(" ")[0]) - 1;
   await expect
     .poll(() =>
@@ -202,9 +217,14 @@ export async function asked(page: Page) {
       ),
     )
     .toBe(at);
-  const [kind, id, skill] = await page.evaluate((i) => {
-    return JSON.parse(localStorage.getItem("shiori.pages")!)[0].steps[i];
-  }, at);
+  return page.evaluate(
+    (i) => JSON.parse(localStorage.getItem("shiori.pages")!)[0].steps[i],
+    at,
+  ) as Promise<unknown[]>;
+}
+/** The letter now being asked for, and whether it is asked by ear. */
+export async function asked(page: Page) {
+  const [kind, id, skill] = await onSheet(page);
   expect(kind).toBe("kana");
   const glyph = (id as string).slice(2) as Vowel;
   expect(Object.keys(vowels)).toContain(glyph);
@@ -228,6 +248,7 @@ export async function answerVowel(
 ) {
   const q = await asked(page);
   if (help) await page.getByRole("button", { name: /^Show me/ }).click();
+  await settled(page);
   await key(page, right ? q.right : q.wrong[0]).click();
   if (right)
     await expect(verdict(page).locator("strong")).toHaveText(

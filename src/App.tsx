@@ -100,6 +100,7 @@ import {
   buildReviewSteps,
   buildSteps,
   buildWordSteps,
+  withOwed,
   reviewLesson,
   type Step,
 } from "./lesson/steps";
@@ -412,6 +413,9 @@ export default function App() {
   const p = state.profile;
   const desk = Boolean(sheet) || route === "today" || route === "rest";
   const props = { memories: state.memories, attempts: state.attempts, start };
+  // Memories, and the words a lesson showed without asking for them.
+  const toReview = () =>
+    withOwed(state.memories, state.attempts, state.completions);
   return (
     <>
       <AppUpdateNotice
@@ -511,7 +515,7 @@ export default function App() {
               dropPage(page.key);
               const lesson = lessons.find((l) => l.id === page.lesson);
               if (lesson && !page.review) void start(lesson, page.skill);
-              else startMixed(buildReviewSteps(state.memories, 5, Infinity));
+              else startMixed(buildReviewSteps(toReview(), 5, Infinity));
             }}
             startMixed={startMixed}
             busy={contentBusy}
@@ -578,11 +582,9 @@ export default function App() {
                 <Speak />
               ) : route === "practice" ? (
                 <Practice
-                  memories={state.memories}
+                  memories={toReview()}
                   start={start}
-                  startMixed={() =>
-                    startMixed(buildReviewSteps(state.memories))
-                  }
+                  startMixed={() => startMixed(buildReviewSteps(toReview()))}
                 />
               ) : route === "media" || route.startsWith("media?unit=") ? (
                 <Suspense fallback={routeFallback}>

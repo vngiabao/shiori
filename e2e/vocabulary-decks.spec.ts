@@ -1,6 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import type { Locator } from "@playwright/test";
-import { enter, options, leave, meetAll, shot } from "./desk";
+import { enter, options, tiles, leave, meetAll, shot } from "./desk";
+/** Four words to choose from, or the kana to build one with. */
+const answers = (page: Page) => options(page).or(tiles(page));
 // Decks fold to one line in the library; open the deck, then its first set.
 async function openDeckRead(unit: Locator) {
   const summary = unit.locator("details > summary").first();
@@ -99,7 +101,7 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
     page.getByRole("heading", { name: "New words", exact: true }),
   ).toHaveCount(0);
   await expect(page.locator(".word-example")).toHaveCount(0);
-  await expect(options(page)).toHaveCount(4);
+  await expect(answers(page)).not.toHaveCount(0);
   await leave(page);
   await page.goto("/#library");
   await page.getByLabel("Show lessons").selectOption("n4");
@@ -235,7 +237,7 @@ test("vocabulary deck examples play mapped Clear audio and hide before retrieval
     ).toBe(true);
     await meetAll(page);
     await expect(page.locator(".word-example")).toHaveCount(0);
-    await expect(options(page)).toHaveCount(4);
+    await expect(answers(page)).not.toHaveCount(0);
     await leave(page);
   }
 });
@@ -323,7 +325,7 @@ for (const level of ["n2", "n1"]) {
       }
       await meetAll(page);
       await expect(page.locator(".word-example")).toHaveCount(0);
-      await expect(options(page)).toHaveCount(4);
+      await expect(answers(page)).not.toHaveCount(0);
       await leave(page);
     }
   });

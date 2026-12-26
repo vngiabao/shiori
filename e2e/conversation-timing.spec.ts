@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { enter, openLesson, meetAll, advance, title, go, leave } from "./desk";
+import { enter, openLesson, meetAll, title, go, leave } from "./desk";
 const pack = JSON.parse(readFileSync("content/packs/n2-u08.json", "utf8"));
 const dialogue = pack.dialogues[0];
 
@@ -22,8 +22,6 @@ test("real production dialogue recordings overlap on the audio clock and leaving
   await enter(page);
   await openLesson(page, "n2", pack.lessons[0].title);
   await meetAll(page);
-  await expect(title(page)).toHaveText("Notice how this works.");
-  await advance(page);
   await expect(title(page)).toHaveText("Listen first. No words yet.");
   // No replay click: the first production mount must start by itself.
   await expect.poll(() => page.evaluate(() => (window as any).timingEvidence.starts.length)).toBe(dialogue.lines.length);

@@ -72,6 +72,17 @@ export function speakChoice(text: string) {
   speak(text).catch(() => undefined);
   return true;
 }
+/** Whether Violetto recorded this line. */
+export const recorded = (text?: string) =>
+  Boolean(text && assetsLoaded && assets[text]);
+/** Resolves when what is playing now has ended, or was stopped. */
+export const soundOver = () =>
+  new Promise<void>((resolve) => {
+    const clip = current;
+    if (!clip || clip.ended || clip.paused) return resolve();
+    for (const end of ["ended", "pause", "error"])
+      clip.addEventListener(end, () => resolve(), { once: true });
+  });
 export function stopAudio() {
   sequence++;
   cancelTimed?.();

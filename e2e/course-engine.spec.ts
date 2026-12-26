@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { arrived, enter, openLesson, openText, walkTo, context, base, plain, answerRight, verdict, advance, title, shot } from "./desk";
+import { arrived, enter, openLesson, openText, walkTo, context, base, plain, answerRight, verdict, advance, title, shot, count, meetAll, answerAny } from "./desk";
 
 test("a contextual register task displays its sentence, plays its mapped audio and gives feedback", async ({page}) => {
   test.setTimeout(90000);
@@ -60,12 +60,14 @@ test("N4 grouping, reading support and two-scene lesson work at desktop and mobi
     await page.screenshot({path: shot(`.impeccable/review/course-table-${width}.png`),fullPage:true});
   }
   await openLesson(page,"n4","Can you work here?");
-  for (let i=0;i<5;i++) {
-    await expect(page.getByRole("button",{name:"I’ve met these"})).toBeVisible();
-    await advance(page);
-  }
-  await expect(title(page)).toHaveText("Notice how this works.");
-  await advance(page);
+  // The scene comes early: the words it needs, then the scene, one question
+  // about it, and only then the note on how it works.
+  await meetAll(page);
   await expect(title(page)).toHaveText("Listen first. No words yet.");
+  expect(Number((await count(page).textContent())!.split(" ")[0])).toBeLessThanOrEqual(3);
   await expect(page.getByText("You have read the café notice.",{exact:false})).toBeVisible();
+  await advance(page);
+  await answerAny(page);
+  await advance(page);
+  await expect(title(page)).toHaveText("Notice how this works.");
 });

@@ -23,7 +23,12 @@ import {
   saved,
   tally,
   title,
-  verdict, pressVioletto } from "./desk";
+  verdict,
+  pressVioletto,
+  goesOn,
+  settled,
+  walkTo,
+} from "./desk";
 
 const teacher = JSON.parse(
   readFileSync("src/generated/violetto-teacher.json", "utf8"),
@@ -57,6 +62,7 @@ test("focus lesson: keyboard, evidence, her line and clearing", async ({
     .allInnerTexts();
   await expect(verdict(page)).toHaveCount(0);
   const before = await key(page, q.right).boundingBox();
+  await settled(page);
   await page.keyboard.press(
     String(labels.map((l) => l.trim()).indexOf(q.right) + 1),
   );
@@ -77,29 +83,62 @@ test("focus lesson: keyboard, evidence, her line and clearing", async ({
   await expect(page.locator(".tw-words")).toHaveCount(0);
 });
 
-test("a choice is selected first and only checked on Enter", async ({
+test("one tap answers, a speaker only plays, and a stray tap does nothing", async ({
   page,
 }) => {
   await enter(page);
   await openNames(page);
-  await meetAll(page);
-  await expect(go(page)).toHaveText("Answer questions", { timeout: 20000 });
-  await advance(page);
-  await expect(checkButton(page)).toBeDisabled();
-  await page.keyboard.press("2");
-  await expect(options(page).nth(1)).toHaveAttribute("aria-pressed", "true");
-  await page.keyboard.press("1");
-  await expect(options(page).nth(0)).toHaveAttribute("aria-pressed", "true");
-  await expect(options(page).nth(1)).toHaveAttribute("aria-pressed", "false");
-  // Choosing is not answering: nothing is judged or saved yet.
+  await walkTo(page, "Find the Japanese.");
+  await settled(page);
+  const before = await answers(page);
+  // Listening first is not answering.
+  const heard = page.locator(".tw-listen").first();
+  await expect(heard).toBeVisible();
+  const box = (await heard.boundingBox())!;
+  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+  await heard.click();
   await expect(verdict(page)).toHaveCount(0);
-  await expect(page.locator(".tw-foot [role=status] strong")).toHaveCount(0);
-  expect(await answers(page)).toEqual([]);
-  const before = await options(page).first().boundingBox();
-  await page.keyboard.press("Enter");
+  expect(await answers(page)).toEqual(before);
+  // There is no Check: the key itself answers, and nothing moves.
+  await expect(checkButton(page)).toHaveCount(0);
+  const place = await options(page).first().boundingBox();
+  await page.keyboard.press("1");
   await expect(page.locator(".tw-foot [role=status] strong")).toBeVisible();
-  expect(await answers(page)).toHaveLength(1);
-  expect((await options(page).first().boundingBox())!.y).toBe(before!.y);
+  expect(await answers(page)).toHaveLength(before.length + 1);
+  expect((await options(page).first().boundingBox())!.y).toBe(place!.y);
+  while (!(await verdict(page).count()))
+    await page.locator(".tw-option:enabled").first().click();
+  // The second half of a double tap lands on the next sheet and is ignored.
+  await advance(page);
+  if (await options(page).count()) {
+    await options(page).first().click({ noWaitAfter: true });
+    await expect(page.locator(".tw-foot [role=status] strong")).toHaveCount(0);
+  }
+});
+
+test("a right answer goes on by itself, unless you touch the page", async ({
+  page,
+}) => {
+  await enter(page);
+  await goesOn(page, true);
+  await begin(page);
+  await meetLetters(page);
+  const first = await count(page).textContent();
+  await answerVowel(page);
+  await expect(count(page)).not.toHaveText(first!, { timeout: 15000 });
+  // A touch means: not yet.
+  const second = await count(page).textContent();
+  await answerVowel(page);
+  await title(page).click();
+  await page.waitForTimeout(6000);
+  await expect(count(page)).toHaveText(second!);
+  await advance(page);
+  // A miss always waits.
+  const third = await count(page).textContent();
+  await answerVowel(page, { right: false });
+  await page.waitForTimeout(6000);
+  // The missed letter is asked for once more at the end: one page longer.
+  await expect(count(page)).toHaveText(third!.replace("10", "11"));
 });
 
 test("the first answer is the evidence; a corrected second try is not", async ({
@@ -129,9 +168,14 @@ test("the first answer is the evidence; a corrected second try is not", async ({
     await answerVowel(page);
     await advance(page);
   }
+  // It comes back once, at the end, by ear instead of by eye.
+  const again = await answerVowel(page);
+  expect(again.glyph).toBe(q.glyph);
+  expect(again.skill).not.toBe(q.skill);
+  await advance(page);
   await expect(finishedPage(page)).toBeVisible();
-  await expect(tally(page)).toHaveText("4 on your own, 1 corrected. ");
-  expect(await answers(page)).toHaveLength(5);
+  await expect(tally(page)).toHaveText("5 on your own, 1 corrected. ");
+  expect(await answers(page)).toHaveLength(6);
 });
 
 test("a page left part-way comes back at the same step after a reload", async ({
@@ -152,6 +196,7 @@ test("a page left part-way comes back at the same step after a reload", async ({
   await expect(count(page)).toHaveText("7 of 10");
   expect(await asked(page)).toEqual(q);
   // Help that was taken before leaving is still help.
+  await settled(page);
   await key(page, q.right).click();
   await expect(verdict(page).locator("strong")).toHaveText("Right, with help.");
   expect((await answers(page)).map((a) => a.support)).toEqual([

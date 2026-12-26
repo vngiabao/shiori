@@ -1,5 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { enter, finishedPage, keys, meetLetters, saved, shot } from "./desk";
+import {
+  enter,
+  finishedPage,
+  keys,
+  meetLetters,
+  saved,
+  settled,
+  shot,
+} from "./desk";
 
 test.use({ serviceWorkers: "block" });
 
@@ -26,6 +34,7 @@ test("a listening question takes no answer until its recording has started", asy
     .click();
   await meetLetters(page);
   await expect(keys(page).first()).toBeVisible();
+  await settled(page);
   await page.keyboard.press("1");
   await expect(
     page.getByText("Wait for the recording, then answer."),
@@ -92,9 +101,9 @@ test("a finished page holds long sentences without cutting or overlapping them",
     const typed = page.locator("#tw-typed:enabled");
     if (await typed.count()) await typed.fill("あ");
     const option = page.locator(".tw-option:enabled");
-    if ((await option.count()) && !(await go.isEnabled()))
+    if ((await option.count()) && !(await go.isVisible()))
       await option.last().click();
-    if (await go.count()) await go.click();
+    if ((await go.count()) && (await go.isVisible())) await go.click();
     await page.waitForTimeout(380);
   }
   const rows = finishedPage(page).locator(".is-top li");

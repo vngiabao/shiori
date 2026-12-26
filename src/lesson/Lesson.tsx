@@ -1,7 +1,7 @@
 /* One lesson, on the sheet in the machine. Every kind of question is the same
    few parts in the same places: what is asked at the top, the answers under it,
-   one button that is Check and then Continue, and the line at the roller where
-   the answer is typed. */
+   one button to go on, and the line at the roller where the answer is typed.
+   One tap answers a choice; only what is built or typed has a Check. */
 import { SpeakerHigh } from "@phosphor-icons/react";
 import { gsap } from "gsap";
 import {
@@ -17,6 +17,8 @@ import {
   audioEpoch,
   playLines,
   queueReaction,
+  recorded,
+  soundOver,
   speak,
   speakChoice,
   speakReaction,
@@ -41,12 +43,18 @@ import { romajiVisible } from "../learning";
 import { isLow, type Mark, type Pose } from "../machine/geometry";
 import { still, strike, talking, useDeskState } from "../machine/store";
 import { reactionFor, type Reaction } from "../persona";
-import { lessonOpen, setSoundOff, useSoundOff } from "../quiet";
+import {
+  goesOn,
+  lessonOpen,
+  listenHint,
+  setSoundOff,
+  useSoundOff,
+} from "../quiet";
 import { useReactionLine } from "../reactionState";
 import { postalProgress } from "../rewards";
 import { bellSound, keySound, verdictSound } from "../sfx";
 import { plain } from "../text";
-import type { Dialogue, Profile, Support } from "../types";
+import type { Dialogue, Lesson as Lesson_, Profile, Support } from "../types";
 import {
   dropPage,
   fresh,
@@ -58,13 +66,17 @@ import {
 import {
   canRetry,
   isRight,
+  mend,
+  pieces,
+  readingTime,
   rightSoFar,
+  saidAfter,
   toQuestion,
   whyNot,
   type Question,
 } from "./question";
 import { ReadingText } from "./ReadingText";
-import { reviewLesson, type Step } from "./steps";
+import { adapt, reviewLesson, toRef, type Step } from "./steps";
 
 export type Finished = {
   lesson: string;
@@ -78,8 +90,8 @@ export type Finished = {
 };
 
 export function Lesson({
-  page,
-  steps,
+  page: opened,
+  steps: planned,
   profile,
   onLeave,
   onFinish,
@@ -90,7 +102,18 @@ export function Lesson({
   onLeave: () => void;
   onFinish: (done: Finished) => void;
 }) {
-  const [s, setState] = useState<PageState>(page.state);
+  // What is still to come changes with the answers, and is kept with the page.
+  const [{ page, steps }, setPlan] = useState({ page: opened, steps: planned });
+  const [s, setState] = useState<PageState>(() =>
+    mend(
+      page.state,
+      toQuestion(steps[page.state.i], {
+        seed: page.state.i,
+        quiet: false,
+        near: wordsOf(lessonOf(page)),
+      }),
+    ),
+  );
   const patch = (next: Partial<PageState>) =>
     setState((now) => ({ ...now, ...next }));
   const soundOff = useSoundOff();
@@ -114,15 +137,9 @@ export function Lesson({
   // The question whose conversation is shown with its meaning.
   const [meant, setMeant] = useState(-1);
 
-  const lesson =
-    page.lesson === reviewLesson.id
-      ? reviewLesson
-      : (lessons.find((l) => l.id === page.lesson) ?? reviewLesson);
+  const lesson = lessonOf(page);
   const step = steps[s.i];
-  const near = useMemo(
-    () => lesson.words.map((id) => wordMap[id]).filter(Boolean),
-    [lesson],
-  );
+  const near = useMemo(() => wordsOf(lesson), [lesson]);
   const q = useMemo(
     () => toQuestion(step, { seed: s.i, quiet, near }),
     [step, s.i, quiet, near],
@@ -244,7 +261,8 @@ export function Lesson({
     };
   }, [s.i, quiet]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  /** Say the Japanese that was just answered, then what Violetto thinks. */
+  /** Say the Japanese that was just answered, then what Violetto thinks.
+   *  Resolves once it has all been said, or was stopped. */
   async function react(
     kind: Reaction | null,
     say?: string,
@@ -263,6 +281,7 @@ export function Lesson({
         if (audioEpoch() !== mine) return;
       }
       await speakLine?.();
+      if (speakLine) await soundOver();
     } catch (e) {
       if ((e as Error).name !== "AbortError")
         setError("Her voice could not play. Your answer is saved.");
@@ -289,18 +308,30 @@ export function Lesson({
     !known &&
     Boolean(q?.hear) &&
     q?.skill === "listening";
-  function choose(n: number) {
+  /** When this question came: a finger still on its way from the last one, or
+   *  the second half of a double tap, answers nothing. */
+  const turnedAt = useRef(0);
+  useLayoutEffect(() => {
+    turnedAt.current = performance.now();
+  }, [s.i]);
+  function choose(n: number, byKey = false) {
     if (!q || busy || done || s.out.includes(n)) return;
+    if (performance.now() - turnedAt.current < 350) return;
     if (deaf) {
       if (!error) setError("Wait for the recording, then answer.");
       return;
     }
     keySound();
     strike();
-    if (q.onKeys) return void check(n);
-    patch({ choice: n });
-    const say = q.choices[n]?.say;
-    if (say) speakChoice(say);
+    void check(n, byKey);
+  }
+  /** Hearing an answer is not giving it. */
+  function listen(say: string) {
+    setError("");
+    speak(say).catch((e) => {
+      if (e.name !== "AbortError")
+        setError("The recording could not play. Please try again.");
+    });
   }
   function help() {
     if (!q?.help || s.help || done) return;
@@ -324,7 +355,51 @@ export function Lesson({
             ? Boolean(s.typed.trim())
             : s.choice !== null);
 
-  async function check(picked = s.choice) {
+  /* ── Going on by itself ── */
+  /** The wait that is running, if any: a newer one or a touch ends it. */
+  const waitFor = useRef(0);
+  /** How long the last of that wait is, once it can be seen on the button. */
+  const [leaving, setLeaving] = useState(0);
+  const stay = () => {
+    waitFor.current++;
+    setLeaving(0);
+  };
+  const nextRef = useRef(next);
+  useEffect(() => {
+    nextRef.current = next;
+  });
+  async function moveOn(asked: Question, said: Promise<void>) {
+    const mine = ++waitFor.current;
+    const from = performance.now();
+    await said;
+    if (mine !== waitFor.current) return;
+    const left = Math.max(
+      700,
+      readingTime(asked, quiet) - (performance.now() - from),
+    );
+    setLeaving(left);
+    await new Promise((r) => setTimeout(r, left));
+    if (mine === waitFor.current) void nextRef.current();
+  }
+  useEffect(() => {
+    // Anything but the button itself means: not yet.
+    const touched = (e: Event) => {
+      if (!(e.target as Element | null)?.closest?.(".tw-go")) stay();
+    };
+    const hidden = () => document.hidden && stay();
+    const acts = ["pointerdown", "keydown", "wheel", "touchmove"] as const;
+    for (const a of acts)
+      window.addEventListener(a, touched, { passive: true, capture: true });
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      waitFor.current++;
+      for (const a of acts)
+        window.removeEventListener(a, touched, { capture: true });
+      document.removeEventListener("visibilitychange", hidden);
+    };
+  }, []);
+
+  async function check(picked = s.choice, byKey = false) {
     if (!q || saving.current || done || deaf) return;
     const right = isRight(q, { ...s, choice: picked });
     const first = s.tries === 0;
@@ -349,8 +424,16 @@ export function Lesson({
         setBusy(false);
       }
     }
-    const heard =
-      q.onKeys && picked !== null ? keySay(step, picked) : undefined;
+    let plan = steps;
+    let back = s.back;
+    if (first && !page.review) {
+      const next = adapt(steps, s.i, right, s.back);
+      back = next.back;
+      if (next.steps !== steps) {
+        plan = next.steps;
+        setPlan({ page: { ...page, steps: plan.map(toRef) }, steps: plan });
+      }
+    }
     if (!right && first && canRetry(q)) {
       const kept = q.tiles.length ? rightSoFar(q, s.picked) : 0;
       patch({
@@ -359,9 +442,17 @@ export function Lesson({
         streak: 0,
         out: picked !== null && !q.tiles.length ? [picked] : [],
         picked: s.picked.slice(0, kept),
+        back,
       });
       verdictSound(false);
-      void react("retry", heard, "hidden");
+      // The answer that was touched is said, whether it was right or not.
+      const tapped =
+        picked === null
+          ? undefined
+          : q.onKeys
+            ? keySay(step, picked)
+            : q.choices[picked]?.say;
+      void react("retry", q.onKeys ? tapped : voiced(tapped), "hidden");
       heading.current?.focus({ preventScroll: true });
       return;
     }
@@ -383,21 +474,31 @@ export function Lesson({
           ? [...s.out, picked]
           : s.out,
       lines: [...s.lines, { ink: q.ink, mark: how }],
+      back,
     });
     verdictSound(right, Math.max(streak, 1));
     strike();
-    void react(
+    const after = saidAfter(q, q.answer);
+    const said = react(
       how === "fix" || how === "open"
         ? how === "open" && first
           ? "retry"
           : null
         : reactionFor(true, support !== "none"),
-      heard,
+      q.onKeys && picked !== null
+        ? keySay(step, picked)
+        : voiced(after.say, after.orElse),
     );
+    // It waits after a miss, where there is more to read, at the end, and for
+    // whoever answers with the keyboard or a screen reader.
+    const more = step.kind === "exercise" && step.lastForScene && q.scene;
+    if (right && first && !more && !byKey && s.i + 1 < plan.length && goesOn())
+      void moveOn(q, said);
   }
 
   async function next() {
     if (saving.current) return;
+    stay();
     // The moment after a correction, a second Enter must not skip the reason.
     if (done && mark && performance.now() - settledAt.current < 350) return;
     stopLines();
@@ -475,11 +576,11 @@ export function Lesson({
   }
   const finished = useRef(false);
 
-  const go = () => {
+  const go = (byKey = false) => {
     if (busy) return;
     if (!q || done) {
       if (step.kind !== "scene" || ready) void next();
-    } else if (ready) void check();
+    } else if (ready) void check(s.choice, byKey);
   };
   useEffect(() => {
     const keys = (e: KeyboardEvent) => {
@@ -505,11 +606,10 @@ export function Lesson({
       }
       if (
         e.key === "Enter" &&
-        (!target.closest("button,a,summary") ||
-          target.closest(".tw-go, .tw-option"))
+        (!target.closest("button,a,summary") || target.closest(".tw-go"))
       ) {
         e.preventDefault();
-        go();
+        go(true);
       }
     };
     window.addEventListener("keydown", keys);
@@ -626,6 +726,12 @@ export function Lesson({
     };
   }, [done]); // eslint-disable-line react-hooks/exhaustive-deps
   useFit(print, [s, quiet, pose, readings]);
+  // Said on the first few questions whose answers can be listened to.
+  const [hint, setHint] = useState(-1);
+  const canListen = !quiet && !onKeys && q?.choices.some((c) => c.say);
+  useEffect(() => {
+    if (canListen && !s.lines.length && listenHint()) setHint(s.i);
+  }, [s.i, canListen]); // eslint-disable-line react-hooks/exhaustive-deps
   const waiting = useWaiting(Boolean(q?.help) && !s.help && !done, [s]);
 
   const jp = (text: string) =>
@@ -639,7 +745,7 @@ export function Lesson({
       disabled={!done}
       onClick={() => {
         setError("");
-        speak(answerSound).catch((e) => {
+        speak(voiced(answerSound, q?.soundElse) ?? answerSound).catch((e) => {
           if (e.name !== "AbortError")
             setError("The recording could not play. Please try again.");
         });
@@ -734,7 +840,12 @@ export function Lesson({
         </div>
       )}
       {q.context && <p className="tw-context">{q.context}</p>}
-      {q.statement && <p className="tw-statement">{q.statement}</p>}
+      {q.statement && (
+        <p className="tw-statement">
+          {q.statement}
+          {q.kana && readings && <small className="tw-roman">{q.romaji}</small>}
+        </p>
+      )}
       {/* The line stands with its question; the answer types it below. */}
       {q.gap && (
         <p className="tw-said is-gap">
@@ -783,21 +894,33 @@ export function Lesson({
         >
           {q.choices.map((c, n) => {
             const out = s.out.includes(n);
+            const say = quiet ? undefined : voiced(c.say);
             return (
-              <button
-                key={n}
-                className={`tw-option${done && n === q.answer ? " correct" : ""}${out ? " missed" : ""}`}
-                aria-pressed={!out && s.choice === n}
-                disabled={done || busy || out}
-                aria-disabled={deaf || undefined}
-                onClick={() => choose(n)}
-              >
-                <span className="tw-cap-small">{n + 1}</span>
-                {c.japanese ? jp(c.text) : <span>{c.text}</span>}
-                {readings && c.romaji && q.help?.support === "romaji" && (
-                  <small className="tw-roman">{c.romaji}</small>
+              <div key={n} className={`tw-choice${say ? " is-voiced" : ""}`}>
+                <button
+                  className={`tw-option${done && n === q.answer ? " correct" : ""}${out ? " missed" : ""}`}
+                  disabled={done || busy || out}
+                  aria-disabled={deaf || undefined}
+                  // A click without a finger or a mouse comes from the keyboard
+                  // or a screen reader.
+                  onClick={(e) => choose(n, e.detail === 0)}
+                >
+                  <span className="tw-cap-small">{n + 1}</span>
+                  {c.japanese ? jp(c.text) : <span>{c.text}</span>}
+                  {readings && c.romaji && q.help?.support === "romaji" && (
+                    <small className="tw-roman">{c.romaji}</small>
+                  )}
+                </button>
+                {say && (
+                  <button
+                    className="tw-listen"
+                    aria-label={`Listen to ${plain(c.text)}`}
+                    onClick={() => listen(say)}
+                  >
+                    <SpeakerHigh size={22} aria-hidden="true" />
+                  </button>
                 )}
-              </button>
+              </div>
             );
           })}
         </div>
@@ -808,14 +931,22 @@ export function Lesson({
             <button
               key={n}
               className="tw-tile"
-              disabled={done || busy || s.picked.includes(n)}
+              disabled={
+                done ||
+                busy ||
+                s.picked.includes(n) ||
+                s.picked.length === q.tiles.length
+              }
               onClick={() => {
                 keySound();
                 strike();
                 patch({ picked: [...s.picked, n] });
+                // は and へ sound one way in a word and another in a sentence.
+                const kana = pieces(q)[n];
+                if (q.kana && !"はへ".includes(kana)) speakChoice(kana);
               }}
             >
-              {jp(q.tiles[n])}
+              {jp(pieces(q)[n])}
             </button>
           ))}
         </div>
@@ -950,7 +1081,9 @@ export function Lesson({
             </p>
           )}
         </div>
-        <div className="tw-foot">
+        <div
+          className={`tw-foot${q?.choices.length && !done && !s.tries ? " is-idle" : ""}`}
+        >
           <div
             role="status"
             className={
@@ -968,14 +1101,22 @@ export function Lesson({
               mark={mark}
               peeked={peeked}
               listShown={Boolean(q?.onKeys) && !onKeys}
+              hint={hint === s.i}
             />
           </div>
           {!(q?.onKeys && !done) && (
             <button
               ref={act}
-              className="tw-go"
+              className={`tw-go${leaving ? " is-leaving" : ""}`}
+              // One tap answers a choice, so its button only keeps its place.
+              style={
+                {
+                  visibility: q?.choices.length && !done ? "hidden" : undefined,
+                  "--wait": `${leaving}ms`,
+                } as React.CSSProperties
+              }
               disabled={busy || (!done && !ready)}
-              onClick={go}
+              onClick={(e) => go(e.detail === 0)}
             >
               {label(step, q, done, ready, s.i + 1 === steps.length)}
             </button>
@@ -1035,17 +1176,20 @@ export function Lesson({
                   <button
                     key={k}
                     disabled={busy}
-                    aria-label={`Take back ${plain(q.tiles[n])}`}
+                    aria-label={`Take back ${plain(pieces(q)[n])}`}
                     onClick={() => {
                       keySound("back");
                       patch({ picked: s.picked.filter((_, j) => j !== k) });
                     }}
                   >
-                    {jp(q.tiles[n])}
+                    {jp(pieces(q)[n])}
                   </button>
                 ))
               ) : (
-                <em>Tap the words in order. Tap again to take one back.</em>
+                <em>
+                  Tap the {q.kana ? "kana" : "words"} in order. Tap again to
+                  take one back.
+                </em>
               )
             ) : q.onKeys && q.show ? (
               <span lang="ja">{q.show}</span>
@@ -1092,6 +1236,7 @@ function Foot({
   mark,
   peeked,
   listShown,
+  hint,
 }: {
   q: Question | null;
   s: PageState;
@@ -1099,6 +1244,7 @@ function Foot({
   mark: Mark;
   peeked: boolean;
   listShown: boolean;
+  hint: boolean;
 }) {
   if (step.kind === "scene")
     return s.read && s.peeked.includes(step.dialogue.id) ? (
@@ -1144,6 +1290,7 @@ function Foot({
       </p>
     );
   if (peeked) return <p>You read this one first, so it counts as helped.</p>;
+  if (hint) return <p>One tap answers. The speaker lets you listen first.</p>;
   return null;
 }
 function Gap({
@@ -1427,6 +1574,20 @@ function SaidLines({
 }
 
 /* ── Small rules ── */
+const lessonOf = (page: Page) =>
+  page.lesson === reviewLesson.id
+    ? reviewLesson
+    : // Never written down as a review, whatever the shelf has at this moment.
+      (lessons.find((l) => l.id === page.lesson) ?? {
+        ...reviewLesson,
+        id: page.lesson,
+        title: page.title,
+      });
+const wordsOf = (lesson: Lesson_) =>
+  lesson.words.map((id) => wordMap[id]).filter(Boolean);
+/** The first of these that Violetto recorded. Never a device's own voice. */
+const voiced = (...lines: (string | undefined)[]) =>
+  lines.find((l) => recorded(l));
 function poseFor(
   step: Step,
   q: Question | null,
@@ -1454,7 +1615,7 @@ const longest = (q: Question) =>
 const wide = (q: Question) =>
   q.choices.some((c) => plain(c.text).length > (c.japanese ? 22 : 48));
 const mixed = (q: Question, seed: number) =>
-  q.tiles
+  pieces(q)
     .map((t, n) => ({ n, at: Math.sin((n + 1) * 12.9898 + t.length + seed) }))
     .sort((a, b) => a.at - b.at)
     .map((x) => x.n);

@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
-import { guest, openLesson, meetAll, advance, title as heading, context, leave, openText, shot } from "./desk";
+import { guest, openLesson, meetAll, answerAny, advance, title as heading, context, leave, openText, shot } from "./desk";
 
 const takes = JSON.parse(readFileSync("src/generated/dialogue-voices.json", "utf8"));
 
@@ -394,6 +394,8 @@ for (const unit of [
     proto.decodeAudioData = async function (data: ArrayBuffer) {
       const buffer = await decodeReal.call(this, data); decoded.set(buffer, buffers.get(data)!); return buffer;
     };
+    // Nothing really starts here, so there is nothing to stop either.
+    AudioBufferSourceNode.prototype.stop = () => {};
     AudioBufferSourceNode.prototype.start = function () {
       (window as any).played.push(decoded.get(this.buffer!));
       queueMicrotask(() => this.onended?.call(this, new Event("ended")));
@@ -401,18 +403,10 @@ for (const unit of [
   });
   await guest(page);
   for (const [title, scene, allowed, absent] of unit.lessons) {
-    await openLesson(page, unit.id.slice(0, 2), title);
-    await meetAll(page);
-    await expect(heading(page)).toHaveText("Notice how this works.");
-    await expect(page.getByText(allowed, { exact: true })).toBeVisible();
-    await expect(page.getByText(absent, { exact: true })).toHaveCount(0);
     const pack = JSON.parse(readFileSync(`content/packs/${unit.id}.json`, "utf8"));
     const lesson = pack.lessons.find((l: any) => l.title === title);
-    for (const note of pack.grammar.filter((g: any) =>
-      g.formation && (!g.lessons || g.lessons.includes(lesson.id)))) {
-      await expect(page.getByText(note.explanation, { exact: true })).toBeVisible();
-    }
-    await advance(page);
+    await openLesson(page, unit.id.slice(0, 2), title);
+    await meetAll(page);
     await expect(heading(page)).toHaveText("Listen first. No words yet.");
     const dialogue = pack.dialogues.find((d: any) => d.id === scene);
     await expect(context(page)).toContainText(dialogue.scene);
@@ -422,6 +416,20 @@ for (const unit of [
     const playbackTimeout = Math.max(10000, takes[scene].length * 500 + 2000);
     await expect.poll(() => page.evaluate(() => (window as any).played), { timeout: playbackTimeout }).toEqual(expect.arrayContaining(takes[scene].map((t: { url: string }) => t.url)));
     await expect(page.getByRole("button", { name: "Answer questions", exact: true })).toBeEnabled({ timeout: playbackTimeout });
+    // The note on how it works comes after the first question about the scene,
+    // or at once when the first question already uses it.
+    await advance(page);
+    if (pack.exercises.find((x: any) => x.lesson === lesson.id).dialogue) {
+      await answerAny(page);
+      await advance(page);
+    }
+    await expect(heading(page)).toHaveText("Notice how this works.");
+    await expect(page.getByText(allowed, { exact: true })).toBeVisible();
+    await expect(page.getByText(absent, { exact: true })).toHaveCount(0);
+    for (const note of pack.grammar.filter((g: any) =>
+      g.formation && (!g.lessons || g.lessons.includes(lesson.id)))) {
+      await expect(page.getByText(note.explanation, { exact: true })).toBeVisible();
+    }
     await leave(page);
   }
   for (const [width, theme] of [[1440, "light"], [375, "light"], [1440, "dark"], [375, "dark"]] as const) {

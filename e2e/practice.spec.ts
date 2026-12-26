@@ -16,6 +16,7 @@ import {
   advance,
   saved,
   plain,
+  onSheet,
 } from "./desk";
 
 const onboard = (page: Page) => enter(page, "Bao");
@@ -66,7 +67,8 @@ for (const width of [1440, 375]) {
     for (let guard = 0; guard < 30; guard++) {
       if (await finishedPage(page).count()) break;
       if (await page.locator(".tw-task .tw-gap").count()) sawGap = true;
-      if (await tiles(page).count()) {
+      const [kind] = await onSheet(page);
+      if (kind === "exercise" && (await tiles(page).count())) {
         sawOrder = true;
         // Build 私は日本語の学生です from the shuffled tiles.
         await answerRight(page, {
@@ -74,7 +76,8 @@ for (const width of [1440, 375]) {
           tiles: ["私", "は", "日本語", "の", "学生", "です"],
         });
         await expect(verdict(page)).toContainText("Right.");
-      } else await answerAny(page);
+      } else if ((await options(page).count()) || (await tiles(page).count()))
+        await answerAny(page);
       if (guard === 2) expect(await axe(page)).toEqual([]);
       expect(
         await page.evaluate(

@@ -2,11 +2,14 @@
    and the record all read the same thing. Pure: tested in tests/lesson.test.ts. */
 import {
   dialogues,
+  lessons,
   letters,
+  packs,
   readings,
   wordMap,
   words as allWords,
 } from "../content";
+import { kanaKind } from "../kana";
 import { letterParagraphs } from "../learning";
 import { accepts, normalize } from "../packs";
 import { plain } from "../text";
@@ -18,6 +21,8 @@ import type {
   Support,
   Word,
 } from "../types";
+import { clash, cueFor, gapFor, morae, shape, strays } from "./forms";
+import type { PageState } from "./page";
 import { hash, type Step } from "./steps";
 
 export type Choice = {
@@ -47,8 +52,12 @@ export type Question = {
   readings: Reading[];
   choices: Choice[];
   answer: number;
-  /** Sentence building: tiles in their right order. */
+  /** Building: the pieces in their right order. */
   tiles: string[];
+  /** Pieces that don't belong, laid out with the others. */
+  spare: string[];
+  /** Pieces that are kana, each said as it is picked up. */
+  kana?: boolean;
   /** A typed reading. */
   typed?: string;
   /** A typed reply: the patterns that fit, and the example help shows. */
@@ -61,6 +70,8 @@ export type Question = {
   ink: string;
   /** The recorded line behind that ink, to hear once it is answered. */
   sound?: string;
+  /** Said when that line has no recording: the word alone. */
+  soundElse?: string;
   tip: string;
   meaning?: string;
   help: { label: string; support: Support } | null;
@@ -115,9 +126,59 @@ const blank = {
   readings: [] as Reading[],
   choices: [] as Choice[],
   tiles: [] as string[],
+  spare: [] as string[],
   answer: -1,
   onKeys: false,
 };
+
+/** Words that can stand beside this one as answers: from its own lesson, then
+ *  from its unit, the same kind of word before any other. */
+function beside(word: Word, near: Word[]) {
+  const pack = packs.find((p) => p.words.some((w) => w.id === word.id));
+  const lesson = lessons.find((l) => l.words.includes(word.id));
+  const mates = near.some((w) => w.id !== word.id)
+    ? near
+    : (lesson?.words ?? []).map((id) => wordMap[id]);
+  const kind = shape(word);
+  const seen = new Set<string>();
+  const found: Word[] = [];
+  for (const [from, alike] of [
+    [mates, true],
+    [pack?.words ?? [], true],
+    [mates, false],
+    [allWords, false],
+  ] as const) {
+    let here = 0;
+    for (const w of from) {
+      // Enough to choose from.
+      if (found.length === 12) return found;
+      if (!w || kanaKind(w) !== "phrase" || clash(w, word)) continue;
+      if (alike && shape(w) !== kind) continue;
+      if (seen.has(w.meaning) || seen.has(w.text)) continue;
+      // A unit lends a few, starting somewhere of its own.
+      if (from === pack?.words && (hash(w.id + word.id) % 5 || here++ > 5))
+        continue;
+      seen.add(w.meaning).add(w.text);
+      found.push(w);
+    }
+  }
+  return found;
+}
+/** Three others and the word itself, in an order that is the same each time
+ *  the page is opened. */
+function four(word: Word, near: Word[], seed: number) {
+  const pool = beside(word, near);
+  const start = seed % Math.max(1, Math.min(pool.length, 8) - 2);
+  const others: Word[] = [];
+  for (const w of [...pool.slice(start), ...pool]) {
+    if (others.length === 3) break;
+    // Nor may two wrong answers mean the same.
+    if (!others.some((o) => clash(o, w))) others.push(w);
+  }
+  return [word, ...others].sort(
+    (a, b) => hash(a.id + seed) - hash(b.id + seed),
+  );
+}
 
 /** Null for steps that teach or play rather than ask. */
 export function toQuestion(
@@ -176,6 +237,57 @@ export function toQuestion(
       again: "Check it kana by kana.",
     };
   }
+  if (step.kind === "gap") {
+    const { word } = step;
+    const all = four(word, near, seed);
+    const gap = gapFor(word) ?? "";
+    return {
+      ...blank,
+      itemId: word.id,
+      skill: step.skill,
+      heading: "Fill the gap.",
+      // A line that quotes the word would give it away.
+      context:
+        word.exampleMeaning && !word.exampleMeaning.includes(word.text)
+          ? word.exampleMeaning
+          : `The missing word: ${cueFor(word)}`,
+      gap,
+      choices: all.map((w) => ({
+        text: wordRuby(w),
+        japanese: true,
+        say: sayText(w),
+        why: `That one means “${w.meaning}”.`,
+      })),
+      answer: all.indexOf(word),
+      ink: gap.replace("＿＿", wordRuby(word)),
+      sound: plain(word.exampleRuby ?? word.example),
+      soundElse: sayText(word),
+      tip: `${word.text} · ${word.romaji} · ${word.meaning}`,
+      help: [gap, ...all.map(wordRuby)].some(hasKanji)
+        ? { label: "Show the readings", support: "furigana" }
+        : null,
+      again: "Read the line again before you choose.",
+    };
+  }
+  if (step.kind === "spell") {
+    const { word } = step;
+    return {
+      ...blank,
+      itemId: word.id,
+      skill: step.skill,
+      heading: "Spell it in Japanese.",
+      statement: cueFor(word),
+      tiles: morae(word.kana) ?? [word.kana],
+      spare: strays(word, beside(word, near), hash),
+      kana: true,
+      ink: wordRuby(word),
+      sound: sayText(word),
+      tip: `${word.text} · ${word.romaji} · ${word.meaning}`,
+      help: { label: "Show the romaji", support: "romaji" },
+      romaji: word.romaji,
+      again: "Start with its first sound.",
+    };
+  }
   if (step.kind === "turn") {
     const { talk, turn } = step;
     const t = talk.turns[turn];
@@ -201,23 +313,7 @@ export function toQuestion(
     const { word } = step;
     const listening = step.skill === "listening" && !quiet;
     const recall = step.skill === "recall";
-    const others = [
-      ...near,
-      ...allWords.filter((w) => !/^(h|k|sound)-/.test(w.id) && w.id.length > 2),
-    ].filter(
-      (w) =>
-        w &&
-        w.id !== word.id &&
-        w.meaning !== word.meaning &&
-        w.text !== word.text,
-    );
-    const pool = [
-      ...new Map(others.map((w) => [recall ? w.text : w.meaning, w])).values(),
-    ];
-    const start = seed % Math.max(1, Math.min(pool.length, 40) - 3);
-    const all = [word, ...pool.slice(start, start + 3)].sort(
-      (a, b) => hash(a.meaning + seed) - hash(b.meaning + seed),
-    );
+    const all = four(word, near, seed);
     return {
       ...blank,
       itemId: word.id,
@@ -227,12 +323,12 @@ export function toQuestion(
         : recall
           ? "Find the Japanese."
           : "What does it mean?",
-      statement: recall ? word.meaning : undefined,
+      statement: recall ? cueFor(word) : undefined,
       show: listening || recall ? undefined : wordRuby(word),
       hear: listening ? { what: "word", label: "Play again" } : undefined,
       words: listening ? wordRuby(word) : undefined,
       choices: all.map((w) => ({
-        text: recall ? wordRuby(w) : w.meaning,
+        text: recall ? wordRuby(w) : cueFor(w),
         japanese: recall,
         say: recall ? sayText(w) : undefined,
         romaji: recall ? w.romaji : undefined,
@@ -377,12 +473,42 @@ const defaults: Record<string, string> = {
 const sayText = (w: Word) =>
   w.id === "wa" ? "わ" : w.text === "雨" || w.text === "飴" ? w.text : w.kana;
 
-/** How many tiles are right from the start of the sentence. */
+/** Everything there is to build with. */
+export const pieces = (q: Question) => [...q.tiles, ...q.spare];
+/** How many pieces are right from the start. */
 export function rightSoFar(q: Question, picked: number[]) {
+  const all = pieces(q);
   let n = 0;
-  while (n < picked.length && plain(q.tiles[picked[n]]) === plain(q.tiles[n]))
+  while (
+    n < q.tiles.length &&
+    n < picked.length &&
+    plain(all[picked[n]]) === plain(q.tiles[n])
+  )
     n++;
   return n;
+}
+/** What Violetto says once a question is answered right: the whole line the
+ *  answer stands in, else the answer. Nothing that was only just heard. */
+export function saidAfter(q: Question, choice: number | null) {
+  if (q.gap || q.tiles.length || q.typed !== undefined)
+    return { say: q.sound, orElse: q.soundElse };
+  const say = choice === null ? undefined : q.choices[choice]?.say;
+  return { say: say ?? (q.hear ? undefined : q.sound), orElse: undefined };
+}
+/** A line that is only read needs its time before the next one comes. */
+export const readingTime = (q: Question, quiet: boolean) =>
+  Math.max(quiet ? 1800 : 1400, Math.min(3600, 700 + plain(q.tip).length * 32));
+/** A kept page may come from before an answer was one tap, or from a course
+ *  whose answers stood in another order. What was answered stays answered. */
+export function mend(s: PageState, q: Question | null): PageState {
+  if (!q || s.verdict !== null) return s;
+  const size = pieces(q).length;
+  return {
+    ...s,
+    choice: null,
+    out: s.out.filter((n) => n !== q.answer && n < q.choices.length),
+    picked: s.picked.filter((n) => n < size),
+  };
 }
 export function isRight(
   q: Question,
@@ -390,7 +516,7 @@ export function isRight(
 ) {
   if (q.tiles.length)
     return (
-      given.picked.map((i) => plain(q.tiles[i])).join("") ===
+      given.picked.map((i) => plain(pieces(q)[i])).join("") ===
       q.tiles.map(plain).join("")
     );
   if (q.accept) return accepts(given.typed, q.accept);
@@ -406,6 +532,8 @@ export function whyNot(q: Question, choice: number | null, kept: number) {
   if (q.tiles.length)
     return kept
       ? `The first ${kept === 1 ? "piece is" : `${kept} pieces are`} right. Finish from there.`
-      : "Start with who or what it is about.";
+      : q.kana
+        ? q.again
+        : "Start with who or what it is about.";
   return (choice !== null && q.choices[choice]?.why) || q.again;
 }

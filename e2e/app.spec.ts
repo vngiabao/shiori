@@ -10,6 +10,7 @@ import {
   finishedPage,
   tally,
   saved,
+  settled,
   shot,
 } from "./desk";
 const onboard = (page: Page) => enter(page, "Bao");
@@ -455,15 +456,13 @@ test("a question beside a long text opens at its top, and a new text at its star
     for (const side of [text, question])
       await side.evaluate((e) => (e.scrollTop = 400));
     const judged = page.locator(".tw-option:is(.correct, .missed)");
-    for (let i = 0; i < 4 && (await go.innerText()) === "Check"; i++) {
+    await settled(page);
+    for (let i = 0; i < 4 && !(await go.isVisible()); i++) {
       await page.locator(".tw-option:not(:disabled)").last().click();
-      await go.click();
       await expect(judged.nth(i)).toBeVisible();
-      await expect(go).toHaveText(
-        (await page.locator(".tw-option.correct").count())
-          ? "Continue"
-          : "Check",
-      );
+      await expect(go).toBeVisible({
+        visible: (await page.locator(".tw-option.correct").count()) > 0,
+      });
     }
     await advance(page);
   };
@@ -507,8 +506,8 @@ test("a conversation is written out beside its question once it is answered", as
   await expect(page.getByRole("button", { name: /the meaning/ })).toHaveCount(
     0,
   );
+  await settled(page);
   await page.locator(".tw-option").first().click();
-  await page.locator(".tw-foot .tw-go").click();
   await expect(talk.locator(".tw-lines.is-veiled")).toHaveCount(0);
   await page.getByRole("button", { name: "Show the meaning" }).click();
   await expect(talk.getByText("Good morning. Welcome.")).toBeInViewport();

@@ -18,7 +18,7 @@ import { db } from "./db";
 import { buildPlan } from "./learning";
 import type { Finished } from "./lesson/Lesson";
 import { begun, openPage, type Page } from "./lesson/page";
-import { buildReviewSteps, dueNow, type Step } from "./lesson/steps";
+import { buildReviewSteps, dueNow, withOwed, type Step } from "./lesson/steps";
 import { useIdleTyping } from "./machine/Machine";
 import { still, strike, useDeskState } from "./machine/store";
 import { speakReaction } from "./audio";
@@ -80,7 +80,12 @@ export function Today({
     lessons.find((l) => !done.has(l.id)) ??
     track[0];
   const mode: Skill = profile.path === "sound" ? "listening" : "reading";
-  const due = useMemo(() => dueNow(memories).length, [memories]);
+  // With the words a lesson showed without asking for them.
+  const remembered = useMemo(
+    () => withOwed(memories, attempts, completions),
+    [memories, attempts, completions],
+  );
+  const due = useMemo(() => dueNow(remembered).length, [remembered]);
   const days = useMemo(
     () => studyDays(attempts, completions),
     [attempts, completions],
@@ -88,8 +93,8 @@ export function Today({
   const away = daysAway(days);
   // Two minutes: five memories, due first, else the soonest to fade.
   const quickSteps = useMemo(
-    () => buildReviewSteps(memories, 5, Infinity),
-    [memories],
+    () => buildReviewSteps(remembered, 5, Infinity),
+    [remembered],
   );
   const quick = quickSteps.length ? () => startMixed(quickSteps) : undefined;
   const [page] = useState(() => {

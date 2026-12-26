@@ -1,3 +1,4 @@
+import { goesOn, setGoesOn } from "./quiet";
 import { SyncPanel } from "./SyncPanel";
 import { startSync, getSyncStatus, subscribeSync } from "./sync";
 import { authConfigured } from "./auth";
@@ -245,6 +246,7 @@ export function Welcome() {
 export function Settings({ profile: storedProfile }: { profile: Profile }) {
   const [answerSounds, setAnswerSoundsState] = useState(answerSoundsOn);
   const [playful, setPlayfulState] = useState(playfulOn);
+  const [onward, setOnward] = useState(goesOn);
   const [profile, setProfile] = useState(storedProfile);
   useEffect(() => setProfile(storedProfile), [storedProfile]);
   const [status, setStatus] = useState("");
@@ -476,6 +478,23 @@ export function Settings({ profile: storedProfile }: { profile: Profile }) {
             <h2>Violetto’s voice</h2>
             <fieldset className="voice-preferences">
               <legend className="sr-only">Violetto’s voice</legend>
+              <label className="setting-check">
+                <input
+                  type="checkbox"
+                  checked={onward}
+                  onChange={(e) => {
+                    setGoesOn(e.target.checked);
+                    setOnward(e.target.checked);
+                  }}
+                />
+                <span>
+                  Go on after a right answer
+                  <small>
+                    The next question comes once the sound has finished. Touch
+                    the page to stay.
+                  </small>
+                </span>
+              </label>
               <label className="setting-check">
                 <input
                   type="checkbox"

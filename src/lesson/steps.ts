@@ -1,8 +1,10 @@
 /* What a lesson is made of, in order, and how an open page is written down so
    it can be picked up again. No rendering here: tested in tests/lesson.test.ts. */
+import { createEmptyCard } from "ts-fsrs";
 import {
   dialogues,
   exercises,
+  lessons,
   letters,
   packs,
   roleplays,
@@ -10,7 +12,10 @@ import {
   words as allWords,
 } from "../content";
 import { kanaKind, lookalikes } from "../kana";
+import { plain } from "../text";
 import type {
+  Attempt,
+  Completion,
   Dialogue,
   Exercise,
   Lesson,
@@ -20,6 +25,7 @@ import type {
   Skill,
   Word,
 } from "../types";
+import { formsOf, type Form } from "./forms";
 
 export type Step =
   | { kind: "kana-meet"; word: Word }
@@ -31,6 +37,10 @@ export type Step =
   | { kind: "exercise"; ex: Exercise; lastForScene: boolean }
   | { kind: "check"; word: Word; skill: Skill }
   | { kind: "type"; word: Word; skill: Skill }
+  /** The word's own sentence with the word left out. */
+  | { kind: "gap"; word: Word; skill: Skill }
+  /** English in sight, the Japanese built from kana. */
+  | { kind: "spell"; word: Word; skill: Skill }
   /** One reply from a Speak conversation, typed again. */
   | { kind: "turn"; talk: Roleplay; turn: number };
 
@@ -109,12 +119,8 @@ function kanaSteps(lesson: Lesson, mode: Skill): Step[] {
   }
   const phrases = list.filter((w) => !isKana(w));
   for (const word of phrases) steps.push({ kind: "meet", words: [word] });
-  for (const word of phrases)
-    steps.push({
-      kind: "check",
-      word,
-      skill: mode === "listening" ? "listening" : "reading",
-    });
+  // Its words are built from the letters just learned.
+  steps.push(...mix(phrases, ["spell"]));
   return steps;
 }
 function fill(row: Word[], lesson: Word[]): Word[] {
@@ -130,23 +136,47 @@ function fill(row: Word[], lesson: Word[]): Word[] {
     .slice(0, 5);
 }
 
-/** A phrase lesson in the textbook order: meet the words, hear them in a
- *  scene, then use them in new sentences. */
+/** At most this many questions in a lesson only ask what a word means. */
+export const BARE = 2;
+const FORMS: Form[] = ["gap", "spell", "find"];
+const asked = (word: Word, form: Form): Step =>
+  form === "gap"
+    ? { kind: "gap", word, skill: "reading" }
+    : form === "spell"
+      ? { kind: "spell", word, skill: "recall" }
+      : {
+          kind: "check",
+          word,
+          skill: form === "find" ? "recall" : "listening",
+        };
+/** One question for each word, the kinds taking turns. */
+export function mix(words: Word[], forms = FORMS): Step[] {
+  const used: Record<Form, number> = { gap: 0, spell: 0, find: 0, hear: 0 };
+  return words.map((word) => {
+    const can = formsOf(word).filter((f) => forms.includes(f));
+    if (used.hear < BARE) can.push("hear");
+    const form = can.reduce<Form>(
+      (a, b) => (used[b] < used[a] ? b : a),
+      can[0] ?? "find",
+    );
+    used[form]++;
+    return asked(word, form);
+  });
+}
+
+/** A phrase lesson: meet the words of the scene, hear it, notice how it works,
+ *  then use the words. The rest of the words arrive between the questions, and
+ *  none is asked for straight after it was met. */
 export function buildSteps(lesson: Lesson, mode: Skill = "reading"): Step[] {
   if (lesson.kind === "kana") return kanaSteps(lesson, mode);
   const lessonWords = lesson.words.map((id) => wordMap[id]).filter(Boolean);
-  const steps: Step[] = [];
-  for (let i = 0; i < lessonWords.length; i += 4)
-    steps.push({ kind: "meet", words: lessonWords.slice(i, i + 4) });
   const notes =
     packs
       .find((p) => p.lessons.some((l) => l.id === lesson.id))
       ?.grammar.filter(
         (g) => g.formation && (!g.lessons || g.lessons.includes(lesson.id)),
       ) ?? [];
-  if (notes.length) steps.push({ kind: "grammar", notes });
   const scenes = dialogues.filter((d) => d.lesson === lesson.id);
-  if (scenes.length === 1) steps.push({ kind: "scene", dialogue: scenes[0] });
   const raw = exercises.filter((x) => x.lesson === lesson.id);
   const own =
     scenes.length > 1
@@ -155,38 +185,172 @@ export function buildSteps(lesson: Lesson, mode: Skill = "reading"): Step[] {
           ...raw.filter((x) => !x.dialogue),
         ]
       : raw;
-  // Words already practised inside a sentence don't need a bare check as well;
-  // the rest get one each, at most eight, so sentences carry most of the lesson.
-  const tested = new Set(own.map((x) => x.words[0]));
-  const checks: Step[] = lessonWords
-    .filter((word) => !tested.has(word.id))
-    .slice(0, 8)
-    .map((word, i) => ({
-      kind: "check",
-      word,
-      skill: mode === "listening" || i % 2 ? "listening" : "reading",
-    }));
-  const perGap = Math.max(
-    1,
-    Math.ceil(checks.length / Math.max(1, own.length - 1)),
+  /** Up to four words a page, shared out so none stands alone. */
+  const meet = (words: Word[]) => {
+    const pages: Step[] = [];
+    for (let rest = words, n = Math.ceil(words.length / 4); n; n--) {
+      const size = Math.ceil(rest.length / n);
+      pages.push({ kind: "meet", words: rest.slice(0, size) });
+      rest = rest.slice(size);
+    }
+    return pages;
+  };
+  const grammar: Step[] = notes.length ? [{ kind: "grammar", notes }] : [];
+  // A deck has no scene and no exercises: every word is met, then every word
+  // is asked for once.
+  if (!own.length) {
+    const scene = scenes.map((dialogue): Step => ({ kind: "scene", dialogue }));
+    return [...meet(lessonWords), ...grammar, ...scene, ...mix(lessonWords)];
+  }
+
+  /** The question a scene is heard before. */
+  const sceneAt = new Map(
+    scenes.map((d, n) => [
+      d.id,
+      n
+        ? Math.max(
+            0,
+            own.findIndex((x) => x.dialogue === d.id),
+          )
+        : 0,
+    ]),
   );
+  /** The first question a word has to be known for. */
+  const asks = (w: Word) =>
+    Math.min(...own.map((x, i) => (x.words.includes(w.id) ? i : Infinity)));
+  /** The first question whose scene has the word in it. */
+  const heard = (w: Word) =>
+    Math.min(
+      ...scenes.map((d) =>
+        d.words?.includes(w.id) ||
+        d.lines.some((l) => plain(l.line).includes(w.text))
+          ? sceneAt.get(d.id)!
+          : Infinity,
+      ),
+    );
+  /** Known before the question that needs it, and before a later scene. */
+  const due = (w: Word) => Math.min(asks(w), heard(w) || Infinity);
+  // A scene comes early: two pages of words at most, those its first questions
+  // need before those that are only heard in it.
+  const early = [
+    ...lessonWords.filter((w) => asks(w) <= 1),
+    ...lessonWords.filter((w) => asks(w) > 1 && heard(w) === 0),
+  ];
+  const chosen = new Set(
+    (early.length ? early : lessonWords.slice(0, 4))
+      .slice(0, Math.max(8, lessonWords.filter((w) => asks(w) <= 1).length))
+      .map((w) => w.id),
+  );
+  let first = lessonWords.filter((w) => chosen.has(w.id));
+  let later = lessonWords
+    .filter((w) => !chosen.has(w.id))
+    .sort((a, b) => due(a) - due(b));
+  // One or two words are no page of their own.
+  if (later.length < 3 || own.length < 3) {
+    first = [...first, ...later];
+    later = [];
+  }
+  /** What comes before each question, besides the first words. */
+  const before: Step[][] = own.map(() => []);
+  // The first question asks what the scene was about; the note comes after it.
+  before[own[0].dialogue && own.length > 1 ? 1 : 0].push(...grammar);
+  meet(later).forEach((page, n) => {
+    if (page.kind !== "meet") return;
+    const at = Math.min(
+      n + 1,
+      own.length - 1,
+      ...page.words.map((w) => due(w) - 1),
+    );
+    before[Math.max(1, at)].push(page);
+  });
+
+  // The exercises keep their words. Of the others a few are asked for here,
+  // those nothing else in the lesson uses first; the first review has the rest.
+  const tested = new Set(own.map((x) => x.words[0]));
+  const used = (w: Word) => asks(w) < Infinity || heard(w) < Infinity;
+  const open = lessonWords
+    .filter((w) => !tested.has(w.id))
+    .sort((a, b) => Number(used(a)) - Number(used(b)));
+  const room = Math.max(2, Math.min(5, 13 - own.length));
+  const queue = mix(open.slice(0, room));
+  const perGap = Math.ceil(queue.length / Math.max(1, own.length - 1));
+
+  const steps: Step[] = meet(first);
+  const met = new Set(first.map((w) => w.id));
+  const shown = new Set<string>();
   own.forEach((ex, i) => {
-    if (
-      scenes.length > 1 &&
-      ex.dialogue &&
-      !own.slice(0, i).some((x) => x.dialogue === ex.dialogue)
-    ) {
-      const scene = scenes.find((d) => d.id === ex.dialogue);
-      if (scene) steps.push({ kind: "scene", dialogue: scene });
+    for (const d of scenes)
+      if (sceneAt.get(d.id) === i && !shown.has(d.id)) {
+        shown.add(d.id);
+        steps.push({ kind: "scene", dialogue: d });
+      }
+    for (const step of before[i]) {
+      steps.push(step);
+      if (step.kind === "meet") step.words.forEach((w) => met.add(w.id));
     }
     const lastForScene =
       !!ex.dialogue &&
-      !own.slice(i + 1).some((later) => later.dialogue === ex.dialogue);
+      !own.slice(i + 1).some((next) => next.dialogue === ex.dialogue);
     steps.push({ kind: "exercise", ex, lastForScene });
-    if (i >= 1) steps.push(...checks.splice(0, perGap));
+    for (let n = 0; i && n < perGap; n++) {
+      const at = queue.findIndex((q) => "word" in q && met.has(q.word.id));
+      if (at >= 0) steps.push(...queue.splice(at, 1));
+    }
   });
-  steps.push(...checks);
-  return steps;
+  return [...steps, ...queue];
+}
+
+/* ── A lesson answers back ── */
+/** The word a step asks for, when it asks for a word at all: a question about
+ *  a scene or a text is about what happened in it. */
+export function wordAsked(step: Step): string | null {
+  if (step.kind === "exercise") {
+    const { ex } = step;
+    return ex.dialogue || ex.reading || ex.letter ? null : ex.words[0];
+  }
+  return "word" in step && step.kind !== "kana-meet" ? step.word.id : null;
+}
+const isQuestion = (s: Step) =>
+  !["kana-meet", "meet", "grammar", "scene"].includes(s.kind);
+/** The same word asked for in another way. */
+function otherWay(step: Step): Step | null {
+  if (step.kind === "kana")
+    return {
+      ...step,
+      skill: step.skill === "listening" ? "reading" : "listening",
+    };
+  const word = wordMap[wordAsked(step) ?? ""];
+  if (!word || isKana(word)) return null;
+  const now =
+    step.kind === "check" && step.skill === "recall" ? "find" : step.kind;
+  const form = formsOf(word).find(
+    (f) => f !== now && !(f === "gap" && step.kind === "exercise"),
+  );
+  return form ? asked(word, form) : { kind: "check", word, skill: "listening" };
+}
+/** What a first answer changes further on: a missed word comes back once, near
+ *  the end, in another way. `back` holds the words that already did. A word
+ *  known at once needs no rule here: a lesson asks for each word only once,
+ *  and where its own exercises share one, each wants another form of it. */
+export function adapt(
+  steps: Step[],
+  i: number,
+  right: boolean,
+  back: string[] = [],
+): { steps: Step[]; back: string[] } {
+  const same = { steps, back };
+  const word = wordAsked(steps[i]);
+  if (right || !word) return same;
+  const rest = steps.slice(i + 1);
+  // Asked for again anyway, or so soon that it would only be echoed.
+  if (
+    back.includes(word) ||
+    rest.some((s) => wordAsked(s) === word) ||
+    rest.filter(isQuestion).length < 2
+  )
+    return same;
+  const again = otherWay(steps[i]);
+  return again ? { steps: [...steps, again], back: [...back, word] } : same;
 }
 
 /** One skill, chosen words: Practice sends these. */
@@ -256,6 +420,64 @@ export const dueNow = (memories: Memory[], now = Date.now()) =>
     (m) => m.due <= now && Boolean(wordMap[m.itemId] || ownTask(m.itemId)),
   );
 
+const turn = (m: Memory) => (m.successes + m.failures) % 2 === 0;
+
+const HOUR = 36e5;
+/** At most this many words get their first review on one day, so a course that
+ *  is already far along brings no heap of them. */
+export const FIRSTS = 10;
+/** Memories, and the words a finished lesson showed but never got an unaided
+ *  answer for. Those are due the day after they were last seen. They are worked
+ *  out from the record each time; nothing new is written down. */
+export function withOwed(
+  memories: Memory[],
+  attempts: Attempt[],
+  completions: Completion[],
+  now = Date.now(),
+): Memory[] {
+  const known = new Set(memories.map((m) => m.itemId));
+  const done = new Set(completions.map((c) => c.id));
+  const today = new Date(now).setHours(0, 0, 0, 0);
+  const seen = new Map<string, number>();
+  const began = new Map<string, Attempt>();
+  for (const a of attempts) {
+    seen.set(a.itemId, Math.max(a.at, seen.get(a.itemId) ?? 0));
+    const was = began.get(a.itemId);
+    if (a.correct !== null && a.support === "none" && !(was && was.at <= a.at))
+      began.set(a.itemId, a);
+  }
+  const firsts = [...began.values()].filter(
+    (a) => a.source === "review" && a.at >= today,
+  ).length;
+  const owed = new Set(
+    lessons.filter((l) => done.has(l.id)).flatMap((l) => l.words),
+  );
+  return [
+    ...memories,
+    ...[...owed]
+      .filter((id) => wordMap[id] && seen.has(id) && !known.has(id))
+      .sort((a, b) => seen.get(a)! - seen.get(b)!)
+      .slice(0, Math.max(0, FIRSTS - firsts))
+      .map((id): Memory => {
+        const at = seen.get(id)!;
+        const forms = formsOf(wordMap[id]);
+        const skill: Skill =
+          isKana(wordMap[id]) || forms[hash(id) % forms.length] === "gap"
+            ? "reading"
+            : "recall";
+        return {
+          id: `${id}:${skill}`,
+          itemId: id,
+          skill,
+          card: createEmptyCard(new Date(at)),
+          due: at + 20 * HOUR,
+          successes: 0,
+          failures: 0,
+        };
+      }),
+  ];
+}
+
 /** Due memories, soonest first, each back in a fresh sentence when one
  *  exists. `now = Infinity` takes the soonest memories whether or not they
  *  are due yet (the two-minute post on a day with nothing due). */
@@ -285,7 +507,17 @@ export function buildReviewSteps(
       steps.push(
         isKana(word)
           ? { kind: "kana", word, skill: m.skill, keys: reviewKeys(word) }
-          : { kind: "check", word, skill: m.skill },
+          : // Every other time a word is read in its own sentence.
+            m.skill === "reading" && turn(m) && formsOf(word).includes("gap")
+            ? asked(word, "gap")
+            : { kind: "check", word, skill: m.skill },
+      );
+    else if (m.skill === "recall" && !isKana(word))
+      steps.push(
+        asked(
+          word,
+          turn(m) && formsOf(word).includes("spell") ? "spell" : "find",
+        ),
       );
     else if (m.skill === "politeness") {
       const ex = exercises.find(
@@ -367,6 +599,8 @@ export function fromRef(ref: StepRef): Step | null {
       return turnFor(id as string);
     case "check":
     case "type":
+    case "gap":
+    case "spell":
       return word ? { kind, word, skill: more as Skill } : null;
     default:
       return null;

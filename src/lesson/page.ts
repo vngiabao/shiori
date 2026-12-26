@@ -24,6 +24,8 @@ export type PageState = {
   peeked: string[];
   lines: Line[];
   streak: number;
+  /** Missed words that came back once already. */
+  back?: string[];
 };
 export type Page = {
   key: string;

@@ -878,15 +878,41 @@ html[data-desk] body {
   font: 600 17px/1 var(--tw-ui);
   filter: drop-shadow(0 3px 0 var(--tw-capshade));
 }
-.tw-sheet .tw-option[aria-pressed="true"] {
+/* An answer and, beside it, a key that only says it. */
+.tw-choice {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
+}
+.tw-choice .tw-option {
+  flex: 1;
+  min-width: 0;
+}
+.tw-sheet .tw-listen {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  box-shadow: none;
+  color: var(--tw-blue);
+  transition: scale 0.12s var(--tw-out);
+}
+.tw-listen:active {
+  scale: 0.94;
+}
+/* The key goes down at once: this tap is the answer. */
+.tw-sheet .tw-option:not(:disabled):active {
   background: var(--tw-pressed);
 }
-.tw-option[aria-pressed="true"] .tw-cap-small {
+.tw-option:not(:disabled):active .tw-cap-small {
   transform: translateY(3px);
   filter: none;
-}
-.tw-option:not(:disabled):active .tw-cap-small {
-  scale: 0.94;
 }
 .tw-sheet .tw-option:disabled {
   cursor: default;
@@ -1201,6 +1227,30 @@ html[data-desk] body {
 }
 .tw-foot .tw-go {
   min-width: 172px;
+}
+/* The next question is on its way: the line on the button shows how soon. */
+.tw-go.is-leaving {
+  position: relative;
+  overflow: hidden;
+}
+.tw-go.is-leaving::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--tw-brass);
+  transform-origin: left;
+  animation: tw-leaving var(--wait) linear both;
+}
+@keyframes tw-leaving {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tw-go.is-leaving::after {
+    animation: none;
+  }
 }
 
 /* The line above the roller */
@@ -1712,7 +1762,7 @@ html[data-desk] body {
   .tw-bar :is(a, button):not([aria-pressed="true"]):hover {
     background: var(--tw-sheen);
   }
-  .tw-sheet .tw-option:not(:disabled):hover {
+  .tw-sheet :is(.tw-option:not(:disabled), .tw-listen):hover {
     background: var(--tw-hover);
   }
   .tw-sheet .tw-tile:not(:disabled):hover {
@@ -1880,6 +1930,14 @@ html[data-desk] body {
     width: 52px;
     height: 29px;
   }
+  /* No number keys here: the speaker takes the number's place, so the answer
+     keeps its room. */
+  .is-voiced .tw-option .tw-cap-small {
+    display: none;
+  }
+  .tw-sheet .is-voiced .tw-listen {
+    order: -1;
+  }
   .tw-sheet .tw-tile {
     min-height: 50px;
     padding: 0 14px;
@@ -2016,8 +2074,18 @@ html[data-desk] body {
   .tw-sheet .tw-option {
     min-height: 46px;
   }
+  .tw-task {
+    justify-content: flex-start;
+  }
   .tw-foot {
     min-height: 108px;
+  }
+  /* A choice has no button to wait for: its answers get that room. */
+  .tw-foot.is-idle {
+    min-height: 0;
+  }
+  .tw-foot.is-idle .tw-go {
+    position: absolute;
   }
 }
 /* Very short or zoomed windows: the sheet scrolls, the button stays. */
