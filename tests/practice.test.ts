@@ -39,11 +39,13 @@ import {
   adapt,
   BARE,
   buildReviewSteps,
+  buildShortReview,
   buildSteps,
   comesAgain,
   dueNow,
   FIRSTS,
   fromRef,
+  HARD,
   toRef,
   withOwed,
   wordAsked,
@@ -448,5 +450,88 @@ describe("a reply", () => {
       (x) => x.explain && !/[A-Za-z]{3}/.test(plain(x.explain)) && !x.meaning,
     );
     expect(alone.map((x) => x.id)).toEqual([]);
+  });
+});
+
+describe("the five-word review on Today", () => {
+  const DAY = 864e5;
+  const now = new Date(2026, 11, 26, 12).getTime();
+  /** Someone who did these lessons, answering every question on them. */
+  const studied = (ids: string[], wrong: (n: number) => boolean) => {
+    const memories = new Map<string, ReturnType<typeof updateMemory>>();
+    const attempts: Attempt[] = [];
+    let n = 0;
+    ids.forEach((id, day) => {
+      const at = now - (ids.length - day + 3) * DAY;
+      const l = lesson(id);
+      buildSteps(l).forEach((step, i) => {
+        const q = toQuestion(step, { seed: i, quiet: false, near: [] });
+        if (!q) return;
+        const a: Attempt = {
+          ...{ id: `a${n}`, at: at + n * 1000, itemId: q.itemId },
+          ...{
+            skill: q.skill,
+            correct: !wrong(n),
+            support: "none",
+            source: id,
+          },
+        };
+        n++;
+        attempts.push(a);
+        const key = `${a.itemId}:${a.skill}`;
+        const next = updateMemory(memories.get(key) ?? undefined, a);
+        if (next) memories.set(key, next);
+      });
+    });
+    return { memories: [...memories.values()].map((m) => m!), attempts };
+  };
+  const about = (s: Step) =>
+    s.kind === "exercise"
+      ? (s.ex.dialogue ?? s.ex.reading ?? s.ex.letter)
+      : undefined;
+  const word = (s: Step) =>
+    s.kind === "exercise" ? s.ex.words[0] : "word" in s ? s.word.id : "";
+  const units = ["n5-u01-lesson", "n5-u02-lesson", "n5-u03-lesson"];
+
+  it("asks five different words, out of five different conversations", () => {
+    for (const ids of [units, units.slice(2), ["phrase-1", ...units]]) {
+      const { memories, attempts } = studied(ids, (n) => n % 5 === 0);
+      const steps = buildShortReview(memories, attempts, 5, now);
+      expect(steps).toHaveLength(5);
+      expect(new Set(steps.map(word)).size).toBe(5);
+      const places = steps.map(about).filter(Boolean);
+      expect(new Set(places).size).toBe(places.length);
+    }
+  });
+  it("gives missed words two places at most, and never the first", () => {
+    const { memories, attempts } = studied(units, (n) => n % 2 === 0);
+    const missed = new Set(
+      attempts.filter((a) => !a.correct).map((a) => a.itemId),
+    );
+    const right = new Set(
+      attempts.filter((a) => a.correct).map((a) => a.itemId),
+    );
+    const only = [...missed].filter((id) => !right.has(id));
+    const steps = buildShortReview(memories, attempts, 5, now).map(word);
+    expect(only).not.toContain(steps[0]);
+    expect(steps.filter((id) => only.includes(id)).length).toBeLessThanOrEqual(
+      HARD,
+    );
+    expect(steps.some((id) => missed.has(id))).toBe(true);
+  });
+  it("still fills up when almost everything is hard or from one place", () => {
+    const { memories, attempts } = studied(["n5-u03-lesson"], () => true);
+    const steps = buildShortReview(memories, attempts, 5, now);
+    expect(steps).toHaveLength(5);
+    expect(new Set(steps.map(word)).size).toBe(5);
+    expect(buildShortReview([], [], 5, now)).toEqual([]);
+    expect(
+      buildShortReview(memories.slice(0, 2), attempts, 5, now).length,
+    ).toBeLessThanOrEqual(2);
+  });
+  it("asks when nothing is due as well, soonest first", () => {
+    const { memories, attempts } = studied(units, () => false);
+    const early = now - 3.9 * DAY;
+    expect(buildShortReview(memories, attempts, 5, early)).toHaveLength(5);
   });
 });

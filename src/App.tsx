@@ -98,6 +98,7 @@ import {
 } from "./lesson/page";
 import {
   buildReviewSteps,
+  buildShortReview,
   buildSteps,
   buildWordSteps,
   withOwed,
@@ -515,7 +516,7 @@ export default function App() {
               dropPage(page.key);
               const lesson = lessons.find((l) => l.id === page.lesson);
               if (lesson && !page.review) void start(lesson, page.skill);
-              else startMixed(buildReviewSteps(toReview(), 5, Infinity));
+              else startMixed(buildShortReview(toReview(), state.attempts));
             }}
             startMixed={startMixed}
             busy={contentBusy}

@@ -489,9 +489,47 @@ export function withOwed(
   ];
 }
 
+/** The task a memory comes back as. `other` turns down a task that would show
+ *  again what an earlier one already gave away. */
+function taskFor(m: Memory, other = (_: Step) => true): Step | null {
+  const own = ownTask(m.itemId);
+  if (own) return other(own) ? own : null;
+  const word = wordMap[m.itemId];
+  const tasks = exercises.filter(
+    (x) =>
+      x.words[0] === m.itemId &&
+      (x.letter && x.type === "cloze" ? "recall" : x.skill) === m.skill,
+  );
+  if (tasks.length) {
+    const from = (m.successes + m.failures) % tasks.length;
+    const all = [...tasks.slice(from), ...tasks.slice(0, from)].map(
+      (ex): Step => ({ kind: "exercise", ex, lastForScene: true }),
+    );
+    return all.find(other) ?? null;
+  }
+  if (m.skill === "reading" || m.skill === "listening")
+    return isKana(word)
+      ? { kind: "kana", word, skill: m.skill, keys: reviewKeys(word) }
+      : // Every other time a word is read in its own sentence.
+        m.skill === "reading" && turn(m) && formsOf(word).includes("gap")
+        ? asked(word, "gap")
+        : { kind: "check", word, skill: m.skill };
+  if (m.skill === "recall" && !isKana(word))
+    return asked(
+      word,
+      turn(m) && formsOf(word).includes("spell") ? "spell" : "find",
+    );
+  if (m.skill === "politeness") {
+    const ex = exercises.find(
+      (x) => x.skill === "politeness" && x.words.includes(m.itemId),
+    );
+    return ex ? { kind: "exercise", ex, lastForScene: true } : null;
+  }
+  return buildWordSteps([m.itemId], m.skill)[0] ?? null;
+}
+
 /** Due memories, soonest first, each back in a fresh sentence when one
- *  exists. `now = Infinity` takes the soonest memories whether or not they
- *  are due yet (the two-minute post on a day with nothing due). */
+ *  exists. */
 export function buildReviewSteps(
   memories: Memory[],
   limit = 20,
@@ -500,44 +538,75 @@ export function buildReviewSteps(
   const steps: Step[] = [];
   for (const m of dueNow(memories, now).sort((a, b) => a.due - b.due)) {
     if (steps.length >= limit) break;
-    const task = ownTask(m.itemId);
-    if (task) {
-      steps.push(task);
-      continue;
-    }
-    const word = wordMap[m.itemId];
-    const tasks = exercises.filter(
-      (x) =>
-        x.words[0] === m.itemId &&
-        (x.letter && x.type === "cloze" ? "recall" : x.skill) === m.skill,
-    );
-    if (tasks.length) {
-      const ex = tasks[(m.successes + m.failures) % tasks.length];
-      steps.push({ kind: "exercise", ex, lastForScene: true });
-    } else if (m.skill === "reading" || m.skill === "listening")
-      steps.push(
-        isKana(word)
-          ? { kind: "kana", word, skill: m.skill, keys: reviewKeys(word) }
-          : // Every other time a word is read in its own sentence.
-            m.skill === "reading" && turn(m) && formsOf(word).includes("gap")
-            ? asked(word, "gap")
-            : { kind: "check", word, skill: m.skill },
-      );
-    else if (m.skill === "recall" && !isKana(word))
-      steps.push(
-        asked(
-          word,
-          turn(m) && formsOf(word).includes("spell") ? "spell" : "find",
-        ),
-      );
-    else if (m.skill === "politeness") {
-      const ex = exercises.find(
-        (x) => x.skill === "politeness" && x.words.includes(m.itemId),
-      );
-      if (ex) steps.push({ kind: "exercise", ex, lastForScene: true });
-    } else steps.push(...buildWordSteps([m.itemId], m.skill));
+    const step = taskFor(m);
+    if (step) steps.push(step);
   }
   return steps;
+}
+
+/** The conversation, letter or text a question is about. Once it has been read
+ *  after one answer, the next question about it is no longer a test. */
+const placeOf = (step: Step) =>
+  step.kind === "exercise"
+    ? (step.ex.dialogue ?? step.ex.reading ?? step.ex.letter ?? null)
+    : null;
+/** At most this many of the five were missed or helped the last time. */
+export const HARD = 2;
+/** The two-minute review on Today, also when nothing is due: five different
+ *  words out of five different places. Words that were missed or helped the
+ *  last time get up to two of them, and never the first, so coming back starts
+ *  with something likely to be known. */
+export function buildShortReview(
+  memories: Memory[],
+  attempts: Attempt[],
+  limit = 5,
+  now = Date.now(),
+): Step[] {
+  const last = new Map<string, Attempt>();
+  for (const a of attempts) {
+    const key = `${a.itemId}:${a.skill}`;
+    if (a.correct !== null && !((last.get(key)?.at ?? 0) > a.at))
+      last.set(key, a);
+  }
+  const hard = (m: Memory) => {
+    const a = last.get(`${m.itemId}:${m.skill}`);
+    return Boolean(a && m.due <= now && (!a.correct || a.support !== "none"));
+  };
+  const all = dueNow(memories, Infinity).sort((a, b) => a.due - b.due);
+  const items = new Set<string>();
+  const places = new Set<string>();
+  const take = (list: Memory[], most: number, strict = true) => {
+    const taken: Step[] = [];
+    for (const m of list) {
+      if (taken.length >= most) break;
+      if (items.has(m.itemId)) continue;
+      const step = taskFor(m, (s) => {
+        const place = placeOf(s);
+        return !strict || !place || !places.has(place);
+      });
+      if (!step) continue;
+      items.add(m.itemId);
+      const place = placeOf(step);
+      if (place) places.add(place);
+      taken.push(step);
+    }
+    return taken;
+  };
+  const difficult = take(all.filter(hard), Math.min(HARD, limit - 1));
+  const rest = take(
+    all.filter((m) => !hard(m)),
+    limit - difficult.length,
+  );
+  // Fewer than five that differ in everything: the rest may share a place.
+  const more = take(all, limit - difficult.length - rest.length, false);
+  const easy = [...rest, ...more];
+  return [
+    ...easy.slice(0, 1),
+    ...difficult.slice(0, 1),
+    ...easy.slice(1, 3),
+    ...difficult.slice(1),
+    ...easy.slice(3),
+  ];
 }
 export const reviewLesson: Lesson = {
   id: "review",

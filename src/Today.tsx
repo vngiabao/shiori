@@ -18,7 +18,7 @@ import { db } from "./db";
 import { buildPlan } from "./learning";
 import type { Finished } from "./lesson/Lesson";
 import { begun, openPage, type Page } from "./lesson/page";
-import { buildReviewSteps, dueNow, withOwed, type Step } from "./lesson/steps";
+import { buildShortReview, dueNow, withOwed, type Step } from "./lesson/steps";
 import { useIdleTyping } from "./machine/Machine";
 import { still, strike, useDeskState } from "./machine/store";
 import { speakReaction } from "./audio";
@@ -91,10 +91,10 @@ export function Today({
     [attempts, completions],
   );
   const away = daysAway(days);
-  // Two minutes: five memories, due first, else the soonest to fade.
+  // Two minutes: five different words, due first, else the soonest to fade.
   const quickSteps = useMemo(
-    () => buildReviewSteps(remembered, 5, Infinity),
-    [remembered],
+    () => buildShortReview(remembered, attempts),
+    [remembered, attempts],
   );
   const quick = quickSteps.length ? () => startMixed(quickSteps) : undefined;
   const [page] = useState(() => {
