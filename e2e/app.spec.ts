@@ -625,6 +625,49 @@ test("help is remembered by a page that was left and opened again", async ({
     )
     .toEqual(["romaji"]);
 });
+test("a word can be written from its meaning in plain letters", async ({
+  page,
+}) => {
+  await onboard(page);
+  await page.evaluate(() => {
+    const state = {
+      ...{ i: 1, choice: null, picked: [], typed: "", help: false, tries: 0 },
+      ...{ out: [], verdict: null, heard: true, read: false, silent: false },
+      ...{ peeked: [], lines: [], streak: 0 },
+    };
+    const steps = [
+      ["exercise", "x1-tf", true],
+      ["write", "letter", "recall"],
+      ["exercise", "x1-gist", true],
+    ];
+    localStorage.setItem(
+      "shiori.pages",
+      JSON.stringify([
+        {
+          ...{ key: "phrase-1:reading", lesson: "phrase-1", title: "A word" },
+          ...{ skill: "reading", review: true, steps, at: Date.now(), state },
+        },
+      ]),
+    );
+  });
+  await page.reload();
+  await page.getByRole("button", { name: "Carry on" }).first().click();
+  const box = page.getByLabel("The word, in kana or letters");
+  await expect(page.locator(".tw-task")).not.toContainText("tegami");
+  await box.fill("tegumi");
+  await box.press("Enter");
+  await expect(page.locator(".tw-foot [role=status]")).toContainText(
+    "Not yet.",
+  );
+  await box.fill("tegami");
+  await box.press("Enter");
+  await expect(page.locator(".tw-verdict")).toContainText("手紙");
+  const [first] = await saved(page);
+  expect([first.skill, first.correct, first.support]).toEqual([
+    ...["recall", false],
+    "none",
+  ]);
+});
 test("a conversation is written out beside its question once it is answered", async ({
   page,
 }) => {
