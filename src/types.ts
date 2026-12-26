@@ -19,6 +19,9 @@ export type Word = {
   example: string;
   /** Optional reviewed-context teaching example; ruby and translation are support. */
   exampleRuby?: string;
+  /** A line of its unit's conversations that has this word. Found when the
+   *  course loads (`attachLines`), never written in a pack. */
+  scene?: { ruby: string; meaning: string };
   exampleMeaning?: string;
   pitch: number | null;
   jlpt: number | null;

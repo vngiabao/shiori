@@ -1,5 +1,6 @@
 /* How a lesson asks: few bare meaning checks, words used and built instead,
    and a lesson that changes with the answers. */
+import audio from "../src/generated/audio.json";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   exercises,
@@ -51,6 +52,7 @@ import {
   wordAsked,
   type Step,
 } from "../src/lesson/steps";
+import { standsIn } from "../src/lesson/lines";
 import { plain, rubyIsWellFormed } from "../src/text";
 import type { Attempt, Completion, Lesson, Word } from "../src/types";
 
@@ -533,5 +535,42 @@ describe("the five-word review on Today", () => {
     const { memories, attempts } = studied(units, () => false);
     const early = now - 3.9 * DAY;
     expect(buildShortReview(memories, attempts, 5, early)).toHaveLength(5);
+  });
+});
+describe("a word's line from its own conversation", () => {
+  const w = (text: string, kana: string) => ({
+    ...wordMap["h-あ"],
+    text,
+    kana,
+  });
+  it("is taken only where the word stands as itself, read the same", () => {
+    expect(standsIn("{日本人|にほんじん}です", w("人", "ひと"))).toBe(false);
+    expect(standsIn("{日曜日|にちようび}です", w("日", "ひ"))).toBe(false);
+    expect(standsIn("この{人|ひと}です", w("人", "ひと"))).toBe(true);
+    expect(standsIn("{三|さん}{人|にん}です", w("人", "にん"))).toBe(false);
+    expect(
+      standsIn("{勉強|べんきょう}します", w("勉強します", "べんきょうします")),
+    ).toBe(true);
+    expect(standsIn("カフェテリアで", w("カフェ", "カフェ"))).toBe(false);
+    expect(standsIn("はいります", w("はい", "はい"))).toBe(false);
+  });
+  it("is one the course has, with its meaning and a recording", () => {
+    const lines = new Map(
+      packs.flatMap((p) =>
+        (p.dialogues ?? []).flatMap((d) =>
+          d.lines.map((l) => [l.line, l.meaning] as const),
+        ),
+      ),
+    );
+    const given = packs.flatMap((p) => p.words).filter((x) => x.scene);
+    expect(given.length).toBeGreaterThan(400);
+    for (const x of given) {
+      expect(lines.get(x.scene!.ruby), x.id).toBe(x.scene!.meaning);
+      expect(gapFor(x), x.id).toContain("＿＿");
+      expect(
+        (audio as Record<string, string>)[plain(x.scene!.ruby)],
+        x.id,
+      ).toBeTruthy();
+    }
   });
 });

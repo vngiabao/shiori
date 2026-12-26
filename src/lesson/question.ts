@@ -21,7 +21,15 @@ import type {
   Support,
   Word,
 } from "../types";
-import { clash, cueFor, gapFor, morae, shape, strays } from "./forms";
+import {
+  clash,
+  cueFor,
+  gapFor,
+  gapSentence,
+  morae,
+  shape,
+  strays,
+} from "./forms";
 import type { PageState } from "./page";
 import { hash, type Step } from "./steps";
 
@@ -241,6 +249,7 @@ export function toQuestion(
     const { word } = step;
     const all = four(word, near, seed);
     const gap = gapFor(word) ?? "";
+    const line = gapSentence(word);
     return {
       ...blank,
       itemId: word.id,
@@ -248,8 +257,8 @@ export function toQuestion(
       heading: "Fill the gap.",
       // A line that quotes the word would give it away.
       context:
-        word.exampleMeaning && !word.exampleMeaning.includes(word.text)
-          ? word.exampleMeaning
+        line.meaning && !line.meaning.includes(word.text)
+          ? line.meaning
           : `The missing word: ${cueFor(word)}`,
       gap,
       choices: all.map((w) => ({
@@ -260,7 +269,7 @@ export function toQuestion(
       })),
       answer: all.indexOf(word),
       ink: gap.replace("＿＿", wordRuby(word)),
-      sound: plain(word.exampleRuby ?? word.example),
+      sound: plain(line.ruby),
       soundElse: sayText(word),
       tip: `${word.text} · ${word.romaji} · ${word.meaning}`,
       help: [gap, ...all.map(wordRuby)].some(hasKanji)
