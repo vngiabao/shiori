@@ -7,6 +7,7 @@ import {
   lessons,
   letters,
   packs,
+  readings,
   roleplays,
   wordMap,
   words as allWords,
@@ -544,24 +545,29 @@ export function buildReviewSteps(
   return steps;
 }
 
-/** The conversation, letter or text a question is about. Once it has been read
- *  after one answer, the next question about it is no longer a test. */
-const placeOf = (step: Step) =>
-  step.kind === "exercise"
-    ? (step.ex.dialogue ?? step.ex.reading ?? step.ex.letter ?? null)
-    : null;
-/** At most this many of the five were missed or helped the last time. */
+/** The conversation, letter or texts a question is about. Once they have been
+ *  read after one answer, the next question about them is no longer a test. */
+const placesOf = (step: Step): string[] => {
+  if (step.kind !== "exercise") return [];
+  const { dialogue, reading, letter } = step.ex;
+  const pair = readings.find((r) => r.id === reading)?.pair;
+  return [dialogue, reading, pair, letter].filter((x): x is string => !!x);
+};
+/** At most this many of the five were missed or helped the last time, as long
+ *  as there is anything else to ask. */
 export const HARD = 2;
 /** The two-minute review on Today, also when nothing is due: five different
- *  words out of five different places. Words that were missed or helped the
- *  last time get up to two of them, and never the first, so coming back starts
- *  with something likely to be known. */
-export function buildShortReview(
+ *  words out of five different places, due ones first. Words that were missed
+ *  or helped the last time get up to two of the five, and not the first, so
+ *  coming back starts with something likely to be known. Someone with hardly
+ *  anything else to review gets more of them rather than a shorter page.
+ *  `due` is how many of the five are due. */
+export function shortReview(
   memories: Memory[],
   attempts: Attempt[],
   limit = 5,
   now = Date.now(),
-): Step[] {
+): { steps: Step[]; due: number } {
   const last = new Map<string, Attempt>();
   for (const a of attempts) {
     const key = `${a.itemId}:${a.skill}`;
@@ -570,43 +576,66 @@ export function buildShortReview(
   }
   const hard = (m: Memory) => {
     const a = last.get(`${m.itemId}:${m.skill}`);
-    return Boolean(a && m.due <= now && (!a.correct || a.support !== "none"));
+    return Boolean(a && (!a.correct || a.support !== "none"));
   };
   const all = dueNow(memories, Infinity).sort((a, b) => a.due - b.due);
   const items = new Set<string>();
   const places = new Set<string>();
+  type Taken = { step: Step; due: boolean };
   const take = (list: Memory[], most: number, strict = true) => {
-    const taken: Step[] = [];
+    const taken: Taken[] = [];
     for (const m of list) {
       if (taken.length >= most) break;
       if (items.has(m.itemId)) continue;
-      const step = taskFor(m, (s) => {
-        const place = placeOf(s);
-        return !strict || !place || !places.has(place);
-      });
+      const step = taskFor(
+        m,
+        (s) => !strict || !placesOf(s).some((p) => places.has(p)),
+      );
       if (!step) continue;
       items.add(m.itemId);
-      const place = placeOf(step);
-      if (place) places.add(place);
-      taken.push(step);
+      placesOf(step).forEach((p) => places.add(p));
+      taken.push({ step, due: m.due <= now });
     }
     return taken;
   };
-  const difficult = take(all.filter(hard), Math.min(HARD, limit - 1));
+  const difficult = take(
+    all.filter((m) => hard(m) && m.due <= now),
+    Math.min(HARD, limit - 1),
+  );
   const rest = take(
     all.filter((m) => !hard(m)),
     limit - difficult.length,
   );
-  // Fewer than five that differ in everything: the rest may share a place.
-  const more = take(all, limit - difficult.length - rest.length, false);
+  // Fewer than five that differ in everything: hard ones, or a shared place.
+  const left = () => limit - difficult.length - rest.length;
+  const more = take(all, left());
   const easy = [...rest, ...more];
-  return [
+  easy.push(...take(all, left() - more.length, false));
+  const five = [
     ...easy.slice(0, 1),
     ...difficult.slice(0, 1),
     ...easy.slice(1, 3),
     ...difficult.slice(1),
     ...easy.slice(3),
   ];
+  return {
+    steps: five.map((x) => x.step),
+    due: five.filter((x) => x.due).length,
+  };
+}
+export const buildShortReview = (...how: Parameters<typeof shortReview>) =>
+  shortReview(...how).steps;
+/** What Today says about it. Never more than is really in the five. */
+export function reviewCount(
+  due: number,
+  taken: { steps: Step[]; due: number },
+) {
+  const extra = taken.steps.length - taken.due;
+  return {
+    due:
+      taken.due < due ? `${taken.due} of ${due} to review` : `${due} to review`,
+    extra: extra > 0 ? `, ${extra} extra` : "",
+  };
 }
 export const reviewLesson: Lesson = {
   id: "review",

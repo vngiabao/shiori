@@ -1,7 +1,6 @@
 import foundation from "../content/packs/first-post.json";
 import { catalog, levelLoaders } from "./generated/course-catalog";
 export { catalog as courseCatalog };
-import { attachLines } from "./lesson/lines";
 import type { Pack, Word } from "./types";
 // Foundation stays in the app shell. Other levels load only when needed.
 // Tests retain the full validated aggregate; the production branch removes it.
@@ -10,7 +9,6 @@ const initial =
     ? (await import("./generated/pack-index")).default
     : ([foundation] as unknown as Pack[]);
 export const packs: Pack[] = [...initial];
-attachLines(packs);
 // Two thousand kanji reference pages load when the Kanji tab first opens.
 let extraKanji: Pack["kanji"] = [];
 let kanjiRequest: Promise<void> | null = null;
@@ -70,7 +68,6 @@ function rebuildContent() {
       catalog.findIndex((p) => p.id === a.id) -
       catalog.findIndex((p) => p.id === b.id),
   );
-  attachLines(packs);
   words = packs.flatMap((p) => p.words);
   Object.assign(wordMap, Object.fromEntries(words.map((w) => [w.id, w])));
   lessons = packs.flatMap((p) => p.lessons);

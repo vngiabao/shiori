@@ -37,15 +37,7 @@ export function gapFor(w: Word): string | null {
   if (w.text.length < 2 && !kanji.test(w.text)) return null;
   const line = blankIn(w.exampleRuby ?? w.example, w.text);
   // Kanji that has no reading to show can't be helped with.
-  if (line && (w.exampleRuby || !kanji.test(line))) return line;
-  return w.scene ? blankIn(w.scene.ruby, w.text) : null;
-}
-/** The sentence that gap was made in, whole, and what it means. */
-export function gapSentence(w: Word): { ruby: string; meaning?: string } {
-  const own = blankIn(w.exampleRuby ?? w.example, w.text);
-  if (own && own === gapFor(w))
-    return { ruby: w.exampleRuby ?? w.example, meaning: w.exampleMeaning };
-  return w.scene ?? { ruby: w.example };
+  return line && (w.exampleRuby || !kanji.test(line)) ? line : null;
 }
 /** A word in the pieces a Japanese keyboard would give: きゃ is one, っ is one. */
 export function morae(kana: string): string[] | null {

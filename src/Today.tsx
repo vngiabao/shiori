@@ -18,7 +18,13 @@ import { db } from "./db";
 import { buildPlan } from "./learning";
 import type { Finished } from "./lesson/Lesson";
 import { begun, openPage, type Page } from "./lesson/page";
-import { buildShortReview, dueNow, withOwed, type Step } from "./lesson/steps";
+import {
+  dueNow,
+  reviewCount,
+  shortReview,
+  withOwed,
+  type Step,
+} from "./lesson/steps";
 import { useIdleTyping } from "./machine/Machine";
 import { still, strike, useDeskState } from "./machine/store";
 import { speakReaction } from "./audio";
@@ -92,11 +98,12 @@ export function Today({
   );
   const away = daysAway(days);
   // Two minutes: five different words, due first, else the soonest to fade.
-  const quickSteps = useMemo(
-    () => buildShortReview(remembered, attempts),
+  const five = useMemo(
+    () => shortReview(remembered, attempts),
     [remembered, attempts],
   );
-  const quick = quickSteps.length ? () => startMixed(quickSteps) : undefined;
+  const quick = five.steps.length ? () => startMixed(five.steps) : undefined;
+  const count = reviewCount(due, five);
   const [page] = useState(() => {
     const p = openPage();
     return p && begun(p) ? p : null;
@@ -139,14 +146,8 @@ export function Today({
               title: "A short review is due.",
               line: (
                 <>
-                  <b>
-                    {due > quickSteps.length
-                      ? `${quickSteps.length} of ${due} to review`
-                      : `${due} to review`}
-                  </b>
-                  {due < quickSteps.length &&
-                    `, ${quickSteps.length - due} extra`}{" "}
-                  · 2 min
+                  <b>{count.due}</b>
+                  {count.extra} · 2 min
                 </>
               ),
               button: "Begin with these",
